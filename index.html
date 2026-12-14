@@ -412,6 +412,10 @@
     .pub-status.error { background: #fdecea; color: #8a1f1f; }
     .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     .detail-actions a, .detail-actions button { flex: 1; text-decoration: none; }
+    .video-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; border-radius: 12px; overflow: hidden; background: #000; }
+    .video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .video-link-row { display: flex; margin-top: 10px; }
+    .video-link-row a { flex: 1; text-decoration: none; text-align: center; }
   </style>
 </head>
 <body>
@@ -784,9 +788,14 @@
           </div>
         </div>
         <div class="field">
+          <label for="pubVideo">رابط فيديو للمشاهدة (اختياري)</label>
+          <input type="url" id="pubVideo" inputmode="url" autocomplete="off" maxlength="500" dir="ltr"
+            style="text-align:left;" placeholder="https://..." />
+        </div>
+        <div class="field">
           <label for="pubImages">صور الإعلان (حتى 8 صور)</label>
           <input type="file" id="pubImages" accept="image/*" multiple onchange="onPubImagesChange(this)" />
-          <div class="meta" style="margin-top:4px;">الصورة الرئيسية تظهر في بطاقة الإعلان. اضغط «رئيسية» تحت أي صورة لاختيارها.</div>
+          <div class="meta" style="margin-top:4px;">صور فقط — لا يمكن رفع فيديو، الفيديو برابط فقط. تُصغَّر الصور تلقائياً إلى حجم متوسط قبل الرفع. الصورة الرئيسية تظهر في بطاقة الإعلان، اضغط «رئيسية» تحت أي صورة لاختيارها.</div>
           <div class="pub-previews" id="pubPreviews"></div>
         </div>
         <div class="pub-status" id="pubStatus" role="status" aria-live="polite"></div>
@@ -1331,6 +1340,7 @@
         const specHtml = specs.filter(Boolean).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
         const condClass = String(item.condition).includes("لا ضمان") ? "badge-warn" : "badge-ok";
         const distBadge = dist != null ? `<span class="badge badge-dist">${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}</span>` : "";
+        const videoBadge = sanitizeVideoUrl(item.video_url || "") ? `<span class="badge badge-neutral">▶ فيديو</span>` : "";
         const mapBtn = item.section === "real_estate" && item.lat != null
           ? `<button class="btn-secondary btn-sm" onclick="focusOnMap('${esc(item.id)}')" aria-label="عرض على الخريطة"><i data-lucide="map"></i></button>` : "";
 
@@ -1343,7 +1353,7 @@
             ${coverHtml}
             <div>
               <div class="badges" style="margin-bottom:8px;">
-                <span class="badge ${condClass}">${esc(item.condition)}</span>${distBadge}
+                <span class="badge ${condClass}">${esc(item.condition)}</span>${distBadge}${videoBadge}
               </div>
               <h3>${esc(item.title)}</h3>
               <div class="price">${priceLabel(item)}</div>
@@ -1755,6 +1765,14 @@
       const contactMethods = phone
         ? [$("pubWhatsapp").checked ? "whatsapp" : null, $("pubTelegram").checked ? "telegram" : null].filter(Boolean)
         : [];
+      // Optional video link only (no video upload): empty is fine, invalid must be fixed or cleared.
+      const videoRaw = $("pubVideo").value.trim();
+      const videoUrl = videoRaw ? sanitizeVideoUrl(videoRaw) : "";
+      if (videoRaw && !videoUrl) {
+        setPubStatus("error", "رابط الفيديو غير صحيح. صحّح الرابط أو اترك الحقل فارغاً للنشر دون فيديو.");
+        $("pubVideo").focus();
+        return;
+      }
       const item = {
         id: pendingPublish ? pendingPublish.id : newUuid(),
         section: sec,
@@ -1768,6 +1786,7 @@
         ownerContact: phone,
         phone,
         contact_methods: contactMethods,
+        video_url: videoUrl,
         tg: "",
         images: []
       };
@@ -1801,7 +1820,11 @@
         await publishToSupabase(item);
       } catch (err) {
         console.error(err);
-        setPubStatus("error", "تعذّر نشر الإعلان. تحقق من اتصالك بالإنترنت ثم اضغط «نشر الإعلان» مرة أخرى — لن تفقد بياناتك أو صورك.");
+        if (err && String(err.message || "").startsWith("IMAGE_TOO_LARGE")) {
+          setPubStatus("error", "إحدى الصور كبيرة جداً وتعذّر تصغيرها. احذفها أو اختر صورة أصغر ثم حاول مرة أخرى.");
+        } else {
+          setPubStatus("error", "تعذّر نشر الإعلان. تحقق من اتصالك بالإنترنت ثم اضغط «نشر الإعلان» مرة أخرى — لن تفقد بياناتك أو صورك.");
+        }
         btn.disabled = false;
         return;
       }
@@ -1828,7 +1851,10 @@
     const SUPABASE_BUCKET = "listing-images";
     const ALLOWED_SECTIONS = ["cars", "real_estate", "services", "shops", "store"];
     const MAX_PUB_IMAGES = 8;
-    const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+    const MAX_IMAGE_BYTES = 8 * 1024 * 1024;      // largest original file accepted for selection
+    const MAX_IMAGE_DIM = 1600;                    // stored images: max width/height (medium size)
+    const IMAGE_JPEG_QUALITY = 0.82;
+    const MAX_ORIGINAL_FALLBACK_BYTES = 2 * 1024 * 1024; // uncompressed fallback cap
     let pubImages = [];        // [{ file, url, main }]
     let pendingPublish = null; // retry state so a failed publish can be retried safely
     let detailItem = null;
@@ -1850,6 +1876,50 @@
 
     function safeImageUrl(u) {
       return typeof u === "string" && /^https:\/\//i.test(u) ? u : "";
+    }
+
+    /* Video is link-only (never uploaded). Only https links on known video hosts are kept. */
+    const ALLOWED_VIDEO_HOSTS = new Set([
+      "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+      "vimeo.com", "player.vimeo.com",
+      "facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.watch",
+      "instagram.com", "www.instagram.com",
+      "tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"
+    ]);
+
+    function sanitizeVideoUrl(raw) {
+      try {
+        const u = new URL(String(raw || "").trim());
+        if (u.protocol !== "https:" || u.username || u.password) return "";
+        if (!ALLOWED_VIDEO_HOSTS.has(u.hostname.toLowerCase())) return "";
+        return u.href;
+      } catch (e) { return ""; }
+    }
+
+    function youtubeVideoId(urlStr) {
+      try {
+        const u = new URL(urlStr);
+        const host = u.hostname.toLowerCase();
+        let id = "";
+        if (host === "youtu.be") id = u.pathname.split("/").filter(Boolean)[0] || "";
+        else if (host.endsWith("youtube.com")) {
+          if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+          else {
+            const parts = u.pathname.split("/").filter(Boolean);
+            if (["shorts", "embed", "live", "v"].includes(parts[0])) id = parts[1] || "";
+          }
+        }
+        return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : "";
+      } catch (e) { return ""; }
+    }
+
+    function videoHtml(item) {
+      const url = sanitizeVideoUrl(item && item.video_url);
+      if (!url) return "";
+      const linkRow = `<div class="video-link-row"><a class="btn-secondary" href="${esc(url)}" target="_blank" rel="noopener"><i data-lucide="play"></i> مشاهدة الفيديو</a></div>`;
+      const ytId = youtubeVideoId(url);
+      if (!ytId) return linkRow;
+      return `<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId)}" title="مشاهدة الفيديو" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` + linkRow;
     }
 
     function coverImage(item) {
@@ -1885,6 +1955,7 @@
         seller: String(row.owner_name || ""),
         phone,
         contact_methods: contactMethods,
+        video_url: sanitizeVideoUrl(d.video_url || ""),
         tg: String(d.tg || ""),
         images,
         createdAt: row.created_at || ""
@@ -1974,6 +2045,7 @@
         <div class="badges"><span class="badge badge-ok">${esc(item.condition || "")}</span>${specs}</div>
         ${sellerLine}
         <p style="margin:10px 0 0;white-space:pre-wrap;">${esc(item.desc || "")}</p>
+        ${videoHtml(item)}
         <div class="detail-actions">
           <button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
           ${callBtn}${waBtn}${tgBtn}
@@ -1987,7 +2059,10 @@
       input.value = "";
       for (const file of files) {
         if (pubImages.length >= MAX_PUB_IMAGES) { setPubStatus("error", "الحد الأقصى 8 صور لكل إعلان."); break; }
-        if (!/^image\//.test(file.type)) { setPubStatus("error", "يُسمح بملفات الصور فقط."); continue; }
+        if (/^video\//.test(file.type) || /\.(mp4|mov|webm|mkv|avi|m4v|3gp)$/i.test(file.name || "")) {
+          setPubStatus("error", "لا يمكن رفع فيديو. الصور فقط، والفيديو برابط فقط: " + file.name); continue;
+        }
+        if (!/^image\//.test(file.type)) { setPubStatus("error", "يُسمح بملفات الصور فقط: " + file.name); continue; }
         if (file.size > MAX_IMAGE_BYTES) { setPubStatus("error", "حجم الصورة الواحدة يجب ألا يتجاوز 8 ميغابايت: " + file.name); continue; }
         pubImages.push({ file, url: URL.createObjectURL(file), main: pubImages.length === 0 });
       }
@@ -2057,9 +2132,78 @@
       });
     }
 
+    /* Resize/compress to medium size before upload so stored images stay small. */
+    async function compressImage(file) {
+      let source = null, objectUrl = "";
+      try {
+        try { source = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+        catch (e) { try { source = await createImageBitmap(file); } catch (e2) { source = null; } }
+        if (!source) {
+          objectUrl = URL.createObjectURL(file);
+          source = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = objectUrl;
+          });
+        }
+        const w0 = source.naturalWidth || source.width, h0 = source.naturalHeight || source.height;
+        if (!w0 || !h0) return null;
+        const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(w0, h0));
+        const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+        ctx.drawImage(source, 0, 0, w, h);
+        // Keep PNG only when the image actually uses transparency; otherwise JPEG is far smaller.
+        let hasTransparency = false;
+        if (file.type === "image/png") {
+          try {
+            const data = ctx.getImageData(0, 0, w, h).data;
+            for (let i = 3; i < data.length; i += 64) { if (data[i] < 250) { hasTransparency = true; break; } }
+          } catch (e) { hasTransparency = true; }
+        }
+        let type = "image/jpeg", ext = "jpg";
+        if (hasTransparency) { type = "image/png"; ext = "png"; }
+        else { // flatten onto white so transparent pixels do not turn black in JPEG
+          const flat = document.createElement("canvas");
+          flat.width = w; flat.height = h;
+          const fctx = flat.getContext("2d");
+          fctx.fillStyle = "#ffffff"; fctx.fillRect(0, 0, w, h);
+          fctx.drawImage(canvas, 0, 0);
+          canvas.width = w; canvas.height = h;
+          ctx.drawImage(flat, 0, 0);
+        }
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, type, IMAGE_JPEG_QUALITY));
+        if (!blob) return null;
+        if (blob.size >= file.size && scale === 1 && file.size <= MAX_ORIGINAL_FALLBACK_BYTES) {
+          return { blob: file, type: file.type || type, ext: imageExt(file) };
+        }
+        return { blob, type, ext };
+      } catch (e) {
+        return null;
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (source && source.close) source.close();
+      }
+    }
+
+    async function prepareImageForUpload(file) {
+      if (file.type === "image/gif" && file.size <= MAX_ORIGINAL_FALLBACK_BYTES) {
+        return { blob: file, type: file.type, ext: "gif" }; // keep small animated GIFs as-is
+      }
+      const compressed = await compressImage(file);
+      if (compressed) return compressed;
+      if (file.size <= MAX_ORIGINAL_FALLBACK_BYTES) {
+        return { blob: file, type: file.type || "application/octet-stream", ext: imageExt(file) };
+      }
+      throw new Error("IMAGE_TOO_LARGE:" + (file.name || ""));
+    }
+
     async function publishToSupabase(item) {
       if (!pendingPublish) {
-        pendingPublish = { id: item.id, uploaded: [], listingInserted: false, imagesInserted: false };
+        pendingPublish = { id: item.id, uploaded: [], prepared: [], listingInserted: false, imagesInserted: false };
       }
       const p = pendingPublish;
       item.id = p.id;
@@ -2067,13 +2211,18 @@
       // 1) Upload images to the public bucket
       for (let i = 0; i < pubImages.length; i++) {
         if (p.uploaded[i]) continue;
-        setPubStatus("info", "جارٍ رفع الصورة " + (i + 1) + " من " + pubImages.length + "…");
         const im = pubImages[i];
-        const path = "listings/" + p.id + "/" + i + "." + imageExt(im.file);
+        if (!p.prepared[i]) {
+          setPubStatus("info", "جارٍ تصغير الصورة " + (i + 1) + " من " + pubImages.length + " إلى حجم متوسط…");
+          p.prepared[i] = await prepareImageForUpload(im.file);
+        }
+        setPubStatus("info", "جارٍ رفع الصورة " + (i + 1) + " من " + pubImages.length + "…");
+        const prepared = p.prepared[i];
+        const path = "listings/" + p.id + "/" + i + "." + prepared.ext;
         await sbFetch("/storage/v1/object/" + SUPABASE_BUCKET + "/" + path, {
           method: "POST",
-          headers: sbHeaders({ "Content-Type": im.file.type || "application/octet-stream", "x-upsert": "true" }),
-          body: im.file
+          headers: sbHeaders({ "Content-Type": prepared.type || "application/octet-stream", "x-upsert": "true" }),
+          body: prepared.blob
         });
         p.uploaded[i] = {
           image_url: SUPABASE_URL + "/storage/v1/object/public/" + SUPABASE_BUCKET + "/" + path,
@@ -2087,7 +2236,7 @@
       if (!p.listingInserted) {
         setPubStatus("info", "جارٍ حفظ الإعلان…");
         const details = {};
-        ["condition", "tg", "contact_methods", "make", "model", "year", "mileage", "gear", "fuel", "body",
+        ["condition", "tg", "contact_methods", "video_url", "make", "model", "year", "mileage", "gear", "fuel", "body",
          "offerType", "propType", "rooms", "size", "furnished", "lat", "lng",
          "serviceCat", "serviceMode", "shopCat", "delivery", "storeCat"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
