@@ -4,49 +4,2143 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f3d2e" />
-  <meta name="description" content="شامل سوريا: منصة إعلانات للسيارات والعقارات والخدمات والمحلات والمتجر في المحافظات السورية." />
+  <meta name="description" content="شامل سوريا: منصة إعلانات للسيارات والعقارات والخدمات والمحلات والمتجر في المحافظات السورية الـ 14، مع خريطة للعقارات وبحث ضمن نطاق." />
   <title>شامل سوريا | منصة الإعلانات والخدمات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #f3f5f2; color: #17221e; font: 16px/1.7 system-ui, sans-serif; text-align: center; }
-    #status { max-width: 560px; padding: 20px 24px; background: #fff; border: 1px solid #dfe5e1; border-radius: 14px; }
+    :root {
+      --bg: #f3f5f2;
+      --surface: #ffffff;
+      --ink: #17221e;
+      --muted: #5b6863;
+      --line: #dfe5e1;
+      --primary: #0f3d2e;
+      --primary-2: #175a44;
+      --primary-soft: #e6efea;
+      --brass: #b8862b;
+      --brass-soft: #f6eedd;
+      --brass-ink: #6e4f12;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 61, 46, 0.06), 0 8px 24px rgba(15, 61, 46, 0.06);
+      --font-head: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif;
+      --font-body: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    h1, h2, h3, .brand, .portal-title, .price { font-family: var(--font-head); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+    svg.lucide { width: 18px; height: 18px; stroke-width: 2; flex-shrink: 0; }
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 1000;
+      background: var(--primary);
+      color: var(--surface);
+      padding: 10px 16px;
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 1.1rem;
+      background: none; border: 0; padding: 0; color: var(--surface);
+    }
+    .brand-badge {
+      background: var(--brass); color: var(--surface);
+      padding: 4px 10px; border-radius: 8px; font-size: 0.95rem;
+    }
+    .brand-sub { opacity: 0.85; font-weight: 500; font-size: 0.95rem; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .nav-pills {
+      order: 3; width: 100%;
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .nav-pills::-webkit-scrollbar { display: none; }
+    @media (min-width: 1000px) { .nav-pills { order: 0; width: auto; } }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      background: transparent; color: var(--surface);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px; padding: 6px 12px; font-size: 0.88rem; font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); }
+    .nav-btn.active { background: var(--surface); color: var(--primary); border-color: var(--surface); }
+    .nav-btn .count { font-size: 0.75rem; opacity: 0.75; }
+
+    .btn-primary, .btn-brass, .btn-secondary, .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px; padding: 9px 14px; font-weight: 700; border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: var(--surface); }
+    .btn-primary:hover { background: var(--primary-2); }
+    .btn-brass { background: var(--brass); color: var(--surface); }
+    .btn-brass:hover { filter: brightness(1.05); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); font-weight: 600; }
+    .btn-secondary:hover { border-color: var(--primary-2); }
+    .btn-ghost { background: transparent; color: var(--surface); border-color: rgba(255,255,255,0.3); font-weight: 600; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; border-radius: 8px; }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 18px 16px 56px; }
+
+    .notice-bar {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: var(--brass-soft); color: var(--brass-ink);
+      border-radius: var(--radius); padding: 10px 14px;
+      font-size: 0.88rem; margin-bottom: 18px;
+    }
+
+    /* Home */
+    .hero {
+      background: var(--primary); color: var(--surface);
+      border-radius: 20px; padding: 28px 22px;
+      margin-bottom: 22px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .hero h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.3; text-wrap: balance; }
+    .hero p { margin: 0; opacity: 0.85; max-width: 60ch; text-wrap: pretty; }
+    .hero-search {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      background: var(--surface); padding: 8px; border-radius: 14px;
+    }
+    .hero-search select, .hero-search input {
+      flex: 1 1 160px; min-width: 0;
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); color: var(--ink);
+    }
+    .hero-search button { flex: 0 0 auto; }
+    .hero-total { font-size: 0.9rem; opacity: 0.85; }
+    .hero-total strong { color: var(--brass); font-size: 1.05rem; }
+
+    .section-title { margin: 0 0 12px; font-size: 1.2rem; }
+    .portals-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px;
+    }
+    .portal-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 16px; text-align: right;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .portal-card:hover { transform: translateY(-2px); border-color: var(--primary-2); }
+    .portal-top { display: flex; justify-content: space-between; align-items: center; }
+    .portal-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: var(--primary-soft); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .portal-icon svg.lucide { width: 24px; height: 24px; }
+    .portal-count {
+      background: var(--brass-soft); color: var(--brass-ink);
+      font-size: 0.8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    }
+    .portal-card.has-img { padding: 0; overflow: hidden; gap: 0; }
+  .portal-media { position: relative; aspect-ratio: 16 / 10; background: var(--primary-soft); }
+  .portal-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+  .portal-card.has-img:hover .portal-media img { transform: scale(1.04); }
+  .portal-media .portal-icon {
+    position: absolute; bottom: -23px; right: 14px;
+    background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line);
+  }
+  .portal-body { display: flex; flex-direction: column; gap: 6px; padding: 30px 16px 16px; }
+  .portal-body .portal-top { gap: 8px; }
+  .portal-title { font-weight: 700; font-size: 1.08rem; }
+    .portal-sub { color: var(--muted); font-size: 0.88rem; }
+
+    /* Section */
+    .section-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .section-head h2 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 8px; }
+    .results-pill {
+      background: var(--primary); color: var(--surface);
+      border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 0.9rem;
+    }
+    .section-layout { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+    @media (min-width: 960px) { .section-layout { grid-template-columns: 300px 1fr; } }
+
+    .filter-panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 0;
+    }
+    @media (min-width: 960px) { .filter-panel { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; } }
+    .filter-panel summary {
+      list-style: none; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; font-weight: 700; font-family: var(--font-head);
+    }
+    .filter-panel summary::-webkit-details-marker { display: none; }
+    .filter-body { padding: 0 16px 16px; }
+    .filter-group { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+    .filter-group-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.02em; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--primary-2); background: var(--surface); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface);
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: var(--surface); font-weight: 700; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .toolbar select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+
+    /* Map */
+    .map-wrap {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px;
+      scroll-margin-top: 160px;
+    }
+    @media (min-width: 1000px) { .map-wrap { scroll-margin-top: 80px; } }
+    .map-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 10px 12px; border-bottom: 1px solid var(--line);
+    }
+    .map-controls .seg {
+      display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    }
+    .map-controls .seg button {
+      border: 0; background: var(--surface); padding: 6px 10px; font-size: 0.84rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .map-controls .seg button.active { background: var(--primary); color: var(--surface); }
+    .map-controls select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 0.85rem; }
+    .map-controls label.switch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; }
+    #map { height: 340px; width: 100%; }
+    @media (min-width: 960px) { #map { height: 420px; } }
+    .map-status {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      padding: 8px 12px; font-size: 0.85rem; color: var(--muted); background: var(--bg);
+    }
+    .map-status strong { color: var(--primary); }
+    .pp-pin {
+      position: absolute; transform: translate(-50%, -100%);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 12px;
+      padding: 3px 8px; border-radius: 8px; white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25); font-family: var(--font-body);
+      border: 2px solid #fff;
+    }
+    .pp-pin::after {
+      content: ""; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+      border: 5px solid transparent; border-top-color: #fff;
+    }
+    .pp-pin.rent { background: var(--brass); }
+    .pp-pin.focus { background: var(--ink); z-index: 999; }
+    .search-pin {
+      position: absolute; transform: translate(-50%, -100%);
+      color: var(--brass); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
+    }
+    .search-pin svg { width: 34px; height: 34px; fill: var(--brass); stroke: #fff; }
+    .leaflet-popup-content { direction: rtl; text-align: right; font-family: var(--font-body); margin: 10px 12px; }
+    .popup-title { font-weight: 700; margin-bottom: 2px; }
+
+    /* Listings */
+    .listings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 15px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card.flash { border-color: var(--brass); box-shadow: 0 0 0 3px var(--brass-soft); }
+    .card h3 { margin: 0 0 4px; font-size: 1.02rem; line-height: 1.45; text-wrap: pretty; }
+    .price { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .price small { font-size: 0.8rem; color: var(--muted); font-weight: 500; font-family: var(--font-body); }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .loc { display: flex; align-items: center; gap: 4px; }
+    .loc svg.lucide { width: 15px; height: 15px; }
+    .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 0; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 0.76rem; padding: 2px 8px; border-radius: 7px; font-weight: 600; }
+    .badge-warn { background: var(--brass-soft); color: var(--brass-ink); }
+    .badge-ok { background: var(--primary-soft); color: var(--primary); }
+    .badge-neutral { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+    .badge-dist { background: var(--ink); color: var(--surface); }
+    .card-actions { display: flex; gap: 8px; }
+    .card-actions .btn-primary { flex: 1; }
+    .empty {
+      background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius);
+      padding: 28px; text-align: center; color: var(--muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 30, 24, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 18px; max-width: 560px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h2 { margin: 0; font-size: 1.15rem; }
+    .close-btn {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .hint { background: var(--primary-soft); color: var(--primary); border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; margin-bottom: 12px; }
+    .chat-box {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+      max-height: 240px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg { padding: 8px 11px; border-radius: 12px; font-size: 0.9rem; max-width: 85%; }
+    .msg.me { background: var(--primary); color: var(--surface); align-self: flex-start; }
+    .msg.them { background: var(--surface); border: 1px solid var(--line); align-self: flex-end; }
+    .ok-box { margin-bottom: 10px; padding: 10px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+    .ok-box a { color: var(--primary); font-weight: 700; }
+
+    /* Main menu drawer */
+    .menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 1500; background: rgba(15, 61, 46, 0.45);
+      opacity: 0; pointer-events: none; transition: opacity .2s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; bottom: 0; right: 0; z-index: 1600;
+      width: min(380px, 92vw); background: var(--bg); color: var(--ink);
+      display: flex; flex-direction: column;
+      transform: translateX(100%); transition: transform .25s ease;
+      box-shadow: var(--shadow);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 14px 16px; background: var(--primary); color: var(--surface);
+    }
+    .drawer-head h2 { margin: 0; font-family: var(--font-head); font-size: 1.1rem; }
+    .drawer-head .close-btn { color: var(--surface); }
+    .drawer-body { overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .drawer-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 0 0 8px; }
+    .drawer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .drawer-actions .btn-brass { grid-column: 1 / -1; justify-content: center; }
+    .act-card {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+      padding: 10px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); text-align: right; font: inherit;
+    }
+    .act-card:hover, .act-card:focus-visible { border-color: var(--primary); }
+    .act-card svg { width: 18px; height: 18px; color: var(--primary); }
+    .act-card strong { font-size: 0.9rem; }
+    .act-card span { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+    .menu-loc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .menu-loc select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; font-size: 0.85rem; }
+    .menu-tree details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+    .menu-tree details details { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; }
+    .menu-tree summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 11px 12px; font-weight: 700;
+    }
+    .menu-tree summary::-webkit-details-marker { display: none; }
+    .menu-tree details details > summary { font-weight: 600; font-size: 0.9rem; padding: 9px 12px; color: var(--primary); }
+    .menu-tree summary .s-left { display: flex; align-items: center; gap: 8px; }
+    .menu-tree summary svg { width: 18px; height: 18px; }
+    .menu-tree summary .chev { transition: transform .2s ease; color: var(--muted); }
+    .menu-tree details[open] > summary .chev { transform: rotate(180deg); }
+    .menu-leaves { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 12px; }
+    .leaf {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 0.82rem;
+    }
+    .leaf:hover, .leaf:focus-visible { border-color: var(--primary); background: var(--primary-soft); }
+    .leaf.all { background: var(--primary); color: var(--surface); border-color: var(--primary); }
+    .leaf .n { font-size: 0.72rem; color: var(--muted); }
+    .leaf.all .n { color: var(--surface); opacity: .8; }
+    .leaf.empty { opacity: .55; }
+    .seg-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .seg-type button {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
+      border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 600;
+    }
+    .seg-type button svg { width: 20px; height: 20px; }
+    .seg-type button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    /* Listing images / detail / upload (Supabase) */
+    .card { cursor: pointer; }
+    .card-cover { margin: -15px -15px 0; border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; background: var(--primary-soft); aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+    .card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-cover .no-img { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.82rem; }
+    .detail-gallery-main { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; background: var(--primary-soft); display: block; }
+    .detail-no-img { aspect-ratio: 16 / 10; border-radius: 12px; background: var(--primary-soft); color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .detail-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .detail-thumbs button { padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: none; }
+    .detail-thumbs button.active { border-color: var(--brass); }
+    .detail-thumbs img { width: 72px; height: 54px; object-fit: cover; display: block; }
+    .pub-previews { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .pub-thumb { position: relative; width: 84px; }
+    .pub-thumb img { width: 84px; height: 63px; object-fit: cover; border-radius: 10px; display: block; border: 2px solid var(--line); }
+    .pub-thumb.main img { border-color: var(--brass); }
+    .pub-thumb .thumb-btns { display: flex; gap: 4px; margin-top: 4px; }
+    .pub-thumb .thumb-btns button { flex: 1; font-size: 0.7rem; padding: 3px 2px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+    .pub-thumb .main-tag { position: absolute; top: 4px; inset-inline-start: 4px; background: var(--brass); color: #fff; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+    .pub-status { border-radius: 10px; padding: 9px 11px; font-size: 0.88rem; margin-bottom: 12px; display: none; }
+    .pub-status.show { display: block; }
+    .pub-status.info { background: var(--primary-soft); color: var(--primary); }
+    .pub-status.error { background: #fdecea; color: #8a1f1f; }
+    .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .detail-actions a, .detail-actions button { flex: 1; text-decoration: none; }
   </style>
 </head>
 <body>
-  <p id="status" role="status">جارٍ تحميل موقع شامل سوريا…</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" onclick="goHome()" aria-label="الصفحة الرئيسية">
+        <span class="brand-badge">شامل</span>
+        <span class="brand-sub">منصة سوريا للإعلانات</span>
+      </button>
+
+      <nav class="nav-pills" id="topNav" aria-label="الأقسام"></nav>
+
+      <div class="top-actions">
+        <button class="btn-ghost btn-sm" onclick="openAuthModal()">
+          <i data-lucide="user-round"></i>
+          <span id="authStatusLabel">دخول (+18)</span>
+        </button>
+        <button class="btn-brass btn-sm" onclick="handlePublishClick()">
+          <i data-lucide="plus"></i> نشر إعلان
+        </button>
+        <button class="btn-ghost btn-sm menu-btn" id="menuBtn" onclick="openMenu()" aria-haspopup="dialog" aria-controls="mainMenu" aria-expanded="false">
+          <i data-lucide="menu"></i> القائمة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice-bar" role="note">
+      <i data-lucide="shield-alert"></i>
+      <div><strong>إخلاء مسؤولية:</strong> منصة «شامل» وسيط تقني لعرض الإعلانات فقط ولا تفحص أو تضمن المنتجات أو الخدمات. للإعلانات المستعملة يُعتمد خيار <strong>«بيع خاص • لا ضمان»</strong>.</div>
+    </div>
+
+    <section id="homeView">
+      <div class="hero">
+        <h1>كل ما تبحث عنه في سوريا، في مكان واحد</h1>
+        <p>سيارات، عقارات على الخريطة، خدمات، محلات ومتجر — مع فلاتر لكل مدينة وناحية وبلدة في المحافظات الـ 14.</p>
+        <form class="hero-search" onsubmit="heroSearch(event)">
+          <label class="sr-only" for="heroSection">القسم</label>
+          <select id="heroSection"></select>
+          <label class="sr-only" for="heroGov">المحافظة</label>
+          <select id="heroGov"></select>
+          <label class="sr-only" for="heroQuery">بحث</label>
+          <input id="heroQuery" type="search" placeholder="ماذا تبحث؟" />
+          <button type="submit" class="btn-primary"><i data-lucide="search"></i> بحث</button>
+        </form>
+        <div class="hero-total" id="heroTotal"></div>
+      </div>
+
+      <h2 class="section-title">الأقسام</h2>
+      <div class="portals-grid" id="portalsGrid"></div>
+    </section>
+
+    <section id="sectionView" class="hidden">
+      <div class="section-head">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn-secondary btn-sm" onclick="goHome()"><i data-lucide="arrow-right"></i> الأقسام</button>
+          <h2 id="sectionHeading"></h2>
+        </div>
+        <span class="results-pill" id="resultsCount" aria-live="polite"></span>
+      </div>
+
+      <div class="section-layout">
+        <details class="filter-panel" id="filterPanel" open>
+          <summary>
+            <span style="display:flex;align-items:center;gap:8px;"><i data-lucide="sliders-horizontal"></i> الفلاتر والموقع</span>
+            <i data-lucide="chevron-down"></i>
+          </summary>
+          <div class="filter-body">
+            <div class="field">
+              <label for="filterQuery">بحث بالكلمات</label>
+              <input type="search" id="filterQuery" placeholder="العنوان أو المواصفات..." oninput="renderListings()" />
+            </div>
+
+            <div class="filter-group">
+              <div class="filter-group-title">الموقع</div>
+              <div class="field">
+                <label for="filterGov">المحافظة</label>
+                <select id="filterGov" data-f="gov" onchange="onFilterGovChange()"></select>
+              </div>
+              <div class="field">
+                <label for="filterArea">المدينة / الناحية / البلدة</label>
+                <select id="filterArea" data-f="area" onchange="onFilterAreaChange()"></select>
+              </div>
+            </div>
+
+            <div class="filter-group" id="dynamicSectionFilters"></div>
+
+            <div class="filter-group" id="priceGroup">
+              <div class="filter-group-title">السعر (USD)</div>
+              <div class="row-2">
+                <div class="field">
+                  <label for="fPriceMin" class="sr-only">السعر من</label>
+                  <input type="number" id="fPriceMin" data-f="price" data-op="gte" min="0" placeholder="من" oninput="renderListings()" />
+                </div>
+                <div class="field">
+                  <label for="fPriceMax" class="sr-only">السعر إلى</label>
+                  <input type="number" id="fPriceMax" data-f="price" data-op="lte" min="0" placeholder="إلى" oninput="renderListings()" />
+                </div>
+              </div>
+            </div>
+
+            <button class="btn-secondary" style="width:100%;" onclick="resetFilters()"><i data-lucide="rotate-ccw"></i> إعادة ضبط الفلاتر</button>
+          </div>
+        </details>
+
+        <div>
+          <div class="map-wrap hidden" id="mapWrap">
+            <div class="map-controls">
+              <label class="switch">
+                <input type="checkbox" id="radiusToggle" onchange="onRadiusToggle()" />
+                بحث ضمن نطاق
+              </label>
+              <div class="seg" role="group" aria-label="مركز البحث">
+                <button type="button" id="centerPinBtn" onclick="setCenterMode('pin')"><i data-lucide="map-pin"></i> حول الدبوس</button>
+                <button type="button" id="centerCityBtn" onclick="setCenterMode('city')"><i data-lucide="building"></i> حول المدينة</button>
+              </div>
+              <label class="sr-only" for="radiusSelect">نصف القطر</label>
+              <select id="radiusSelect" onchange="onRadiusChange()">
+                <option value="1">1 كم</option>
+                <option value="2">2 كم</option>
+                <option value="5" selected>5 كم</option>
+                <option value="10">10 كم</option>
+                <option value="20">20 كم</option>
+                <option value="50">50 كم</option>
+              </select>
+              <button type="button" class="btn-secondary btn-sm" onclick="clearPin()"><i data-lucide="x"></i> إزالة الدبوس</button>
+            </div>
+            <div id="map" dir="ltr" role="application" aria-label="خريطة العقارات، انقر لوضع دبوس البحث"></div>
+            <div class="map-status">
+              <span id="mapStatus"></span>
+              <span><i data-lucide="mouse-pointer-click" style="vertical-align:middle;"></i> انقر على الخريطة لوضع دبوس</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <span class="meta" id="resultsMeta"></span>
+            <div>
+              <label class="sr-only" for="sortBy">الترتيب</label>
+              <select id="sortBy" onchange="renderListings(false)">
+                <option value="new">الأحدث</option>
+                <option value="price_asc">السعر: الأقل أولاً</option>
+                <option value="price_desc">السعر: الأعلى أولاً</option>
+                <option value="dist">الأقرب لمركز البحث</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="listings-grid" id="listingsGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
+  <aside class="drawer" id="mainMenu" role="dialog" aria-modal="true" aria-labelledby="menuTitle" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 id="menuTitle">القائمة</h2>
+      <button class="close-btn" onclick="closeMenu()" aria-label="إغلاق القائمة"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <div class="drawer-actions">
+          <button class="btn-brass" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> نشر إعلان</button>
+          <button class="act-card" onclick="openBizModal('tech')">
+            <i data-lucide="hammer"></i><strong>تسجيل كفني</strong><span>اعرض خدماتك ومهنتك</span>
+          </button>
+          <button class="act-card" onclick="openBizModal('shop')">
+            <i data-lucide="store"></i><strong>تسجيل كمتجر</strong><span>أضف محلك إلى الدليل</span>
+          </button>
+          <button class="act-card" onclick="openBizModal('office')">
+            <i data-lucide="building-2"></i><strong>تسجيل كمكتب عقاري</strong><span>انشر عقارات مكتبك</span>
+          </button>
+          <button class="act-card" onclick="closeMenu();openAuthModal()">
+            <i data-lucide="user-round"></i><strong id="menuAuthLabel">دخول (+18)</strong><span>حساب شخصي</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <p class="drawer-title">الموقع (يُطبَّق على كل الخيارات)</p>
+        <div class="menu-loc">
+          <label class="sr-only" for="menuGov">المحافظة</label>
+          <select id="menuGov" onchange="onMenuGovChange()"></select>
+          <label class="sr-only" for="menuArea">المدينة / الناحية</label>
+          <select id="menuArea" onchange="renderMenuTree()"></select>
+        </div>
+      </div>
+
+      <div>
+        <p class="drawer-title">تصفح الأقسام والفلاتر</p>
+        <div class="menu-tree" id="menuTree"></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="modal-backdrop" id="bizModal" role="dialog" aria-modal="true" aria-labelledby="bizTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="bizTitle">تسجيل حساب مهني</h2>
+        <button class="close-btn" onclick="closeModal('bizModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="submitBiz(event)">
+        <div class="seg-type" role="group" aria-label="نوع الحساب">
+          <button type="button" data-biz="tech" onclick="setBizType('tech')"><i data-lucide="hammer"></i> فني</button>
+          <button type="button" data-biz="shop" onclick="setBizType('shop')"><i data-lucide="store"></i> متجر</button>
+          <button type="button" data-biz="office" onclick="setBizType('office')"><i data-lucide="building-2"></i> مكتب عقاري</button>
+        </div>
+        <div class="field">
+          <label for="bizName" id="bizNameLabel">الاسم التجاري</label>
+          <input type="text" id="bizName" required maxlength="80" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="bizOwner">اسم المسؤول</label>
+            <input type="text" id="bizOwner" required maxlength="60" />
+          </div>
+          <div class="field">
+            <label for="bizPhone">رقم الهاتف / واتساب</label>
+            <input type="tel" id="bizPhone" required maxlength="20" pattern="[0-9+\s]{8,20}" placeholder="09xxxxxxxx" dir="ltr" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="bizGov">المحافظة</label>
+            <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false)"></select>
+          </div>
+          <div class="field">
+            <label for="bizArea">المدينة / الناحية / البلدة</label>
+            <select id="bizArea"></select>
+          </div>
+        </div>
+        <div id="bizExtra"></div>
+        <div class="field">
+          <label for="bizDesc">نبذة مختصرة</label>
+          <textarea id="bizDesc" rows="3" maxlength="400" placeholder="الخبرة، ساعات العمل، مناطق التغطية..."></textarea>
+        </div>
+        <div class="field">
+          <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;">
+            <input type="checkbox" id="bizTerms" required style="width:auto;margin-top:5px;" />
+            <span>أقر بأن عمري 18+ وأن المنصة وسيط تقني فقط ولا تضمن الخدمات أو المعاملات.</span>
+          </label>
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;" id="bizSubmit">إنشاء الحساب</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="authTitle">التسجيل وتأكيد الشروط (+18)</h2>
+        <button class="close-btn" onclick="closeModal('authModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+      <div class="field">
+        <label>طريقة التسجيل السريع</label>
+        <div class="row-2">
+          <button type="button" class="btn-secondary" onclick="quickMethod('Google')">متابعة عبر Google</button>
+          <button type="button" class="btn-secondary" onclick="quickMethod('WhatsApp')">متابعة عبر WhatsApp</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="userNameInput">الاسم الكامل (أو التسجيل اليدوي)</label>
+        <input type="text" id="userNameInput" placeholder="أدخل اسمك" />
+      </div>
+      <div class="field">
+        <label for="userContactInput">رقم الهاتف أو البريد</label>
+        <input type="text" id="userContactInput" placeholder="مثال: 09xxxxxxxx أو email@example.com" />
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;">
+          <input type="checkbox" id="ageConfirm" style="width:auto;margin-top:5px;" />
+          <span>أقر بأن عمري 18 عاماً أو أكثر وأوافق على شروط الاستخدام.</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;">
+          <input type="checkbox" id="brokerConfirm" style="width:auto;margin-top:5px;" />
+          <span>أقر بأن المنصة وسيط تقني فقط ولا تفحص أو تضمن المنتجات أو المعاملات.</span>
+        </label>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="saveRegistration()">حفظ التسجيل والمتابعة</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="publishModal" role="dialog" aria-modal="true" aria-labelledby="publishTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="publishTitle">نشر إعلان جديد</h2>
+        <button class="close-btn" onclick="closeModal('publishModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="submitNewListing(event)">
+        <div class="field">
+          <label for="pubSection">القسم</label>
+          <select id="pubSection" onchange="renderPublishFields()"></select>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="pubGov">المحافظة</label>
+            <select id="pubGov" onchange="populateAreaSelect('pubGov', 'pubArea', false)"></select>
+          </div>
+          <div class="field">
+            <label for="pubArea">المدينة / الناحية / البلدة</label>
+            <select id="pubArea"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pubTitle">عنوان الإعلان</label>
+          <input type="text" id="pubTitle" required maxlength="120" placeholder="اكتب عنواناً مناسباً للقسم المختار" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="pubPrice">السعر (USD)</label>
+            <input type="number" id="pubPrice" required min="0" placeholder="مثال: 9500" />
+          </div>
+          <div class="field">
+            <label for="pubCondition">الحالة والضمان</label>
+            <select id="pubCondition"></select>
+          </div>
+        </div>
+
+        <div id="publishCarFields" class="hidden">
+          <div class="row-2">
+            <div class="field">
+              <label for="carMake">الماركة</label>
+              <select id="carMake" onchange="populateCarModels()"></select>
+            </div>
+            <div class="field">
+              <label for="carModel">الموديل</label>
+              <select id="carModel"></select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="carYear">سنة الصنع</label>
+              <input type="number" id="carYear" min="1970" max="2027" placeholder="2019" />
+            </div>
+            <div class="field">
+              <label for="carMileage">كم ماشية</label>
+              <input type="number" id="carMileage" min="0" placeholder="85000" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="carGear">القير</label>
+              <select id="carGear"></select>
+            </div>
+            <div class="field">
+              <label for="carFuel">الوقود</label>
+              <select id="carFuel"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="carBody">هيكل السيارة</label>
+            <select id="carBody"></select>
+          </div>
+        </div>
+
+        <div id="publishExtraFields"></div>
+
+        <div class="field">
+          <label for="pubDesc">تفاصيل إضافية</label>
+          <textarea id="pubDesc" rows="3" maxlength="600" placeholder="اذكر الحالة والمواصفات بوضوح..."></textarea>
+        </div>
+        <div class="field">
+          <label for="pubImages">صور الإعلان (حتى 8 صور)</label>
+          <input type="file" id="pubImages" accept="image/*" multiple onchange="onPubImagesChange(this)" />
+          <div class="meta" style="margin-top:4px;">الصورة الرئيسية تظهر في بطاقة الإعلان. اضغط «رئيسية» تحت أي صورة لاختيارها.</div>
+          <div class="pub-previews" id="pubPreviews"></div>
+        </div>
+        <div class="pub-status" id="pubStatus" role="status" aria-live="polite"></div>
+        <button type="submit" class="btn-primary" id="pubSubmitBtn" style="width:100%;">نشر الإعلان</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="detailTitle">تفاصيل الإعلان</h2>
+        <button class="close-btn" onclick="closeModal('detailModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="chatModal" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="chatTitle">محادثة البائع</h2>
+        <button class="close-btn" onclick="closeModal('chatModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+      <div class="meta" style="margin-bottom:8px;">
+        يتم إخفاء بيانات التواصل المباشرة حتى يوافق البائع على مشاركة واتساب أو تيليجرام.
+      </div>
+      <div class="chat-box" id="chatMessages"></div>
+      <div id="externalContactBox" class="ok-box hidden">
+        <strong>تمت موافقة البائع:</strong> يمكنك الآن المتابعة عبر <span id="extLinks"></span>.
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <label class="sr-only" for="chatInput">رسالتك</label>
+        <input type="text" id="chatInput" placeholder="اكتب رسالتك للبائع..." style="flex:1;padding:9px 11px;border:1px solid var(--line);border-radius:10px;"
+          onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229){sendChatMessage()}" />
+        <button class="btn-primary" onclick="sendChatMessage()">إرسال</button>
+      </div>
+      <button class="btn-secondary" style="width:100%;" onclick="approveExternalShare()">
+        محاكاة موافقة البائع لفتح واتساب / تيليجرام
+      </button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <script>
-    (async function () {
-      const status = document.getElementById("status");
-      const sourceUrl = "https://raw.githubusercontent.com/abdul-sudo-syrien/Syrien-schamel/2afe5d3e4fc0c3a0ee6732f43185fdd987d5d410/index.html";
-      try {
-        const response = await fetch(sourceUrl, { cache: "no-cache" });
-        if (!response.ok) throw new Error("تعذّر تحميل صفحة الموقع.");
-        let html = await response.text();
+    const SYRIA_ADMIN = {
+      "دمشق": ["مركز دمشق", "المزة", "كفرسوسة", "الميدان", "القدم", "الشاغور", "القنوات", "برزة", "جوبر", "ركن الدين"],
+      "ريف دمشق": ["دوما", "حرستا", "داريا", "معضمية الشام", "قطنا", "جديدة عرطوز", "التل", "الزبداني", "يبرود", "النبك", "جرمانا", "قدسيا", "القطيفة", "عربين", "زملكا"],
+      "حلب": ["حلب", "الباب", "إعزاز", "عفرين", "منبج", "عين العرب", "السفيرة", "جرابلس", "مارع", "الأتارب", "دارة عزة", "أخترين"],
+      "حمص": ["حمص", "الرستن", "تلبيسة", "القصير", "تدمر", "القريتين", "المخرم", "شين", "الحولة"],
+      "حماة": ["حماة", "سلمية", "مصياف", "محردة", "السقيلبية", "الغاب", "كفر زيتا", "مورك"],
+      "اللاذقية": ["اللاذقية", "جبلة", "الحفة", "القرداحة", "كسب", "صلنفة", "رأس البسيط"],
+      "طرطوس": ["طرطوس", "بانياس", "الشيخ بدر", "دريكيش", "صافيتا", "القدموس", "أرواد"],
+      "إدلب": ["إدلب", "جسر الشغور", "أريحا", "معرة النعمان", "سراقب", "حارم", "سلقين", "الدانا", "بنش"],
+      "درعا": ["درعا", "الصنمين", "إزرع", "نوى", "جاسم", "طفس", "بصرى الشام", "الحراك"],
+      "السويداء": ["السويداء", "شهبا", "صلخد", "القريا", "الكفر", "المزرعة"],
+      "القنيطرة": ["القنيطرة", "خان أرنبة", "البعث", "جبا", "حضر", "مسعدة"],
+      "دير الزور": ["دير الزور", "الميادين", "البوكمال", "العشارة", "موحسن", "صور"],
+      "الرقة": ["الرقة", "الثورة (الطبقة)", "تل أبيض", "الكرامة", "سبخة"],
+      "الحسكة": ["الحسكة", "القامشلي", "رأس العين", "المالكية", "عامودا", "الدرباسية", "الشدادي"]
+    };
 
-        const replacements = [
-          ["img/${s.id}.jpg", "${s.id}.jpg"],
-          [
-            'placeholder="مثال: كيا سيراتو 2019 بحالة ممتازة"',
-            'placeholder="اكتب عنواناً مناسباً للقسم المختار"'
-          ],
-          [
-            'function renderPublishFields() {\n      const sec = $("pubSection").value;',
-            'function renderPublishFields() {\n      const sec = $("pubSection").value;\n      const titleExamples = {\n        cars: "مثال: كيا سيراتو 2019 بحالة ممتازة",\n        real_estate: "مثال: شقة 120 م² للبيع في دمشق",\n        services: "مثال: صيانة وتركيب منظومة طاقة شمسية",\n        shops: "مثال: متجر الأمل للأدوات المنزلية",\n        store: "مثال: هاتف سامسونج بحالة ممتازة"\n      };\n      $("pubTitle").placeholder = titleExamples[sec] || "اكتب عنواناً مناسباً للإعلان";'
-          ]
-        ];
+    const GOV_COORDS = {
+      "دمشق": [33.5138, 36.2920], "ريف دمشق": [33.5700, 36.4000], "حلب": [36.2021, 37.1343],
+      "حمص": [34.7324, 36.7137], "حماة": [35.1318, 36.7578], "اللاذقية": [35.5317, 35.7914],
+      "طرطوس": [34.8890, 35.8866], "إدلب": [35.9306, 36.6339], "درعا": [32.6189, 36.1021],
+      "السويداء": [32.7089, 36.5695], "القنيطرة": [33.1250, 35.8240], "دير الزور": [35.3359, 40.1408],
+      "الرقة": [35.9528, 39.0079], "الحسكة": [36.5024, 40.7477]
+    };
 
-        for (const [before, after] of replacements) {
-          if (!html.includes(before)) throw new Error("تعذّر تطبيق إصلاح أحد المسارات أو حقول النشر.");
-          html = html.replace(before, after);
-        }
+    const AREA_COORDS = {
+      "مركز دمشق": [33.5130, 36.2920], "المزة": [33.5030, 36.2550], "كفرسوسة": [33.4970, 36.2780],
+      "الميدان": [33.4900, 36.3000], "القدم": [33.4700, 36.2900], "الشاغور": [33.5050, 36.3150],
+      "القنوات": [33.5100, 36.2950], "برزة": [33.5500, 36.3200], "جوبر": [33.5250, 36.3350], "ركن الدين": [33.5350, 36.3000],
+      "دوما": [33.5710, 36.4020], "حرستا": [33.5580, 36.3650], "داريا": [33.4580, 36.2360], "معضمية الشام": [33.4570, 36.1950],
+      "قطنا": [33.4400, 36.0800], "جديدة عرطوز": [33.4400, 36.1600], "التل": [33.6100, 36.3100], "الزبداني": [33.7250, 36.1000],
+      "يبرود": [33.9700, 36.6600], "النبك": [34.0200, 36.7300], "جرمانا": [33.4880, 36.3520], "قدسيا": [33.5350, 36.2350],
+      "القطيفة": [33.7400, 36.6000], "عربين": [33.5400, 36.3700], "زملكا": [33.5300, 36.3600],
+      "حلب": [36.2021, 37.1343], "الباب": [36.3700, 37.5150], "إعزاز": [36.5860, 37.0460], "عفرين": [36.5100, 36.8700],
+      "منبج": [36.5280, 37.9550], "عين العرب": [36.8900, 38.3500], "السفيرة": [36.0700, 37.3700], "جرابلس": [36.8170, 38.0110],
+      "حمص": [34.7324, 36.7137], "الرستن": [34.9300, 36.7300], "تلبيسة": [34.8400, 36.7300], "القصير": [34.5100, 36.5800], "تدمر": [34.5600, 38.2700],
+      "حماة": [35.1318, 36.7578], "سلمية": [35.0100, 37.0500], "مصياف": [35.0650, 36.3400], "محردة": [35.2500, 36.5700], "السقيلبية": [35.3700, 36.3800],
+      "اللاذقية": [35.5317, 35.7914], "جبلة": [35.3600, 35.9250], "الحفة": [35.6000, 36.0300], "القرداحة": [35.4600, 36.0600], "كسب": [35.9200, 35.9800], "صلنفة": [35.5900, 36.1800],
+      "طرطوس": [34.8890, 35.8866], "بانياس": [35.1800, 35.9500], "صافيتا": [34.8200, 36.1200], "دريكيش": [34.9000, 36.1300], "أرواد": [34.8560, 35.8580],
+      "إدلب": [35.9306, 36.6339], "جسر الشغور": [35.8100, 36.3200], "أريحا": [35.8100, 36.6100], "معرة النعمان": [35.6400, 36.6700], "سراقب": [35.8600, 36.8000],
+      "درعا": [32.6189, 36.1021], "الصنمين": [33.0700, 36.1800], "إزرع": [32.8600, 36.2500], "نوى": [32.8900, 36.0400], "بصرى الشام": [32.5200, 36.4800],
+      "السويداء": [32.7089, 36.5695], "شهبا": [32.8500, 36.6300], "صلخد": [32.4900, 36.7100],
+      "القنيطرة": [33.1250, 35.8240], "خان أرنبة": [33.1800, 35.8800],
+      "دير الزور": [35.3359, 40.1408], "الميادين": [35.0200, 40.4500], "البوكمال": [34.4500, 40.9200],
+      "الرقة": [35.9528, 39.0079], "الثورة (الطبقة)": [35.8400, 38.5500], "تل أبيض": [36.7000, 38.9500],
+      "الحسكة": [36.5024, 40.7477], "القامشلي": [37.0500, 41.2200], "رأس العين": [36.8500, 40.0700], "المالكية": [37.1700, 42.1300], "عامودا": [37.1000, 40.9300]
+    };
 
-        document.open();
-        document.write(html);
-        document.close();
-      } catch (error) {
-        status.textContent = "تعذّر تحميل الموقع أو تطبيق الإصلاح. يرجى التحقق من الاتصال بالإنترنت والمحاولة مجدداً.";
-        console.error(error);
+    const SECTIONS = [
+      { id: "cars", title: "متجر سيارات", sub: "سيارات مستعملة وجديدة مع فلاتر للماركة والموديل والممشى", icon: "car" },
+      { id: "real_estate", title: "عقارات", sub: "شقق ومنازل وأراضٍ ومحال للبيع والإيجار، على الخريطة", icon: "building-2" },
+      { id: "services", title: "خدمات", sub: "صيانة ونقل وتقنية وحرف ومهن متنوعة", icon: "wrench" },
+      { id: "shops", title: "دليل المحلات", sub: "متاجر ومعارض وأسواق محلية في كل مدينة", icon: "store" },
+      { id: "store", title: "متجر", sub: "إلكترونيات وأثاث وأجهزة ومستلزمات يومية", icon: "package" }
+    ];
+
+    const CAR_MODELS = {
+      "تويوتا": ["كورولا", "كامري", "يارس", "راف 4", "هايلكس"],
+      "هيونداي": ["إلنترا", "أكسنت", "توسان", "سانتافي", "أفانتي"],
+      "كيا": ["سيراتو", "ريو", "سبورتاج", "سورينتو", "أوبتيما"],
+      "مرسيدس": ["C-Class", "E-Class", "S-Class", "GLA"],
+      "بي إم دبليو": ["الفئة الثالثة", "الفئة الخامسة", "X5"],
+      "نيسان": ["صني", "قاشقاي", "إكس تريل"]
+    };
+
+    const OPTIONS = {
+      condition: ["بيع خاص • لا ضمان", "مستعمل", "جديد"],
+      gear: ["أوتوماتيك", "عادي"],
+      fuel: ["بنزين", "ديزل / مازوت", "هايبرد", "كهرباء"],
+      body: ["سيدان", "SUV / دفع رباعي", "هاتشباك", "بيك آب / تجاري"],
+      offerType: ["بيع", "إيجار"],
+      propType: ["شقة", "منزل / بيت عربي", "فيلا", "أرض", "محل تجاري", "مكتب", "مزرعة"],
+      furnished: ["مفروش", "غير مفروش"],
+      serviceCat: ["طاقة وكهرباء", "صيانة منزلية", "سباكة وتمديدات", "نقل وشحن", "تقنية وبرمجة", "تعليم ودروس", "تصميم وديكور", "تنظيف", "صحة وتجميل", "مهن وحرف"],
+      serviceMode: ["زيارة منزلية", "في المحل / المكتب", "عن بُعد"],
+      shopCat: ["منزليات وأدوات", "ملابس وأحذية", "مواد غذائية", "صيدليات", "موبايلات وإلكترونيات", "مطاعم وحلويات", "مواد بناء", "قطع سيارات", "مكتبات وقرطاسية", "ذهب ومجوهرات", "مكاتب عقارية"],
+      delivery: ["يوجد توصيل", "بدون توصيل"],
+      storeCat: ["إلكترونيات", "موبايلات", "أثاث", "أجهزة منزلية", "ملابس", "ألعاب أطفال", "رياضة", "كتب", "عدد وأدوات"]
+    };
+
+    const SECTION_FILTERS = {
+      cars: [
+        { key: "make", label: "الماركة", options: Object.keys(CAR_MODELS) },
+        { key: "model", label: "الموديل", options: [] },
+        { key: "year", label: "سنة الصنع", range: true },
+        { key: "mileage", label: "كم ماشية (حد أقصى)", mileage: true },
+        { key: "gear", label: "القير", options: OPTIONS.gear },
+        { key: "fuel", label: "الوقود", options: OPTIONS.fuel },
+        { key: "body", label: "هيكل السيارة", options: OPTIONS.body },
+        { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition }
+      ],
+      real_estate: [
+        { key: "offerType", label: "نوع العرض", options: OPTIONS.offerType },
+        { key: "propType", label: "نوع العقار", options: OPTIONS.propType },
+        { key: "rooms", label: "عدد الغرف (على الأقل)", min: [1, 2, 3, 4, 5] },
+        { key: "size", label: "المساحة م²", range: true },
+        { key: "furnished", label: "الفرش", options: OPTIONS.furnished },
+        { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition }
+      ],
+      services: [
+        { key: "serviceCat", label: "نوع الخدمة", options: OPTIONS.serviceCat },
+        { key: "serviceMode", label: "طريقة تقديم الخدمة", options: OPTIONS.serviceMode }
+      ],
+      shops: [
+        { key: "shopCat", label: "نوع المحل", options: OPTIONS.shopCat },
+        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery }
+      ],
+      store: [
+        { key: "storeCat", label: "الفئة", options: OPTIONS.storeCat },
+        { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition }
+      ]
+    };
+
+    const BASE_LISTINGS = [
+      { id: 1, section: "cars", title: "كيا سيراتو 2018 بحالة ممتازة", price: 8900, gov: "دمشق", area: "المزة", condition: "بيع خاص • لا ضمان", make: "كيا", model: "سيراتو", year: 2018, mileage: 92000, gear: "أوتوماتيك", fuel: "بنزين", body: "سيدان", desc: "مكيف شغال، صيانة دورية منتظمة، جاهزة للفحص.", phone: "963944111222", tg: "seller_sy1" },
+      { id: 2, section: "cars", title: "تويوتا كورولا 2015 اقتصادية", price: 7600, gov: "حلب", area: "حلب", condition: "بيع خاص • لا ضمان", make: "تويوتا", model: "كورولا", year: 2015, mileage: 145000, gear: "عادي", fuel: "بنزين", body: "سيدان", desc: "محرك هادئ واقتصادي جداً في استهلاك الوقود.", phone: "963933222333", tg: "seller_sy2" },
+      { id: 3, section: "cars", title: "هيونداي توسان 2020 دفع رباعي", price: 15200, gov: "اللاذقية", area: "اللاذقية", condition: "مستعمل", make: "هيونداي", model: "توسان", year: 2020, mileage: 58000, gear: "أوتوماتيك", fuel: "بنزين", body: "SUV / دفع رباعي", desc: "مواصفات كاملة، إطارات جديدة، لا تحتاج مصاريف.", phone: "963988333444", tg: "seller_sy3" },
+      { id: 21, section: "cars", title: "هيونداي أكسنت 2012 نظيفة", price: 5200, gov: "حمص", area: "حمص", condition: "بيع خاص • لا ضمان", make: "هيونداي", model: "أكسنت", year: 2012, mileage: 188000, gear: "عادي", fuel: "بنزين", body: "سيدان", desc: "سيارة عملية للمدينة، أوراق نظامية.", phone: "963944555111", tg: "seller_sy21" },
+      { id: 22, section: "cars", title: "مرسيدس C-Class 2016 فل", price: 21000, gov: "طرطوس", area: "طرطوس", condition: "مستعمل", make: "مرسيدس", model: "C-Class", year: 2016, mileage: 99000, gear: "أوتوماتيك", fuel: "ديزل / مازوت", body: "سيدان", desc: "فتحة سقف، جلد، كاميرا خلفية.", phone: "963944555222", tg: "seller_sy22" },
+
+      { id: 4, section: "real_estate", title: "شقة 130 م² طابق ثالث مشمسة", price: 42000, gov: "ريف دمشق", area: "جرمانا", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "شقة", rooms: 3, size: 130, furnished: "غير مفروش", lat: 33.4893, lng: 36.3491, desc: "ثلاث غرف وصالة، إطلالة مفتوحة، قريبة من الخدمات.", phone: "963955444555", tg: "seller_sy4" },
+      { id: 8, section: "real_estate", title: "شقة مفروشة للإيجار في المزة فيلات", price: 350, gov: "دمشق", area: "المزة", condition: "مستعمل", offerType: "إيجار", propType: "شقة", rooms: 2, size: 95, furnished: "مفروش", lat: 33.5012, lng: 36.2508, desc: "فرش حديث، طاقة شمسية، قريبة من الأوتوستراد.", phone: "963955111000", tg: "seller_sy8" },
+      { id: 9, section: "real_estate", title: "مكتب 120 م² في كفرسوسة", price: 600, gov: "دمشق", area: "كفرسوسة", condition: "جديد", offerType: "إيجار", propType: "مكتب", rooms: 3, size: 120, furnished: "غير مفروش", lat: 33.4962, lng: 36.2795, desc: "مناسب لشركة أو عيادة، مصعد ومولدة.", phone: "963955111001", tg: "seller_sy9" },
+      { id: 10, section: "real_estate", title: "بيت عربي بفسحة سماوية في دمشق القديمة", price: 120000, gov: "دمشق", area: "مركز دمشق", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "منزل / بيت عربي", rooms: 5, size: 220, furnished: "غير مفروش", lat: 33.5110, lng: 36.3060, desc: "بحرة وليوان، يصلح كبيت ضيافة.", phone: "963955111002", tg: "seller_sy10" },
+      { id: 11, section: "real_estate", title: "أرض 400 م² منظمة في داريا", price: 25000, gov: "ريف دمشق", area: "داريا", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "أرض", rooms: 0, size: 400, lat: 33.4598, lng: 36.2338, desc: "طابو أخضر، على شارعين.", phone: "963955111003", tg: "seller_sy11" },
+      { id: 12, section: "real_estate", title: "شقة 115 م² في قدسيا مع موقف", price: 38000, gov: "ريف دمشق", area: "قدسيا", condition: "مستعمل", offerType: "بيع", propType: "شقة", rooms: 3, size: 115, furnished: "غير مفروش", lat: 33.5372, lng: 36.2402, desc: "إكساء ممتاز، إطلالة على الجبل.", phone: "963955111004", tg: "seller_sy12" },
+      { id: 13, section: "real_estate", title: "شقة 150 م² في حلب الجديدة", price: 30000, gov: "حلب", area: "حلب", condition: "مستعمل", offerType: "بيع", propType: "شقة", rooms: 4, size: 150, furnished: "غير مفروش", lat: 36.2105, lng: 37.1222, desc: "طابق أول، قريبة من الجامعة.", phone: "963955111005", tg: "seller_sy13" },
+      { id: 14, section: "real_estate", title: "محل تجاري على شارع رئيسي", price: 400, gov: "حلب", area: "حلب", condition: "مستعمل", offerType: "إيجار", propType: "محل تجاري", rooms: 1, size: 45, lat: 36.1992, lng: 37.1603, desc: "واجهة 5 أمتار، منطقة تجارية نشطة.", phone: "963955111006", tg: "seller_sy14" },
+      { id: 15, section: "real_estate", title: "شقة قريبة من الكورنيش للإيجار", price: 250, gov: "اللاذقية", area: "اللاذقية", condition: "مستعمل", offerType: "إيجار", propType: "شقة", rooms: 2, size: 90, furnished: "مفروش", lat: 35.5250, lng: 35.7850, desc: "إطلالة بحرية جزئية، ماء دائم.", phone: "963955111007", tg: "seller_sy15" },
+      { id: 16, section: "real_estate", title: "فيلا مع حديقة في جبلة", price: 95000, gov: "اللاذقية", area: "جبلة", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "فيلا", rooms: 6, size: 320, furnished: "مفروش", lat: 35.3620, lng: 35.9300, desc: "طابقين وحديقة أشجار مثمرة.", phone: "963955111008", tg: "seller_sy16" },
+      { id: 17, section: "real_estate", title: "شقة 125 م² وسط طرطوس", price: 33000, gov: "طرطوس", area: "طرطوس", condition: "مستعمل", offerType: "بيع", propType: "شقة", rooms: 3, size: 125, furnished: "غير مفروش", lat: 34.8930, lng: 35.8900, desc: "قريبة من البحر والأسواق.", phone: "963955111009", tg: "seller_sy17" },
+      { id: 18, section: "real_estate", title: "منزل مستقل في حي الوعر", price: 27000, gov: "حمص", area: "حمص", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "منزل / بيت عربي", rooms: 4, size: 140, lat: 34.7360, lng: 36.6850, desc: "منزل أرضي مع سطح ومدخل مستقل.", phone: "963955111010", tg: "seller_sy18" },
+      { id: 19, section: "real_estate", title: "مزرعة 2000 م² في الزبداني", price: 60000, gov: "ريف دمشق", area: "الزبداني", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "مزرعة", rooms: 3, size: 2000, lat: 33.7200, lng: 36.0950, desc: "بئر ماء ومسبح وأشجار تفاح.", phone: "963955111011", tg: "seller_sy19" },
+      { id: 20, section: "real_estate", title: "منزل للإيجار في السويداء", price: 150, gov: "السويداء", area: "السويداء", condition: "مستعمل", offerType: "إيجار", propType: "منزل / بيت عربي", rooms: 3, size: 130, furnished: "غير مفروش", lat: 32.7100, lng: 36.5700, desc: "هادئ وقريب من المدارس.", phone: "963955111012", tg: "seller_sy20" },
+
+      { id: 5, section: "services", title: "صيانة وتركيب منظومات طاقة شمسية", price: 50, gov: "حمص", area: "حمص", condition: "جديد", serviceCat: "طاقة وكهرباء", serviceMode: "زيارة منزلية", desc: "فحص البطاريات والإنفرتر وتمديد الكابلات بدقة.", phone: "963966555666", tg: "seller_sy5" },
+      { id: 30, section: "services", title: "سباك محترف — كشف تسريبات", price: 20, gov: "دمشق", area: "برزة", condition: "جديد", serviceCat: "سباكة وتمديدات", serviceMode: "زيارة منزلية", desc: "تمديدات صحية وتسليك مجاري على مدار الساعة.", phone: "963966555001", tg: "seller_sy30" },
+      { id: 31, section: "services", title: "نقل أثاث بين المحافظات", price: 120, gov: "حلب", area: "حلب", condition: "جديد", serviceCat: "نقل وشحن", serviceMode: "زيارة منزلية", desc: "فك وتركيب وتغليف مع سيارة مغلقة.", phone: "963966555002", tg: "seller_sy31" },
+      { id: 32, section: "services", title: "تصميم مواقع ومتاجر إلكترونية", price: 300, gov: "اللاذقية", area: "اللاذقية", condition: "جديد", serviceCat: "تقنية وبرمجة", serviceMode: "عن بُعد", desc: "مواقع سريعة وربط مع واتساب.", phone: "963966555003", tg: "seller_sy32" },
+      { id: 33, section: "services", title: "دروس رياضيات للبكالوريا", price: 10, gov: "حماة", area: "حماة", condition: "جديد", serviceCat: "تعليم ودروس", serviceMode: "في المحل / المكتب", desc: "مدرس خبرة 12 سنة، مجموعات صغيرة.", phone: "963966555004", tg: "seller_sy33" },
+
+      { id: 6, section: "shops", title: "معرض النور للأدوات المنزلية", price: 0, gov: "حماة", area: "حماة", condition: "جديد", shopCat: "منزليات وأدوات", delivery: "يوجد توصيل", desc: "تشكيلة واسعة من الأواني والأدوات المنزلية بأسعار الجملة والمفرق.", phone: "963977666777", tg: "seller_sy6" },
+      { id: 40, section: "shops", title: "صيدلية الشفاء", price: 0, gov: "دمشق", area: "الميدان", condition: "جديد", shopCat: "صيدليات", delivery: "يوجد توصيل", desc: "مناوبة ليلية وتوصيل للأدوية.", phone: "963977666001", tg: "seller_sy40" },
+      { id: 41, section: "shops", title: "سوبرماركت البركة", price: 0, gov: "حلب", area: "حلب", condition: "جديد", shopCat: "مواد غذائية", delivery: "يوجد توصيل", desc: "مواد غذائية ومنظفات بأسعار مناسبة.", phone: "963977666002", tg: "seller_sy41" },
+      { id: 42, section: "shops", title: "قطع غيار الأمل", price: 0, gov: "حمص", area: "حمص", condition: "جديد", shopCat: "قطع سيارات", delivery: "بدون توصيل", desc: "قطع كورية ويابانية أصلية وتجارية.", phone: "963977666003", tg: "seller_sy42" },
+      { id: 43, section: "shops", title: "بوتيك ياسمين للألبسة", price: 0, gov: "اللاذقية", area: "اللاذقية", condition: "جديد", shopCat: "ملابس وأحذية", delivery: "بدون توصيل", desc: "أزياء نسائية وأطفال، موديلات موسمية.", phone: "963977666004", tg: "seller_sy43" },
+
+      { id: 7, section: "store", title: "لابتوب 16GB RAM / 512GB SSD بحالة نظيفة", price: 410, gov: "طرطوس", area: "طرطوس", condition: "بيع خاص • لا ضمان", storeCat: "إلكترونيات", desc: "مناسب للدراسة والعمل المكتبي والبرمجة، بطارية جيدة.", phone: "963999888999", tg: "seller_sy7" },
+      { id: 50, section: "store", title: "سامسونج Galaxy A54 مع العلبة", price: 260, gov: "دمشق", area: "المزة", condition: "مستعمل", storeCat: "موبايلات", desc: "ذاكرة 128GB، بطارية 92%.", phone: "963999888001", tg: "seller_sy50" },
+      { id: 51, section: "store", title: "طقم كنب 7 مقاعد", price: 550, gov: "حلب", area: "حلب", condition: "مستعمل", storeCat: "أثاث", desc: "قماش مخمل، نظيف جداً.", phone: "963999888002", tg: "seller_sy51" },
+      { id: 52, section: "store", title: "براد 18 قدم جديد بالكرتونة", price: 480, gov: "حمص", area: "حمص", condition: "جديد", storeCat: "أجهزة منزلية", desc: "كفالة وكيل سنتين.", phone: "963999888003", tg: "seller_sy52" }
+    ];
+
+    const savedUserListings = JSON.parse(localStorage.getItem("shamel_listings") || "[]");
+    let listings = [...savedUserListings, ...BASE_LISTINGS];
+
+    let state = {
+      currentSection: null,
+      user: JSON.parse(localStorage.getItem("shamel_user") || "null"),
+      activeChatListing: null,
+      chats: JSON.parse(localStorage.getItem("shamel_chats") || "{}"),
+      approvedChats: JSON.parse(localStorage.getItem("shamel_approved") || "{}"),
+      pin: null,
+      radiusOn: false,
+      radiusKm: 5,
+      centerMode: "pin",
+      focusId: null
+    };
+
+    let map = null, markersLayer = null, pinLayer = null;
+
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = n => Number(n).toLocaleString("en-US");
+    const icons = () => window.lucide && lucide.createIcons();
+    const optionHtml = (value, label) => `<option value="${esc(value)}" data-label="${esc(label)}">${esc(label)}</option>`;
+
+    function init() {
+      renderTopNav();
+      renderPortals();
+      populateGovernorates();
+      populatePublishStatic();
+      updateAuthUI();
+      loadRemoteListings();
+      if (window.innerWidth < 960) $("filterPanel").removeAttribute("open");
+      icons();
+    }
+
+    function sectionCount(id) { return listings.filter(l => l.section === id).length; }
+
+    function renderTopNav() {
+      $("topNav").innerHTML = SECTIONS.map(s =>
+        `<button class="nav-btn ${state.currentSection === s.id ? "active" : ""}" onclick="openSection('${s.id}')"
+          ${state.currentSection === s.id ? 'aria-current="page"' : ""}>
+          <i data-lucide="${s.icon}"></i> ${s.title} <span class="count">${sectionCount(s.id)}</span>
+        </button>`
+      ).join("");
+      icons();
+    }
+
+    function renderPortals() {
+      $("portalsGrid").innerHTML = SECTIONS.map(s => `
+      <button class="portal-card has-img" onclick="openSection('${s.id}')">
+        <div class="portal-media">
+          <img src="${s.id}.jpg" alt="" loading="lazy" width="640" height="400" />
+          <div class="portal-icon"><i data-lucide="${s.icon}"></i></div>
+        </div>
+        <div class="portal-body">
+          <div class="portal-top">
+            <div class="portal-title">${s.title}</div>
+            <span class="portal-count">${sectionCount(s.id)} ${s.id === "shops" ? "محل" : "إعلان"}</span>
+          </div>
+          <div class="portal-sub">${s.sub}</div>
+        </div>
+      </button>
+      `).join("");
+      $("heroTotal").innerHTML = `<strong>${fmt(listings.length)}</strong> إعلان متوفر حالياً في ${new Set(listings.map(l => l.gov)).size} محافظات`;
+      icons();
+    }
+
+    function heroSearch(e) {
+      e.preventDefault();
+      const sec = $("heroSection").value;
+      const gov = $("heroGov").value;
+      const q = $("heroQuery").value;
+      openSection(sec);
+      $("filterGov").value = gov;
+      populateAreaSelect("filterGov", "filterArea", true);
+      $("filterQuery").value = q;
+      renderListings();
+    }
+
+    function goHome() {
+      state.currentSection = null;
+      $("sectionView").classList.add("hidden");
+      $("homeView").classList.remove("hidden");
+      renderTopNav();
+      renderPortals();
+    }
+
+    function openSection(sectionId) {
+      state.currentSection = sectionId;
+      state.focusId = null;
+      $("homeView").classList.add("hidden");
+      $("sectionView").classList.remove("hidden");
+      const sec = SECTIONS.find(s => s.id === sectionId);
+      $("sectionHeading").innerHTML = `<i data-lucide="${sec.icon}"></i> ${sec.title}`;
+      $("priceGroup").classList.toggle("hidden", sectionId === "shops");
+      $("fPriceMin").value = ""; $("fPriceMax").value = "";
+      const isRE = sectionId === "real_estate";
+      $("mapWrap").classList.toggle("hidden", !isRE);
+      $("sortBy").querySelector('option[value="dist"]').hidden = !isRE;
+      if (!isRE && $("sortBy").value === "dist") $("sortBy").value = "new";
+      renderTopNav();
+      renderDynamicFilters(sectionId);
+      if (isRE) {
+        initMap();
+        setTimeout(() => { map.invalidateSize(); renderListings(); }, 50);
       }
-    })();
+      renderListings();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function populateGovernorates() {
+      const govs = Object.keys(SYRIA_ADMIN);
+      $("filterGov").innerHTML = optionHtml("", "كل المحافظات") + govs.map(g => optionHtml(g, g)).join("");
+      populateAreaSelect("filterGov", "filterArea", true);
+
+      $("heroGov").innerHTML = `<option value="">كل المحافظات</option>` + govs.map(g => `<option value="${g}">${g}</option>`).join("");
+      $("heroSection").innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.title}</option>`).join("");
+
+      $("pubGov").innerHTML = govs.map(g => `<option value="${g}">${g}</option>`).join("");
+      populateAreaSelect("pubGov", "pubArea", false);
+      $("pubSection").innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.title}</option>`).join("");
+    }
+
+    function populatePublishStatic() {
+      const fill = (id, arr) => { $(id).innerHTML = arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join(""); };
+      fill("pubCondition", OPTIONS.condition);
+      fill("carGear", OPTIONS.gear);
+      fill("carFuel", OPTIONS.fuel);
+      fill("carBody", OPTIONS.body);
+    }
+
+    function populateAreaSelect(govSelectId, areaSelectId, includeAll) {
+      const gov = $(govSelectId).value;
+      const areaSel = $(areaSelectId);
+      if (!gov || !SYRIA_ADMIN[gov]) {
+        areaSel.innerHTML = includeAll ? optionHtml("", "كل المدن والنواحي والبلدات") : `<option value="">اختر المحافظة أولاً</option>`;
+        return;
+      }
+      const areas = SYRIA_ADMIN[gov];
+      areaSel.innerHTML = (includeAll ? optionHtml("", `كل مناطق ${gov}`) : "") +
+        areas.map(a => includeAll ? optionHtml(a, a) : `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+    }
+
+    function onFilterGovChange() {
+      populateAreaSelect("filterGov", "filterArea", true);
+      renderListings();
+    }
+
+    function onFilterAreaChange() { renderListings(); }
+
+    function renderDynamicFilters(sectionId) {
+      const defs = SECTION_FILTERS[sectionId] || [];
+      const html = defs.map(d => {
+        const id = `f_${d.key}`;
+        if (d.options) {
+          const onchange = d.key === "make" ? "onFilterCarMakeChange()" : "renderListings()";
+          return `<div class="field"><label for="${id}">${d.label}</label>
+            <select id="${id}" data-f="${d.key}" onchange="${onchange}">
+              ${optionHtml("", "الكل")}${d.options.map(o => optionHtml(o, o)).join("")}
+            </select></div>`;
+        }
+        if (d.min) {
+          return `<div class="field"><label for="${id}">${d.label}</label>
+            <select id="${id}" data-f="${d.key}" data-op="gte" onchange="renderListings()">
+              <option value="">الكل</option>${d.min.map(v => `<option value="${v}">${v}+</option>`).join("")}
+            </select></div>`;
+        }
+        if (d.range) {
+          return `<div class="field"><label>${d.label} (من - إلى)</label>
+            <div class="row-2">
+              <input type="number" aria-label="${d.label} من" data-f="${d.key}" data-op="gte" placeholder="من" oninput="renderListings()" />
+              <input type="number" aria-label="${d.label} إلى" data-f="${d.key}" data-op="lte" placeholder="إلى" oninput="renderListings()" />
+            </div></div>`;
+        }
+        if (d.mileage) {
+          return `<div class="field"><label for="${id}">${d.label}</label>
+            <input type="number" id="${id}" data-f="mileage" data-op="lte" placeholder="مثال: 100000" oninput="syncMileageChips();renderListings()" />
+            <div class="quick-chips">
+              ${[50000, 100000, 150000, 200000].map(v =>
+                `<button type="button" class="chip" data-km="${v}" onclick="setMileageChip(${v})">حتى ${fmt(v)} كم</button>`).join("")}
+            </div></div>`;
+        }
+        return "";
+      }).join("");
+      $("dynamicSectionFilters").innerHTML = `<div class="filter-group-title">فلاتر القسم</div>${html}`;
+      $("dynamicSectionFilters").classList.toggle("hidden", !defs.length);
+    }
+
+    function onFilterCarMakeChange() {
+      const make = $("f_make").value;
+      const models = make && CAR_MODELS[make] ? CAR_MODELS[make] : [];
+      $("f_model").innerHTML = optionHtml("", "الكل") + models.map(m => optionHtml(m, m)).join("");
+      renderListings();
+    }
+
+    function setMileageChip(km) {
+      const input = $("f_mileage");
+      input.value = Number(input.value) === km ? "" : km;
+      syncMileageChips();
+      renderListings();
+    }
+
+    function syncMileageChips() {
+      const v = Number($("f_mileage")?.value || 0);
+      document.querySelectorAll(".chip[data-km]").forEach(btn => btn.classList.toggle("active", Number(btn.dataset.km) === v));
+    }
+
+    function resetFilters() {
+      $("filterGov").value = "";
+      populateAreaSelect("filterGov", "filterArea", true);
+      $("filterQuery").value = "";
+      $("fPriceMin").value = ""; $("fPriceMax").value = "";
+      renderDynamicFilters(state.currentSection);
+      clearPin();
+    }
+
+    /* ---------- Geo ---------- */
+    function coordOf(gov, area) { return AREA_COORDS[area] || GOV_COORDS[gov] || null; }
+
+    function distanceKm(a, b) {
+      const R = 6371, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(b[0] - a[0]), dLng = toRad(b[1] - a[1]);
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function itemCoord(item) {
+      if (item.lat != null && item.lng != null) return [item.lat, item.lng];
+      return coordOf(item.gov, item.area);
+    }
+
+    function searchCenter() {
+      if (state.centerMode === "pin") return state.pin;
+      const gov = $("filterGov").value, area = $("filterArea").value;
+      if (!gov) return null;
+      return coordOf(gov, area);
+    }
+
+    function radiusActive() {
+      return state.currentSection === "real_estate" && state.radiusOn && !!searchCenter();
+    }
+
+    /* ---------- Filtering ---------- */
+    function matches(item, excludeKey) {
+      if (item.section !== state.currentSection) return false;
+
+      const useRadius = radiusActive();
+      if (useRadius) {
+        const c = itemCoord(item);
+        if (!c || distanceKm(searchCenter(), c) > state.radiusKm) return false;
+      }
+
+      const q = $("filterQuery").value.trim().toLowerCase();
+      if (q) {
+        const hay = [item.title, item.desc, item.make, item.model, item.area, item.gov, item.serviceCat, item.shopCat, item.storeCat, item.propType]
+          .filter(Boolean).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      for (const el of document.querySelectorAll("#filterPanel [data-f]")) {
+        const key = el.dataset.f;
+        if (key === excludeKey) continue;
+        if (el.closest(".hidden")) continue;
+        if (useRadius && (key === "gov" || key === "area")) continue;
+        const v = el.value;
+        if (v === "") continue;
+        const op = el.dataset.op || "eq";
+        const iv = item[key];
+        if (op === "eq" && String(iv ?? "") !== v) return false;
+        if (op === "gte" && (iv == null || Number(iv) < Number(v))) return false;
+        if (op === "lte" && (iv == null || Number(iv) > Number(v))) return false;
+      }
+      return true;
+    }
+
+    function updateFacetCounts() {
+      const sectionItems = listings.filter(l => l.section === state.currentSection);
+      document.querySelectorAll("#filterPanel select[data-f]").forEach(sel => {
+        if (sel.dataset.op && sel.dataset.op !== "eq") return;
+        const key = sel.dataset.f;
+        const base = sectionItems.filter(i => matches(i, key));
+        [...sel.options].forEach(opt => {
+          const label = opt.dataset.label;
+          if (!label) return;
+          const n = opt.value === "" ? base.length : base.filter(i => String(i[key] ?? "") === opt.value).length;
+          opt.textContent = `${label} (${n})`;
+        });
+      });
+    }
+
+    function priceLabel(item) {
+      if (item.section === "shops") return `<span>دليل محلات</span>`;
+      if (!(item.price > 0)) return `<span>السعر حسب الاتفاق</span>`;
+      let suffix = "";
+      if (item.offerType === "إيجار") suffix = " <small>/ شهرياً</small>";
+      if (item.section === "services") suffix = " <small>تبدأ من</small>";
+      return `$${fmt(item.price)}${suffix}`;
+    }
+
+    function shortPrice(item) {
+      const p = item.price;
+      const s = p >= 1000 ? `${(p / 1000).toFixed(p >= 10000 ? 0 : 1).replace(/\.0$/, "")}k$` : `${p}$`;
+      return item.offerType === "إيجار" ? `${s}/ش` : s;
+    }
+
+    function renderListings(fit = true) {
+      const secId = state.currentSection;
+      if (!secId) return;
+      const center = radiusActive() ? searchCenter() : null;
+
+      let filtered = listings.filter(i => matches(i));
+      const withDist = filtered.map(i => {
+        const c = itemCoord(i);
+        return { item: i, dist: center && c ? distanceKm(center, c) : null };
+      });
+
+      const sort = $("sortBy").value;
+      if (sort === "price_asc") withDist.sort((a, b) => a.item.price - b.item.price);
+      else if (sort === "price_desc") withDist.sort((a, b) => b.item.price - a.item.price);
+      else if (sort === "dist" && center) withDist.sort((a, b) => a.dist - b.dist);
+
+      const total = listings.filter(l => l.section === secId).length;
+      const unit = secId === "shops" ? "محل" : secId === "real_estate" ? "عقار" : secId === "store" ? "منتج" : secId === "services" ? "خدمة" : "سيارة";
+      $("resultsCount").textContent = `${filtered.length} ${unit} متوفر`;
+      $("resultsMeta").textContent = `عرض ${filtered.length} من أصل ${total}`;
+
+      updateFacetCounts();
+      if (secId === "real_estate" && map) renderMap(withDist, fit);
+
+      const grid = $("listingsGrid");
+      if (!withDist.length) {
+        grid.innerHTML = `<div class="empty">لا توجد نتائج مطابقة. جرّب توسيع نطاق البحث أو إزالة بعض الفلاتر.</div>`;
+        return;
+      }
+
+      grid.innerHTML = withDist.map(({ item, dist }) => {
+        const specs = [];
+        if (item.section === "cars") specs.push(`${item.make} ${item.model}`, item.year, item.mileage ? `${fmt(item.mileage)} كم` : "", item.gear, item.fuel, item.body);
+        if (item.section === "real_estate") specs.push(item.offerType, item.propType, item.rooms ? `${item.rooms} غرف` : "", item.size ? `${fmt(item.size)} م²` : "", item.furnished);
+        if (item.section === "services") specs.push(item.serviceCat, item.serviceMode);
+        if (item.section === "shops") specs.push(item.shopCat, item.delivery);
+        if (item.section === "store") specs.push(item.storeCat);
+        const specHtml = specs.filter(Boolean).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
+        const condClass = String(item.condition).includes("لا ضمان") ? "badge-warn" : "badge-ok";
+        const distBadge = dist != null ? `<span class="badge badge-dist">${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}</span>` : "";
+        const mapBtn = item.section === "real_estate" && item.lat != null
+          ? `<button class="btn-secondary btn-sm" onclick="focusOnMap('${esc(item.id)}')" aria-label="عرض على الخريطة"><i data-lucide="map"></i></button>` : "";
+
+        const cover = coverImage(item);
+        const coverHtml = cover
+          ? `<div class="card-cover"><img src="${esc(cover)}" alt="${esc(item.title)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'no-img\'><i data-lucide=\'image-off\'></i>لا توجد صورة</span>';icons()" /></div>`
+          : `<div class="card-cover"><span class="no-img"><i data-lucide="image"></i>لا توجد صورة</span></div>`;
+        return `
+          <article class="card" id="card-${esc(item.id)}" onclick="openDetail('${esc(item.id)}')">
+            ${coverHtml}
+            <div>
+              <div class="badges" style="margin-bottom:8px;">
+                <span class="badge ${condClass}">${esc(item.condition)}</span>${distBadge}
+              </div>
+              <h3>${esc(item.title)}</h3>
+              <div class="price">${priceLabel(item)}</div>
+              <div class="meta loc" style="margin:4px 0 8px;"><i data-lucide="map-pin"></i> ${esc(item.gov)} — ${esc(item.area)}</div>
+              <div class="badges">${specHtml}</div>
+              <p class="meta desc">${esc(item.desc)}</p>
+            </div>
+            <div class="card-actions" onclick="event.stopPropagation()">
+              <button class="btn-primary" onclick="openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
+              ${mapBtn}
+            </div>
+          </article>`;
+      }).join("");
+      icons();
+    }
+
+    /* ---------- Map ---------- */
+    function initMap() {
+      if (map || !window.L) return;
+      map = L.map("map", { zoomControl: true, scrollWheelZoom: true }).setView([34.8, 38.0], 7);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+      pinLayer = L.layerGroup().addTo(map);
+      map.on("click", e => {
+        state.pin = [e.latlng.lat, e.latlng.lng];
+        state.centerMode = "pin";
+        state.radiusOn = true;
+        syncMapControls();
+        renderListings(false);
+      });
+      syncMapControls();
+    }
+
+    function syncMapControls() {
+      $("radiusToggle").checked = state.radiusOn;
+      $("centerPinBtn").classList.toggle("active", state.centerMode === "pin");
+      $("centerCityBtn").classList.toggle("active", state.centerMode === "city");
+      $("centerPinBtn").setAttribute("aria-pressed", state.centerMode === "pin");
+      $("centerCityBtn").setAttribute("aria-pressed", state.centerMode === "city");
+      $("radiusSelect").value = String(state.radiusKm);
+    }
+
+    function onRadiusToggle() { state.radiusOn = $("radiusToggle").checked; renderListings(); }
+    function onRadiusChange() { state.radiusKm = Number($("radiusSelect").value); renderListings(); }
+    function setCenterMode(mode) { state.centerMode = mode; state.radiusOn = true; syncMapControls(); renderListings(); }
+
+    function clearPin() {
+      state.pin = null;
+      if (state.centerMode === "pin") state.radiusOn = false;
+      if (map) syncMapControls();
+      renderListings();
+    }
+
+    function renderMap(withDist, fit) {
+      markersLayer.clearLayers();
+      pinLayer.clearLayers();
+      const pts = [];
+
+      withDist.forEach(({ item }) => {
+        if (item.lat == null) return;
+        const cls = `pp-pin${item.offerType === "إيجار" ? " rent" : ""}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
+        const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}">${esc(shortPrice(item))}</div>` });
+        L.marker([item.lat, item.lng], { icon, title: item.title, keyboard: true })
+          .bindPopup(`<div class="popup-title">${esc(item.title)}</div>
+            <div>${priceLabel(item)}</div>
+            <div class="meta">${esc(item.propType)} • ${esc(item.area)}</div>
+            <button class="btn-primary btn-sm" style="margin-top:6px;" onclick="focusCard('${esc(item.id)}')">عرض الإعلان</button>`)
+          .addTo(markersLayer);
+        pts.push([item.lat, item.lng]);
+      });
+
+      const center = searchCenter();
+      if (state.pin) {
+        const pinIcon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="search-pin"><i data-lucide="map-pin"></i></div>` });
+        L.marker(state.pin, { icon: pinIcon, draggable: true, title: "دبوس البحث" })
+          .on("dragend", e => { const p = e.target.getLatLng(); state.pin = [p.lat, p.lng]; renderListings(false); })
+          .addTo(pinLayer);
+      }
+      if (radiusActive()) {
+        const circle = L.circle(center, { radius: state.radiusKm * 1000, color: "#b8862b", weight: 2, fillColor: "#b8862b", fillOpacity: 0.08 }).addTo(pinLayer);
+        if (fit) map.fitBounds(circle.getBounds(), { padding: [20, 20] });
+      } else if (fit && pts.length) {
+        map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 13 });
+      }
+      icons();
+
+      const placeName = state.centerMode === "pin" ? "الدبوس" : ($("filterArea").value || $("filterGov").value);
+      $("mapStatus").innerHTML = radiusActive()
+        ? `<strong>${pts.length}</strong> عقار ضمن ${state.radiusKm} كم من ${esc(placeName)}`
+        : `<strong>${pts.length}</strong> عقار على الخريطة${state.radiusOn && state.centerMode === "city" ? " — اختر محافظة أو مدينة لتحديد المركز" : state.radiusOn ? " — انقر على الخريطة لوضع الدبوس" : ""}`;
+    }
+
+    function focusOnMap(id) {
+      const item = listings.find(l => String(l.id) === String(id));
+      if (!item || !map) return;
+      state.focusId = id;
+      renderListings(false);
+      $("mapWrap").scrollIntoView({ behavior: "smooth", block: "start" });
+      map.setView([item.lat, item.lng], 15);
+    }
+
+    function focusCard(id) {
+      const card = $(`card-${id}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.add("flash");
+      setTimeout(() => card.classList.remove("flash"), 1600);
+    }
+
+    /* ---------- Auth ---------- */
+    function openAuthModal() { $("authModal").classList.add("open"); }
+    function closeModal(id) { $(id).classList.remove("open"); }
+
+    function quickMethod(provider) {
+      $("userNameInput").value = `مستخدم (${provider})`;
+      $("userContactInput").value = provider === "Google" ? "user@gmail.com" : "09xxxxxxxx";
+    }
+
+    function saveRegistration() {
+      const name = $("userNameInput").value.trim() || "مستخدم شامل";
+      const contact = $("userContactInput").value.trim();
+      if (!$("ageConfirm").checked || !$("brokerConfirm").checked) {
+        alert("يرجى تأكيد العمر (+18) والموافقة على إقرار الوساطة أولاً.");
+        return;
+      }
+      state.user = { name, contact, verifiedAt: Date.now() };
+      localStorage.setItem("shamel_user", JSON.stringify(state.user));
+      updateAuthUI();
+      closeModal("authModal");
+    }
+
+    function updateAuthUI() {
+      $("authStatusLabel").textContent = state.user ? `${state.user.name}` : "دخول (+18)";
+      $("menuAuthLabel").textContent = state.user ? state.user.name : "دخول (+18)";
+    }
+
+    /* ---------- Main menu ---------- */
+    const MENU_TREE = {
+      cars: () => [
+        ...Object.entries(CAR_MODELS).map(([make, models]) => ({
+          label: make, base: { make }, leaves: models.map(m => ({ label: m, f: { make, model: m } }))
+        })),
+        { label: "نوع الهيكل", leaves: OPTIONS.body.map(v => ({ label: v, f: { body: v } })) },
+        { label: "القير والوقود", leaves: [...OPTIONS.gear.map(v => ({ label: v, f: { gear: v } })), ...OPTIONS.fuel.map(v => ({ label: v, f: { fuel: v } }))] }
+      ],
+      real_estate: () => OPTIONS.offerType.map(o => ({
+        label: `عقارات لل${o}`, base: { offerType: o },
+        leaves: OPTIONS.propType.map(p => ({ label: p, f: { offerType: o, propType: p } }))
+      })),
+      services: () => [
+        { label: "نوع الخدمة", leaves: OPTIONS.serviceCat.map(v => ({ label: v, f: { serviceCat: v } })) },
+        { label: "طريقة تقديم الخدمة", leaves: OPTIONS.serviceMode.map(v => ({ label: v, f: { serviceMode: v } })) }
+      ],
+      shops: () => [
+        { label: "نوع المحل", leaves: OPTIONS.shopCat.map(v => ({ label: v, f: { shopCat: v } })) },
+        { label: "التوصيل", leaves: OPTIONS.delivery.map(v => ({ label: v, f: { delivery: v } })) }
+      ],
+      store: () => [
+        { label: "الفئة", leaves: OPTIONS.storeCat.map(v => ({ label: v, f: { storeCat: v } })) },
+        { label: "الحالة", leaves: OPTIONS.condition.map(v => ({ label: v, f: { condition: v } })) }
+      ]
+    };
+
+    function menuLoc() { return { gov: $("menuGov").value, area: $("menuArea").value }; }
+
+    function menuCount(section, f) {
+      const loc = menuLoc();
+      return listings.filter(l => l.section === section
+        && (!loc.gov || l.gov === loc.gov) && (!loc.area || l.area === loc.area)
+        && Object.entries(f).every(([k, v]) => l[k] === v)).length;
+    }
+
+    function leafBtn(section, label, f, isAll) {
+      const n = menuCount(section, f);
+      return `<button type="button" class="leaf ${isAll ? "all" : ""} ${n ? "" : "empty"}"
+        onclick='menuGo(${JSON.stringify(section)}, ${esc(JSON.stringify(f))})'>${esc(label)} <span class="n">${n}</span></button>`;
+    }
+
+    function renderMenuTree() {
+      $("menuTree").innerHTML = SECTIONS.map(s => {
+        const groups = MENU_TREE[s.id]();
+        return `<details>
+          <summary><span class="s-left"><i data-lucide="${s.icon}"></i> ${s.title} <span class="leaf"><span class="n">${menuCount(s.id, {})}</span></span></span><i data-lucide="chevron-down" class="chev"></i></summary>
+          <div class="menu-leaves">${leafBtn(s.id, `كل ${s.title}`, {}, true)}</div>
+          ${groups.map(g => `<details>
+            <summary><span>${esc(g.label)}</span><i data-lucide="chevron-down" class="chev"></i></summary>
+            <div class="menu-leaves">
+              ${g.base ? leafBtn(s.id, `الكل`, g.base, true) : ""}
+              ${g.leaves.map(l => leafBtn(s.id, l.label, l.f)).join("")}
+            </div>
+          </details>`).join("")}
+        </details>`;
+      }).join("");
+      icons();
+    }
+
+    function onMenuGovChange() {
+      populateAreaSelect("menuGov", "menuArea", true);
+      renderMenuTree();
+    }
+
+    function openMenu() {
+      if (!$("menuGov").options.length) {
+        $("menuGov").innerHTML = optionHtml("", "كل المحافظات") + Object.keys(SYRIA_ADMIN).map(g => optionHtml(g, g)).join("");
+        populateAreaSelect("menuGov", "menuArea", true);
+      }
+      renderMenuTree();
+      $("mainMenu").classList.add("open");
+      $("mainMenu").setAttribute("aria-hidden", "false");
+      $("menuBackdrop").classList.add("open");
+      $("menuBtn").setAttribute("aria-expanded", "true");
+      setTimeout(() => $("mainMenu").querySelector(".close-btn").focus(), 50);
+    }
+
+    function closeMenu() {
+      $("mainMenu").classList.remove("open");
+      $("mainMenu").setAttribute("aria-hidden", "true");
+      $("menuBackdrop").classList.remove("open");
+      $("menuBtn").setAttribute("aria-expanded", "false");
+    }
+
+    function menuGo(section, f) {
+      const loc = menuLoc();
+      closeMenu();
+      openSection(section);
+      $("filterQuery").value = "";
+      $("filterGov").value = loc.gov;
+      populateAreaSelect("filterGov", "filterArea", true);
+      $("filterArea").value = loc.area;
+      if (f.make && $("f_make")) {
+        $("f_make").value = f.make;
+        const models = CAR_MODELS[f.make] || [];
+        $("f_model").innerHTML = optionHtml("", "الكل") + models.map(m => optionHtml(m, m)).join("");
+      }
+      Object.entries(f).forEach(([k, v]) => { const el = $(`f_${k}`); if (el) el.value = v; });
+      if (window.innerWidth >= 960) $("filterPanel").setAttribute("open", "");
+      renderListings();
+    }
+
+    /* ---------- Business registration ---------- */
+    const BIZ_TYPES = {
+      tech: { title: "تسجيل كفني", nameLabel: "اسمك أو اسم ورشتك", section: "services" },
+      shop: { title: "تسجيل كمتجر", nameLabel: "اسم المتجر", section: "shops" },
+      office: { title: "تسجيل كمكتب عقاري", nameLabel: "اسم المكتب العقاري", section: "shops" }
+    };
+    let bizType = "tech";
+
+    function openBizModal(type) {
+      closeMenu();
+      if (!$("bizGov").options.length) {
+        $("bizGov").innerHTML = Object.keys(SYRIA_ADMIN).map(g => `<option value="${g}">${g}</option>`).join("");
+        populateAreaSelect("bizGov", "bizArea", false);
+      }
+      if (state.user && !$("bizOwner").value) $("bizOwner").value = state.user.name;
+      setBizType(type);
+      $("bizModal").classList.add("open");
+      icons();
+    }
+
+    function setBizType(type) {
+      bizType = type;
+      const t = BIZ_TYPES[type];
+      $("bizTitle").textContent = t.title;
+      $("bizNameLabel").textContent = t.nameLabel;
+      document.querySelectorAll("[data-biz]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.biz === type)));
+      let extra = "";
+      if (type === "tech") {
+        extra = `<div class="row-2">${selectField("bizCat", "المهنة / نوع الخدمة", OPTIONS.serviceCat)}${selectField("bizMode", "طريقة العمل", OPTIONS.serviceMode)}</div>`;
+      } else if (type === "shop") {
+        extra = `<div class="row-2">${selectField("bizCat", "نوع المتجر", OPTIONS.shopCat.filter(c => c !== "مكاتب عقارية"))}${selectField("bizMode", "التوصيل", OPTIONS.delivery)}</div>`;
+      } else {
+        extra = `<div class="row-2">${selectField("bizMode", "نوع النشاط", ["بيع وإيجار", "بيع فقط", "إيجار فقط"])}
+          <div class="field"><label for="bizLicense">رقم الترخيص (اختياري)</label><input type="text" id="bizLicense" maxlength="30" /></div></div>`;
+      }
+      $("bizExtra").innerHTML = extra;
+      $("bizSubmit").textContent = `إنشاء حساب ${type === "tech" ? "فني" : type === "shop" ? "متجر" : "مكتب عقاري"}`;
+    }
+
+    function submitBiz(e) {
+      e.preventDefault();
+      const t = BIZ_TYPES[bizType];
+      const name = $("bizName").value.trim().slice(0, 80);
+      const owner = $("bizOwner").value.trim().slice(0, 60);
+      const phone = $("bizPhone").value.replace(/[^0-9+]/g, "").slice(0, 20);
+      if (!name || !owner || phone.length < 8) return;
+      const mode = $("bizMode")?.value;
+      const item = {
+        id: Date.now(), section: t.section, title: name, price: 0,
+        gov: $("bizGov").value, area: $("bizArea").value, condition: "جديد",
+        desc: $("bizDesc").value.trim().slice(0, 400) || `${t.title.replace("تسجيل ك", "")} — ${owner}`,
+        phone: phone.replace(/^\+/, "").replace(/^0/, "963"), tg: "", bizType
+      };
+      if (bizType === "tech") Object.assign(item, { serviceCat: $("bizCat").value, serviceMode: mode });
+      if (bizType === "shop") Object.assign(item, { shopCat: $("bizCat").value, delivery: mode });
+      if (bizType === "office") Object.assign(item, { shopCat: "مكاتب عقارية", delivery: "بدون توصيل", desc: `${item.desc} • ${mode}` });
+
+      if (!state.user) {
+        state.user = { name: owner, contact: phone, verifiedAt: Date.now() };
+        localStorage.setItem("shamel_user", JSON.stringify(state.user));
+      }
+      state.user.business = { type: bizType, name, listingId: item.id };
+      localStorage.setItem("shamel_user", JSON.stringify(state.user));
+      updateAuthUI();
+
+      listings.unshift(item);
+      const mine = JSON.parse(localStorage.getItem("shamel_listings") || "[]");
+      mine.unshift(item);
+      localStorage.setItem("shamel_listings", JSON.stringify(mine.slice(0, 50)));
+      closeModal("bizModal");
+      e.target.reset();
+      menuGo(t.section, bizType === "office" ? { shopCat: "مكاتب عقارية" } : {});
+    }
+
+    function ensureRegistered(onSuccess) {
+      if (state.user) onSuccess(); else openAuthModal();
+    }
+
+    /* ---------- Publish ---------- */
+    function handlePublishClick() {
+      ensureRegistered(() => {
+        if (state.currentSection) $("pubSection").value = state.currentSection;
+        renderPublishFields();
+        $("publishModal").classList.add("open");
+      });
+    }
+
+    function selectField(id, label, arr) {
+      return `<div class="field"><label for="${id}">${label}</label><select id="${id}">${arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div>`;
+    }
+
+    function renderPublishFields() {
+      const sec = $("pubSection").value;
+      const titleExamples = {
+        cars: "مثال: كيا سيراتو 2019 بحالة ممتازة",
+        real_estate: "مثال: شقة 120 م² للبيع في دمشق",
+        services: "مثال: صيانة وتركيب منظومة طاقة شمسية",
+        shops: "مثال: متجر الأمل للأدوات المنزلية",
+        store: "مثال: هاتف سامسونج بحالة ممتازة"
+      };
+      $("pubTitle").placeholder = titleExamples[sec] || "اكتب عنواناً مناسباً للإعلان";
+      const carBox = $("publishCarFields");
+      carBox.classList.toggle("hidden", sec !== "cars");
+      if (sec === "cars" && !$("carMake").options.length) {
+        $("carMake").innerHTML = Object.keys(CAR_MODELS).map(m => `<option value="${m}">${m}</option>`).join("");
+        populateCarModels();
+      }
+      const extra = $("publishExtraFields");
+      if (sec === "real_estate") {
+        extra.innerHTML = `
+          <div class="row-2">${selectField("pubOfferType", "نوع العرض", OPTIONS.offerType)}${selectField("pubPropType", "نوع العقار", OPTIONS.propType)}</div>
+          <div class="row-2">
+            <div class="field"><label for="pubRooms">عدد الغرف</label><input type="number" id="pubRooms" min="0" max="50" placeholder="3" /></div>
+            <div class="field"><label for="pubSize">المساحة م²</label><input type="number" id="pubSize" min="1" placeholder="120" /></div>
+          </div>
+          ${selectField("pubFurnished", "الفرش", OPTIONS.furnished)}
+          <div class="hint">${state.pin ? "سيتم تحديد موقع العقار على الخريطة حسب الدبوس الذي وضعته." : "سيظهر العقار على الخريطة قرب مركز المدينة المختارة. لتحديد موقع دقيق، ضع دبوساً على خريطة العقارات قبل النشر."}</div>`;
+      } else if (sec === "services") {
+        extra.innerHTML = `<div class="row-2">${selectField("pubServiceCat", "نوع الخدمة", OPTIONS.serviceCat)}${selectField("pubServiceMode", "طريقة التقديم", OPTIONS.serviceMode)}</div>`;
+      } else if (sec === "shops") {
+        extra.innerHTML = `<div class="row-2">${selectField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}</div>`;
+      } else if (sec === "store") {
+        extra.innerHTML = selectField("pubStoreCat", "الفئة", OPTIONS.storeCat);
+      } else {
+        extra.innerHTML = "";
+      }
+    }
+
+    function populateCarModels() {
+      const models = CAR_MODELS[$("carMake").value] || [];
+      $("carModel").innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join("");
+    }
+
+    async function submitNewListing(e) {
+      e.preventDefault();
+      const sec = $("pubSection").value;
+      if (!ALLOWED_SECTIONS.includes(sec)) { setPubStatus("error", "يرجى اختيار قسم صحيح."); return; }
+      const title = $("pubTitle").value.trim().slice(0, 120);
+      if (!title) return;
+      const contactRaw = (state.user && state.user.contact) ? String(state.user.contact).trim() : "";
+      let phone = contactRaw.replace(/[^0-9]/g, "");
+      if (phone.startsWith("0")) phone = "963" + phone.slice(1);
+      if (phone.length < 8) phone = "";
+      const item = {
+        id: pendingPublish ? pendingPublish.id : newUuid(),
+        section: sec,
+        gov: $("pubGov").value,
+        area: $("pubArea").value,
+        title,
+        price: Math.max(0, Number($("pubPrice").value || 0)),
+        condition: $("pubCondition").value,
+        desc: $("pubDesc").value.trim().slice(0, 600),
+        seller: (state.user && state.user.name) ? String(state.user.name) : "مستخدم شامل",
+        ownerContact: contactRaw,
+        phone,
+        tg: "",
+        images: []
+      };
+      const val = id => $(id)?.value;
+      if (sec === "cars") {
+        Object.assign(item, {
+          make: val("carMake"), model: val("carModel"),
+          year: Number(val("carYear") || 0) || undefined, mileage: Number(val("carMileage") || 0) || undefined,
+          gear: val("carGear"), fuel: val("carFuel"), body: val("carBody")
+        });
+      } else if (sec === "real_estate") {
+        const base = state.pin || coordOf(item.gov, item.area) || [34.8, 38.0];
+        const jitter = state.pin ? 0 : 0.006;
+        Object.assign(item, {
+          offerType: val("pubOfferType"), propType: val("pubPropType"),
+          rooms: Number(val("pubRooms") || 0), size: Number(val("pubSize") || 0) || undefined, furnished: val("pubFurnished"),
+          lat: base[0] + (Math.random() - 0.5) * jitter, lng: base[1] + (Math.random() - 0.5) * jitter
+        });
+      } else if (sec === "services") {
+        Object.assign(item, { serviceCat: val("pubServiceCat"), serviceMode: val("pubServiceMode") });
+      } else if (sec === "shops") {
+        Object.assign(item, { shopCat: val("pubShopCat"), delivery: val("pubDelivery"), price: 0 });
+      } else if (sec === "store") {
+        item.storeCat = val("pubStoreCat");
+      }
+
+      const btn = $("pubSubmitBtn");
+      btn.disabled = true;
+      hidePubStatus();
+      try {
+        await publishToSupabase(item);
+      } catch (err) {
+        console.error(err);
+        setPubStatus("error", "تعذّر نشر الإعلان. تحقق من اتصالك بالإنترنت ثم اضغط «نشر الإعلان» مرة أخرى — لن تفقد بياناتك أو صورك.");
+        btn.disabled = false;
+        return;
+      }
+      btn.disabled = false;
+      listings = [item, ...listings.filter(l => String(l.id) !== String(item.id))];
+      try {
+        const mine = JSON.parse(localStorage.getItem("shamel_listings") || "[]")
+          .filter(l => String(l.id) !== String(item.id));
+        mine.unshift(item);
+        localStorage.setItem("shamel_listings", JSON.stringify(mine.slice(0, 50)));
+      } catch (err) { /* local copy is optional; Supabase is the source of truth */ }
+      clearPubImages();
+      hidePubStatus();
+      closeModal("publishModal");
+      e.target.reset();
+      renderTopNav();
+      renderPortals();
+      openSection(sec);
+    }
+
+    /* ---------- Supabase (listings + member images) ---------- */
+    const SUPABASE_URL = "https://akfqmuyuqwibtkqazntj.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Ov8sYKn-QR9o0_Veh0i1Xw_MdgYhxBF";
+    const SUPABASE_BUCKET = "listing-images";
+    const ALLOWED_SECTIONS = ["cars", "real_estate", "services", "shops", "store"];
+    const MAX_PUB_IMAGES = 8;
+    const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+    let pubImages = [];        // [{ file, url, main }]
+    let pendingPublish = null; // retry state so a failed publish can be retried safely
+    let detailItem = null;
+    let detailImgIndex = 0;
+
+    function sbHeaders(extra) {
+      return Object.assign({ apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }, extra || {});
+    }
+
+    async function sbFetch(path, options) {
+      const res = await fetch(SUPABASE_URL + path, options || {});
+      if (!res.ok) {
+        let msg = "";
+        try { const j = await res.json(); msg = j.message || j.error || ""; } catch (e) { /* ignore */ }
+        throw new Error(msg || ("HTTP " + res.status));
+      }
+      return res;
+    }
+
+    function safeImageUrl(u) {
+      return typeof u === "string" && /^https:\/\//i.test(u) ? u : "";
+    }
+
+    function coverImage(item) {
+      const imgs = (item && item.images) || [];
+      const main = imgs.find(i => i && i.is_main && safeImageUrl(i.image_url));
+      const first = imgs.find(i => i && safeImageUrl(i.image_url));
+      const chosen = main || first;
+      return chosen ? safeImageUrl(chosen.image_url) : "";
+    }
+
+    function remoteToItem(row) {
+      if (!row || !ALLOWED_SECTIONS.includes(row.section)) return null;
+      const d = (row.details && typeof row.details === "object") ? row.details : {};
+      const images = (Array.isArray(row.listing_images) ? row.listing_images : [])
+        .filter(i => i && safeImageUrl(i.image_url))
+        .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
+        .map(i => ({ image_url: safeImageUrl(i.image_url), is_main: !!i.is_main, sort_order: Number(i.sort_order) || 0 }));
+      const phoneDigits = String(row.owner_phone || "").replace(/[^0-9]/g, "");
+      return Object.assign({}, d, {
+        id: String(row.id),
+        remote: true,
+        section: row.section,
+        title: String(row.title || ""),
+        desc: String(row.description || ""),
+        price: Number(row.price) || 0,
+        gov: String(row.governorate || ""),
+        area: String(row.city || ""),
+        condition: String(d.condition || "جديد"),
+        seller: String(row.owner_name || ""),
+        phone: phoneDigits.length >= 8 ? phoneDigits : "",
+        tg: String(d.tg || ""),
+        images,
+        createdAt: row.created_at || ""
+      });
+    }
+
+    async function loadRemoteListings() {
+      try {
+        const res = await sbFetch(
+          "/rest/v1/listings?select=*,listing_images(image_url,is_main,sort_order)&status=eq.approved&order=created_at.desc&limit=200",
+          { headers: sbHeaders() }
+        );
+        const rows = await res.json();
+        const remote = (Array.isArray(rows) ? rows : []).map(remoteToItem).filter(Boolean);
+        if (!remote.length) return;
+        const remoteIds = new Set(remote.map(i => String(i.id)));
+        listings = [...remote, ...listings.filter(l => !remoteIds.has(String(l.id)))];
+        renderTopNav();
+        renderPortals();
+        if (state.currentSection) renderListings(false);
+        icons();
+      } catch (e) {
+        // Offline / Supabase unreachable: keep seed + local listings, no crash.
+        console.warn("تعذّر تحميل إعلانات Supabase:", e);
+      }
+    }
+
+    /* ---------- Listing detail + gallery ---------- */
+    function detailSpecs(item) {
+      const specs = [];
+      if (item.section === "cars") specs.push([item.make, item.model].filter(Boolean).join(" "), item.year, item.mileage ? fmt(item.mileage) + " كم" : "", item.gear, item.fuel, item.body);
+      if (item.section === "real_estate") specs.push(item.offerType, item.propType, item.rooms ? item.rooms + " غرف" : "", item.size ? fmt(item.size) + " م²" : "", item.furnished);
+      if (item.section === "services") specs.push(item.serviceCat, item.serviceMode);
+      if (item.section === "shops") specs.push(item.shopCat, item.delivery);
+      if (item.section === "store") specs.push(item.storeCat);
+      return specs.filter(Boolean);
+    }
+
+    function openDetail(id) {
+      const item = listings.find(l => String(l.id) === String(id));
+      if (!item) return;
+      detailItem = item;
+      const imgs = (item.images || []).filter(i => safeImageUrl(i.image_url));
+      const mainIdx = imgs.findIndex(i => i.is_main);
+      detailImgIndex = mainIdx >= 0 ? mainIdx : 0;
+      $("detailTitle").textContent = item.title || "تفاصيل الإعلان";
+      renderDetail();
+      $("detailModal").classList.add("open");
+    }
+
+    function setDetailImage(idx) {
+      detailImgIndex = idx;
+      renderDetail();
+    }
+
+    function renderDetail() {
+      const item = detailItem;
+      if (!item) return;
+      const imgs = (item.images || []).filter(i => safeImageUrl(i.image_url));
+      const current = imgs[detailImgIndex];
+      const gallery = current
+        ? `<img class="detail-gallery-main" src="${esc(safeImageUrl(current.image_url))}" alt="${esc(item.title)}" />` +
+          (imgs.length > 1
+            ? `<div class="detail-thumbs">${imgs.map((im, i) =>
+                `<button type="button" class="${i === detailImgIndex ? "active" : ""}" onclick="setDetailImage(${i})" aria-label="صورة ${i + 1}"><img src="${esc(safeImageUrl(im.image_url))}" alt="" loading="lazy" /></button>`).join("")}</div>`
+            : "")
+        : `<div class="detail-no-img"><i data-lucide="image"></i>لا توجد صور لهذا الإعلان</div>`;
+      const specs = detailSpecs(item).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
+      const phone = String(item.phone || "").replace(/[^0-9]/g, "");
+      const sellerLine = item.seller ? `<div class="meta" style="margin-top:6px;">البائع: <strong>${esc(item.seller)}</strong></div>` : "";
+      const callBtn = phone ? `<a class="btn-secondary" href="tel:+${esc(phone)}"><i data-lucide="phone"></i> اتصال</a>` : "";
+      const waBtn = phone ? `<a class="btn-secondary" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب</a>` : "";
+      $("detailContent").innerHTML = `
+        ${gallery}
+        <h3 style="margin:14px 0 4px;">${esc(item.title)}</h3>
+        <div class="price">${priceLabel(item)}</div>
+        <div class="meta loc" style="margin:4px 0 8px;"><i data-lucide="map-pin"></i> ${esc(item.gov)} — ${esc(item.area)}</div>
+        <div class="badges"><span class="badge badge-ok">${esc(item.condition || "")}</span>${specs}</div>
+        ${sellerLine}
+        <p style="margin:10px 0 0;white-space:pre-wrap;">${esc(item.desc || "")}</p>
+        <div class="detail-actions">
+          <button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
+          ${callBtn}${waBtn}
+        </div>`;
+      icons();
+    }
+
+    /* ---------- Publish images ---------- */
+    function onPubImagesChange(input) {
+      const files = Array.from(input.files || []);
+      input.value = "";
+      for (const file of files) {
+        if (pubImages.length >= MAX_PUB_IMAGES) { setPubStatus("error", "الحد الأقصى 8 صور لكل إعلان."); break; }
+        if (!/^image\//.test(file.type)) { setPubStatus("error", "يُسمح بملفات الصور فقط."); continue; }
+        if (file.size > MAX_IMAGE_BYTES) { setPubStatus("error", "حجم الصورة الواحدة يجب ألا يتجاوز 8 ميغابايت: " + file.name); continue; }
+        pubImages.push({ file, url: URL.createObjectURL(file), main: pubImages.length === 0 });
+      }
+      pendingPublish = null;
+      renderPubPreviews();
+    }
+
+    function renderPubPreviews() {
+      const box = $("pubPreviews");
+      if (!box) return;
+      box.innerHTML = pubImages.map((im, i) => `
+        <div class="pub-thumb ${im.main ? "main" : ""}">
+          ${im.main ? '<span class="main-tag">الرئيسية</span>' : ""}
+          <img src="${esc(im.url)}" alt="معاينة صورة ${i + 1}" />
+          <div class="thumb-btns">
+            <button type="button" onclick="setMainPubImage(${i})">رئيسية</button>
+            <button type="button" onclick="removePubImage(${i})">حذف</button>
+          </div>
+        </div>`).join("");
+    }
+
+    function setMainPubImage(idx) {
+      pubImages.forEach((im, i) => { im.main = i === idx; });
+      pendingPublish = null;
+      renderPubPreviews();
+    }
+
+    function removePubImage(idx) {
+      const removed = pubImages.splice(idx, 1)[0];
+      if (removed) URL.revokeObjectURL(removed.url);
+      if (pubImages.length && !pubImages.some(i => i.main)) pubImages[0].main = true;
+      pendingPublish = null;
+      renderPubPreviews();
+    }
+
+    function clearPubImages() {
+      pubImages.forEach(im => URL.revokeObjectURL(im.url));
+      pubImages = [];
+      pendingPublish = null;
+      renderPubPreviews();
+    }
+
+    function setPubStatus(kind, text) {
+      const el = $("pubStatus");
+      if (!el) return;
+      el.className = "pub-status show " + kind;
+      el.textContent = text;
+    }
+
+    function hidePubStatus() {
+      const el = $("pubStatus");
+      if (el) { el.className = "pub-status"; el.textContent = ""; }
+    }
+
+    function imageExt(file) {
+      const byType = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif", "image/heic": "heic", "image/heif": "heif" };
+      if (byType[file.type]) return byType[file.type];
+      const m = String(file.name || "").toLowerCase().match(/\.([a-z0-9]{2,5})$/);
+      return m ? m[1] : "jpg";
+    }
+
+    function newUuid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0, v = c === "x" ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    async function publishToSupabase(item) {
+      if (!pendingPublish) {
+        pendingPublish = { id: item.id, uploaded: [], listingInserted: false, imagesInserted: false };
+      }
+      const p = pendingPublish;
+      item.id = p.id;
+
+      // 1) Upload images to the public bucket
+      for (let i = 0; i < pubImages.length; i++) {
+        if (p.uploaded[i]) continue;
+        setPubStatus("info", "جارٍ رفع الصورة " + (i + 1) + " من " + pubImages.length + "…");
+        const im = pubImages[i];
+        const path = "listings/" + p.id + "/" + i + "." + imageExt(im.file);
+        await sbFetch("/storage/v1/object/" + SUPABASE_BUCKET + "/" + path, {
+          method: "POST",
+          headers: sbHeaders({ "Content-Type": im.file.type || "application/octet-stream", "x-upsert": "true" }),
+          body: im.file
+        });
+        p.uploaded[i] = {
+          image_url: SUPABASE_URL + "/storage/v1/object/public/" + SUPABASE_BUCKET + "/" + path,
+          storage_path: path,
+          is_main: !!im.main,
+          sort_order: i
+        };
+      }
+
+      // 2) Insert the listing row (owner from local registration)
+      if (!p.listingInserted) {
+        setPubStatus("info", "جارٍ حفظ الإعلان…");
+        const details = {};
+        ["condition", "tg", "make", "model", "year", "mileage", "gear", "fuel", "body",
+         "offerType", "propType", "rooms", "size", "furnished", "lat", "lng",
+         "serviceCat", "serviceMode", "shopCat", "delivery", "storeCat"]
+          .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
+        await sbFetch("/rest/v1/listings", {
+          method: "POST",
+          headers: sbHeaders({ "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" }),
+          body: JSON.stringify({
+            id: p.id,
+            owner_name: item.seller || "مستخدم شامل",
+            owner_phone: item.ownerContact || item.phone || "غير متوفر",
+            section: item.section,
+            title: item.title,
+            description: item.desc || null,
+            price: item.price,
+            currency: "USD",
+            governorate: item.gov || null,
+            city: item.area || null,
+            details,
+            status: "approved"
+          })
+        });
+        p.listingInserted = true;
+      }
+
+      // 3) Insert image rows linked to the listing
+      if (p.uploaded.length && !p.imagesInserted) {
+        setPubStatus("info", "جارٍ ربط الصور بالإعلان…");
+        await sbFetch("/rest/v1/listing_images", {
+          method: "POST",
+          headers: sbHeaders({ "Content-Type": "application/json", Prefer: "return=minimal" }),
+          body: JSON.stringify(p.uploaded.map(u => ({
+            listing_id: p.id,
+            image_url: u.image_url,
+            storage_path: u.storage_path,
+            is_main: u.is_main,
+            sort_order: u.sort_order
+          })))
+        });
+        p.imagesInserted = true;
+      }
+
+      item.images = p.uploaded.map(u => ({ image_url: u.image_url, is_main: u.is_main, sort_order: u.sort_order }));
+      item.remote = true;
+      return item;
+    }
+
+    /* ---------- Chat ---------- */
+    function openChat(listingId) {
+      ensureRegistered(() => {
+        state.activeChatListing = listings.find(x => String(x.id) === String(listingId));
+        if (!state.activeChatListing) return;
+        $("chatTitle").textContent = `محادثة: ${state.activeChatListing.title}`;
+        renderChatBox();
+        $("chatModal").classList.add("open");
+      });
+    }
+
+    function renderChatBox() {
+      const item = state.activeChatListing;
+      if (!item) return;
+      const msgs = state.chats[item.id] || [{ sender: "them", text: "مرحباً بك، الإعلان متاح. تفضل بسؤالك داخل المحادثة." }];
+      const box = $("chatMessages");
+      box.innerHTML = msgs.map(m => `<div class="msg ${m.sender === "me" ? "me" : "them"}">${esc(m.text)}</div>`).join("");
+      box.scrollTop = box.scrollHeight;
+
+      const extBox = $("externalContactBox");
+      if (state.approvedChats[item.id]) {
+        extBox.classList.remove("hidden");
+        $("extLinks").innerHTML =
+          `<a href="https://wa.me/${encodeURIComponent(item.phone)}" target="_blank" rel="noopener">واتساب</a> أو <a href="https://t.me/${encodeURIComponent(item.tg)}" target="_blank" rel="noopener">تيليجرام</a>`;
+      } else {
+        extBox.classList.add("hidden");
+      }
+    }
+
+    function sendChatMessage() {
+      const input = $("chatInput");
+      const text = input.value.trim();
+      const item = state.activeChatListing;
+      if (!text || !item) return;
+      if (!state.chats[item.id]) state.chats[item.id] = [{ sender: "them", text: "مرحباً بك، الإعلان متاح. تفضل بسؤالك داخل المحادثة." }];
+      state.chats[item.id].push({ sender: "me", text: text.slice(0, 500) });
+      localStorage.setItem("shamel_chats", JSON.stringify(state.chats));
+      input.value = "";
+      renderChatBox();
+    }
+
+    function approveExternalShare() {
+      const item = state.activeChatListing;
+      if (!item) return;
+      state.approvedChats[item.id] = true;
+      localStorage.setItem("shamel_approved", JSON.stringify(state.approvedChats));
+      renderChatBox();
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeMenu();
+      if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+    });
+
+    init();
   </script>
 </body>
 </html>
