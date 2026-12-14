@@ -420,7 +420,11 @@
     .video-link-row a { flex: 1; text-decoration: none; text-align: center; }
 
     /* Language switcher + LTR adjustments */
-    .lang-select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .lang-wrap { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 4px 6px 4px 10px; color: var(--surface); }
+    html[dir="ltr"] .lang-wrap { padding: 4px 10px 4px 6px; }
+    .lang-wrap svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .lang-select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--surface); font: inherit; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; padding: 2px 2px; }
+    .lang-select option { color: var(--ink); }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     html[dir="ltr"] .drawer { right: auto; left: 0; transform: translateX(-105%); }
     html[dir="ltr"] .drawer.open { transform: translateX(0); }
@@ -442,14 +446,17 @@
       <nav class="nav-pills" id="topNav" aria-label="الأقسام"></nav>
 
       <div class="top-actions">
-        <label class="sr-only" for="langSelect">اللغة</label>
-        <select class="lang-select" id="langSelect" onchange="setLanguage(this.value)" aria-label="اللغة">
-          <option value="ar">العربية</option>
-          <option value="en">English</option>
-          <option value="tr">Türkçe</option>
-          <option value="de">Deutsch</option>
-          <option value="fr">Français</option>
-        </select>
+        <span class="lang-wrap" title="اللغة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+          <label class="sr-only" for="langSelect">اللغة</label>
+          <select class="lang-select" id="langSelect" onchange="setLanguage(this.value)" aria-label="اللغة">
+            <option value="ar">AR</option>
+            <option value="en">EN</option>
+            <option value="tr">TR</option>
+            <option value="de">DE</option>
+            <option value="fr">FR</option>
+          </select>
+        </span>
         <button class="btn-ghost btn-sm menu-btn" id="menuBtn" onclick="openMenu()" aria-haspopup="dialog" aria-controls="mainMenu" aria-expanded="false">
           <i data-lucide="menu"></i> القائمة
         </button>
