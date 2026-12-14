@@ -914,6 +914,7 @@
       body: ["سيدان", "SUV / دفع رباعي", "هاتشباك", "بيك آب / تجاري"],
       offerType: ["بيع", "إيجار"],
       propType: ["شقة", "منزل / بيت عربي", "فيلا", "أرض", "محل تجاري", "مكتب", "مزرعة"],
+      deedType: ["طابو أخضر", "محكمة", "أسهم", "أخرى"],
       furnished: ["مفروش", "غير مفروش"],
       serviceCat: ["طاقة وكهرباء", "صيانة منزلية", "سباكة وتمديدات", "نقل وشحن", "تقنية وبرمجة", "تعليم ودروس", "تصميم وديكور", "تنظيف", "صحة وتجميل", "مهن وحرف"],
       serviceMode: ["زيارة منزلية", "في المحل / المكتب", "عن بُعد"],
@@ -921,6 +922,19 @@
       delivery: ["يوجد توصيل", "بدون توصيل"],
       storeCat: ["إلكترونيات", "موبايلات", "أثاث", "أجهزة منزلية", "ملابس", "ألعاب أطفال", "رياضة", "كتب", "عدد وأدوات"]
     };
+
+    function sanitizeDeedType(raw) {
+      return String(raw || "").replace(/[<>]/g, "").trim().slice(0, 60);
+    }
+
+    function deedLabel(item) {
+      if (!item) return "";
+      const dt = sanitizeDeedType(item.deedType);
+      if (!dt) return "";
+      const shares = Number(item.shares);
+      if (dt === "أسهم" && shares >= 1 && shares <= 2400) return `أسهم ${Math.round(shares)}/2400`;
+      return dt;
+    }
 
     const SECTION_FILTERS = {
       cars: [
@@ -936,6 +950,7 @@
       real_estate: [
         { key: "offerType", label: "نوع العرض", options: OPTIONS.offerType },
         { key: "propType", label: "نوع العقار", options: OPTIONS.propType },
+        { key: "deedType", label: "نوع الفراغة", options: OPTIONS.deedType },
         { key: "rooms", label: "عدد الغرف (على الأقل)", min: [1, 2, 3, 4, 5] },
         { key: "size", label: "المساحة م²", range: true },
         { key: "furnished", label: "الفرش", options: OPTIONS.furnished },
@@ -966,7 +981,7 @@
       { id: 8, section: "real_estate", title: "شقة مفروشة للإيجار في المزة فيلات", price: 350, gov: "دمشق", area: "المزة", condition: "مستعمل", offerType: "إيجار", propType: "شقة", rooms: 2, size: 95, furnished: "مفروش", lat: 33.5012, lng: 36.2508, desc: "فرش حديث، طاقة شمسية، قريبة من الأوتوستراد.", phone: "963955111000", tg: "seller_sy8" },
       { id: 9, section: "real_estate", title: "مكتب 120 م² في كفرسوسة", price: 600, gov: "دمشق", area: "كفرسوسة", condition: "جديد", offerType: "إيجار", propType: "مكتب", rooms: 3, size: 120, furnished: "غير مفروش", lat: 33.4962, lng: 36.2795, desc: "مناسب لشركة أو عيادة، مصعد ومولدة.", phone: "963955111001", tg: "seller_sy9" },
       { id: 10, section: "real_estate", title: "بيت عربي بفسحة سماوية في دمشق القديمة", price: 120000, gov: "دمشق", area: "مركز دمشق", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "منزل / بيت عربي", rooms: 5, size: 220, furnished: "غير مفروش", lat: 33.5110, lng: 36.3060, desc: "بحرة وليوان، يصلح كبيت ضيافة.", phone: "963955111002", tg: "seller_sy10" },
-      { id: 11, section: "real_estate", title: "أرض 400 م² منظمة في داريا", price: 25000, gov: "ريف دمشق", area: "داريا", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "أرض", rooms: 0, size: 400, lat: 33.4598, lng: 36.2338, desc: "طابو أخضر، على شارعين.", phone: "963955111003", tg: "seller_sy11" },
+      { id: 11, section: "real_estate", title: "أرض 400 م² منظمة في داريا", price: 25000, gov: "ريف دمشق", area: "داريا", condition: "بيع خاص • لا ضمان", offerType: "بيع", propType: "أرض", deedType: "طابو أخضر", rooms: 0, size: 400, lat: 33.4598, lng: 36.2338, desc: "طابو أخضر، على شارعين.", phone: "963955111003", tg: "seller_sy11" },
       { id: 12, section: "real_estate", title: "شقة 115 م² في قدسيا مع موقف", price: 38000, gov: "ريف دمشق", area: "قدسيا", condition: "مستعمل", offerType: "بيع", propType: "شقة", rooms: 3, size: 115, furnished: "غير مفروش", lat: 33.5372, lng: 36.2402, desc: "إكساء ممتاز، إطلالة على الجبل.", phone: "963955111004", tg: "seller_sy12" },
       { id: 13, section: "real_estate", title: "شقة 150 م² في حلب الجديدة", price: 30000, gov: "حلب", area: "حلب", condition: "مستعمل", offerType: "بيع", propType: "شقة", rooms: 4, size: 150, furnished: "غير مفروش", lat: 36.2105, lng: 37.1222, desc: "طابق أول، قريبة من الجامعة.", phone: "963955111005", tg: "seller_sy13" },
       { id: 14, section: "real_estate", title: "محل تجاري على شارع رئيسي", price: 400, gov: "حلب", area: "حلب", condition: "مستعمل", offerType: "إيجار", propType: "محل تجاري", rooms: 1, size: 45, lat: 36.1992, lng: 37.1603, desc: "واجهة 5 أمتار، منطقة تجارية نشطة.", phone: "963955111006", tg: "seller_sy14" },
@@ -1249,7 +1264,7 @@
 
       const q = $("filterQuery").value.trim().toLowerCase();
       if (q) {
-        const hay = [item.title, item.desc, item.make, item.model, item.area, item.gov, item.serviceCat, item.shopCat, item.storeCat, item.propType]
+        const hay = [item.title, item.desc, item.make, item.model, item.area, item.gov, item.serviceCat, item.shopCat, item.storeCat, item.propType, item.deedType]
           .filter(Boolean).join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -1263,7 +1278,10 @@
         if (v === "") continue;
         const op = el.dataset.op || "eq";
         const iv = item[key];
-        if (op === "eq" && String(iv ?? "") !== v) return false;
+        if (op === "eq" && key === "deedType" && v === "أخرى") {
+          const dt = sanitizeDeedType(iv);
+          if (!dt || ["طابو أخضر", "محكمة", "أسهم"].includes(dt)) return false;
+        } else if (op === "eq" && String(iv ?? "") !== v) return false;
         if (op === "gte" && (iv == null || Number(iv) < Number(v))) return false;
         if (op === "lte" && (iv == null || Number(iv) > Number(v))) return false;
       }
@@ -1333,7 +1351,7 @@
       grid.innerHTML = withDist.map(({ item, dist }) => {
         const specs = [];
         if (item.section === "cars") specs.push(`${item.make} ${item.model}`, item.year, item.mileage ? `${fmt(item.mileage)} كم` : "", item.gear, item.fuel, item.body);
-        if (item.section === "real_estate") specs.push(item.offerType, item.propType, item.rooms ? `${item.rooms} غرف` : "", item.size ? `${fmt(item.size)} م²` : "", item.furnished);
+        if (item.section === "real_estate") specs.push(item.offerType, item.propType, deedLabel(item), item.rooms ? `${item.rooms} غرف` : "", item.size ? `${fmt(item.size)} م²` : "", item.furnished);
         if (item.section === "services") specs.push(item.serviceCat, item.serviceMode);
         if (item.section === "shops") specs.push(item.shopCat, item.delivery);
         if (item.section === "store") specs.push(item.storeCat);
@@ -1702,8 +1720,23 @@
       });
     }
 
-    function selectField(id, label, arr) {
-      return `<div class="field"><label for="${id}">${label}</label><select id="${id}">${arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div>`;
+    function selectField(id, label, arr, emptyLabel) {
+      const empty = emptyLabel ? `<option value="">${esc(emptyLabel)}</option>` : "";
+      return `<div class="field"><label for="${id}">${label}</label><select id="${id}">${empty}${arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div>`;
+    }
+
+    function togglePubDeedFields() {
+      const offer = $("pubOfferType"), deed = $("pubDeedType");
+      if (!offer || !deed) return;
+      const isSale = offer.value === "بيع";
+      $("pubDeedWrap").classList.toggle("hidden", !isSale);
+      deed.disabled = !isSale;
+      const showShares = isSale && deed.value === "أسهم";
+      $("pubSharesWrap").classList.toggle("hidden", !showShares);
+      $("pubShares").disabled = !showShares;
+      const showOther = isSale && deed.value === "أخرى";
+      $("pubDeedOtherWrap").classList.toggle("hidden", !showOther);
+      $("pubDeedOther").disabled = !showOther;
     }
 
     function renderPublishFields() {
@@ -1727,11 +1760,19 @@
         extra.innerHTML = `
           <div class="row-2">${selectField("pubOfferType", "نوع العرض", OPTIONS.offerType)}${selectField("pubPropType", "نوع العقار", OPTIONS.propType)}</div>
           <div class="row-2">
+            <div id="pubDeedWrap">${selectField("pubDeedType", "نوع الفراغة", OPTIONS.deedType, "غير محدد")}</div>
+            <div class="field hidden" id="pubSharesWrap"><label for="pubShares">عدد الأسهم من 2400</label><input type="number" id="pubShares" min="1" max="2400" placeholder="2400" /></div>
+            <div class="field hidden" id="pubDeedOtherWrap"><label for="pubDeedOther">اكتب نوع الفراغة</label><input type="text" id="pubDeedOther" maxlength="60" placeholder="اكتب النوع" /></div>
+          </div>
+          <div class="row-2">
             <div class="field"><label for="pubRooms">عدد الغرف</label><input type="number" id="pubRooms" min="0" max="50" placeholder="3" /></div>
             <div class="field"><label for="pubSize">المساحة م²</label><input type="number" id="pubSize" min="1" placeholder="120" /></div>
           </div>
           ${selectField("pubFurnished", "الفرش", OPTIONS.furnished)}
           <div class="hint">${state.pin ? "سيتم تحديد موقع العقار على الخريطة حسب الدبوس الذي وضعته." : "سيظهر العقار على الخريطة قرب مركز المدينة المختارة. لتحديد موقع دقيق، ضع دبوساً على خريطة العقارات قبل النشر."}</div>`;
+        $("pubOfferType").addEventListener("change", togglePubDeedFields);
+        $("pubDeedType").addEventListener("change", togglePubDeedFields);
+        togglePubDeedFields();
       } else if (sec === "services") {
         extra.innerHTML = `<div class="row-2">${selectField("pubServiceCat", "نوع الخدمة", OPTIONS.serviceCat)}${selectField("pubServiceMode", "طريقة التقديم", OPTIONS.serviceMode)}</div>`;
       } else if (sec === "shops") {
@@ -1800,8 +1841,15 @@
       } else if (sec === "real_estate") {
         const base = state.pin || coordOf(item.gov, item.area) || [34.8, 38.0];
         const jitter = state.pin ? 0 : 0.006;
+        const deedRaw = val("pubDeedType");
+        const deedOther = sanitizeDeedType(val("pubDeedOther"));
+        const deedType = val("pubOfferType") !== "بيع" ? undefined
+          : deedRaw === "أخرى" ? (deedOther || "أخرى")
+          : OPTIONS.deedType.includes(deedRaw) ? deedRaw : undefined;
+        const sharesRaw = Math.round(Number(val("pubShares") || 0));
         Object.assign(item, {
           offerType: val("pubOfferType"), propType: val("pubPropType"),
+          deedType, shares: (deedType === "أسهم" && sharesRaw >= 1 && sharesRaw <= 2400) ? sharesRaw : undefined,
           rooms: Number(val("pubRooms") || 0), size: Number(val("pubSize") || 0) || undefined, furnished: val("pubFurnished"),
           lat: base[0] + (Math.random() - 0.5) * jitter, lng: base[1] + (Math.random() - 0.5) * jitter
         });
@@ -1956,6 +2004,8 @@
         phone,
         contact_methods: contactMethods,
         video_url: sanitizeVideoUrl(d.video_url || ""),
+        deedType: sanitizeDeedType(d.deedType),
+        shares: (d.deedType === "أسهم" && Number(d.shares) >= 1 && Number(d.shares) <= 2400) ? Math.round(Number(d.shares)) : undefined,
         tg: String(d.tg || ""),
         images,
         createdAt: row.created_at || ""
@@ -1987,7 +2037,7 @@
     function detailSpecs(item) {
       const specs = [];
       if (item.section === "cars") specs.push([item.make, item.model].filter(Boolean).join(" "), item.year, item.mileage ? fmt(item.mileage) + " كم" : "", item.gear, item.fuel, item.body);
-      if (item.section === "real_estate") specs.push(item.offerType, item.propType, item.rooms ? item.rooms + " غرف" : "", item.size ? fmt(item.size) + " م²" : "", item.furnished);
+      if (item.section === "real_estate") specs.push(item.offerType, item.propType, deedLabel(item), item.rooms ? item.rooms + " غرف" : "", item.size ? fmt(item.size) + " م²" : "", item.furnished);
       if (item.section === "services") specs.push(item.serviceCat, item.serviceMode);
       if (item.section === "shops") specs.push(item.shopCat, item.delivery);
       if (item.section === "store") specs.push(item.storeCat);
@@ -2237,7 +2287,7 @@
         setPubStatus("info", "جارٍ حفظ الإعلان…");
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "make", "model", "year", "mileage", "gear", "fuel", "body",
-         "offerType", "propType", "rooms", "size", "furnished", "lat", "lng",
+         "offerType", "propType", "deedType", "shares", "rooms", "size", "furnished", "lat", "lng",
          "serviceCat", "serviceMode", "shopCat", "delivery", "storeCat"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         await sbFetch("/rest/v1/listings", {
