@@ -425,13 +425,6 @@
       <nav class="nav-pills" id="topNav" aria-label="الأقسام"></nav>
 
       <div class="top-actions">
-        <button class="btn-ghost btn-sm" onclick="openAuthModal()">
-          <i data-lucide="user-round"></i>
-          <span id="authStatusLabel">دخول (+18)</span>
-        </button>
-        <button class="btn-brass btn-sm" onclick="handlePublishClick()">
-          <i data-lucide="plus"></i> نشر إعلان
-        </button>
         <button class="btn-ghost btn-sm menu-btn" id="menuBtn" onclick="openMenu()" aria-haspopup="dialog" aria-controls="mainMenu" aria-expanded="false">
           <i data-lucide="menu"></i> القائمة
         </button>
@@ -575,7 +568,10 @@
     <div class="drawer-body">
       <div>
         <div class="drawer-actions">
-          <button class="btn-brass" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> نشر إعلان</button>
+          <button class="btn-brass" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> إنشاء إعلان</button>
+          <button class="act-card" onclick="closeMenu();openAuthModal()">
+            <i data-lucide="user-round"></i><strong id="menuAuthLabel">دخول (+18)</strong><span>حساب شخصي</span>
+          </button>
           <button class="act-card" onclick="openBizModal('tech')">
             <i data-lucide="hammer"></i><strong>تسجيل كفني</strong><span>اعرض خدماتك ومهنتك</span>
           </button>
@@ -584,9 +580,6 @@
           </button>
           <button class="act-card" onclick="openBizModal('office')">
             <i data-lucide="building-2"></i><strong>تسجيل كمكتب عقاري</strong><span>انشر عقارات مكتبك</span>
-          </button>
-          <button class="act-card" onclick="closeMenu();openAuthModal()">
-            <i data-lucide="user-round"></i><strong id="menuAuthLabel">دخول (+18)</strong><span>حساب شخصي</span>
           </button>
         </div>
       </div>
@@ -1472,7 +1465,6 @@
     }
 
     function updateAuthUI() {
-      $("authStatusLabel").textContent = state.user ? `${state.user.name}` : "دخول (+18)";
       $("menuAuthLabel").textContent = state.user ? state.user.name : "دخول (+18)";
     }
 
