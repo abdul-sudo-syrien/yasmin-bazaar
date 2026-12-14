@@ -114,26 +114,57 @@
       font-size: 0.88rem; margin-bottom: 18px;
     }
 
-    /* Home */
+    /* Home — design 21: cream hero, big jasmine flower */
     .hero {
-      background: var(--primary); color: var(--surface);
-      border-radius: 20px; padding: 28px 22px;
+      position: relative; overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(250,242,231,0) 0 230px, rgba(250,242,231,0.88) 400px, #faf2e7 520px),
+        url("hero-jasmine.jpg") left bottom / auto 118% no-repeat,
+        #faf2e7;
+      color: #123d2e;
+      border: 1px solid #eadfc8;
+      border-radius: 24px; padding: 34px 30px;
+      padding-inline-end: clamp(190px, 32%, 330px);
       margin-bottom: 22px;
       display: flex; flex-direction: column; gap: 16px;
     }
-    .hero h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.3; text-wrap: balance; }
-    .hero p { margin: 0; opacity: 0.85; max-width: 60ch; text-wrap: pretty; }
+    html[dir="ltr"] .hero {
+      background:
+        linear-gradient(270deg, rgba(250,242,231,0) 0 230px, rgba(250,242,231,0.88) 400px, #faf2e7 520px),
+        url("hero-jasmine.jpg") right bottom / auto 118% no-repeat,
+        #faf2e7;
+    }
+    .hero h1 { margin: 0; color: #0f3d2e; font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.3; text-wrap: balance; }
+    .hero p { margin: 0; color: #3d5a4c; max-width: 60ch; text-wrap: pretty; }
     .hero-search {
       display: flex; gap: 8px; flex-wrap: wrap;
-      background: var(--surface); padding: 8px; border-radius: 14px;
+      background: var(--surface); padding: 8px; border-radius: 16px;
+      border: 1px solid #e7dcc6; box-shadow: 0 12px 28px rgba(90, 70, 30, 0.12);
     }
     .hero-search select, .hero-search input {
       flex: 1 1 160px; min-width: 0;
-      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); color: var(--ink);
+      border: 1px solid #e3ddcb; border-radius: 10px; padding: 10px 12px; background: #fbf8f1; color: var(--ink);
     }
     .hero-search button { flex: 0 0 auto; }
-    .hero-total { font-size: 0.9rem; opacity: 0.85; }
+    .hero-total { font-size: 0.9rem; color: #3d5a4c; }
     .hero-total strong { color: var(--brass); font-size: 1.05rem; }
+    @media (max-width: 640px) {
+      .hero {
+        padding: 24px 18px;
+        padding-inline-end: 36%;
+        background:
+          linear-gradient(90deg, rgba(250,242,231,0.25) 0 90px, rgba(250,242,231,0.92) 210px, #faf2e7 300px),
+          url("hero-jasmine.jpg") left -46px bottom / auto 92% no-repeat,
+          #faf2e7;
+      }
+      html[dir="ltr"] .hero {
+        background:
+          linear-gradient(270deg, rgba(250,242,231,0.25) 0 90px, rgba(250,242,231,0.92) 210px, #faf2e7 300px),
+          url("hero-jasmine.jpg") right -46px bottom / auto 92% no-repeat,
+          #faf2e7;
+      }
+      .hero-search select, .hero-search input { flex: 1 1 120px; }
+    }
 
     .section-title { margin: 0 0 12px; font-size: 1.2rem; }
     .portals-grid {
