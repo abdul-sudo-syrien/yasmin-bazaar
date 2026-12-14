@@ -770,6 +770,20 @@
           <textarea id="pubDesc" rows="3" maxlength="600" placeholder="اذكر الحالة والمواصفات بوضوح..."></textarea>
         </div>
         <div class="field">
+          <label for="pubPhone">رقم الهاتف (اختياري)</label>
+          <input type="tel" id="pubPhone" inputmode="tel" autocomplete="tel" maxlength="20"
+            placeholder="مثال: 0944 123 456 أو +963944123456" oninput="togglePubContactMethods()" />
+          <div class="meta" style="margin-top:4px;">يمكنك ترك الرقم فارغاً والنشر بدونه. إذا أضفته، اختر طريقة التواصل:</div>
+          <div style="display:flex;gap:18px;margin-top:6px;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="pubWhatsapp" checked style="width:auto;" /> واتساب
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="pubTelegram" style="width:auto;" /> تلغرام
+            </label>
+          </div>
+        </div>
+        <div class="field">
           <label for="pubImages">صور الإعلان (حتى 8 صور)</label>
           <input type="file" id="pubImages" accept="image/*" multiple onchange="onPubImagesChange(this)" />
           <div class="meta" style="margin-top:4px;">الصورة الرئيسية تظهر في بطاقة الإعلان. اضغط «رئيسية» تحت أي صورة لاختيارها.</div>
@@ -1650,10 +1664,30 @@
     }
 
     /* ---------- Publish ---------- */
+    // Normalize a phone to international digits (Syrian 0xxxxxxxxx -> 963xxxxxxxxx); "" if none.
+    function normalizePhone(raw) {
+      let digits = String(raw || "").replace(/[^0-9]/g, "");
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      if (digits.startsWith("0")) digits = "963" + digits.slice(1);
+      return digits;
+    }
+
+    function togglePubContactMethods() {
+      const hasPhone = $("pubPhone").value.trim().length > 0;
+      $("pubWhatsapp").disabled = !hasPhone;
+      $("pubTelegram").disabled = !hasPhone;
+    }
+
     function handlePublishClick() {
       ensureRegistered(() => {
         if (state.currentSection) $("pubSection").value = state.currentSection;
         renderPublishFields();
+        // Prefill the optional listing phone from the registered contact only if it looks like a phone.
+        const contact = (state.user && state.user.contact) ? String(state.user.contact).trim() : "";
+        $("pubPhone").value = (!contact.includes("@") && normalizePhone(contact).length >= 8) ? contact : "";
+        $("pubWhatsapp").checked = true;
+        $("pubTelegram").checked = false;
+        togglePubContactMethods();
         $("publishModal").classList.add("open");
       });
     }
@@ -1710,10 +1744,17 @@
       if (!ALLOWED_SECTIONS.includes(sec)) { setPubStatus("error", "يرجى اختيار قسم صحيح."); return; }
       const title = $("pubTitle").value.trim().slice(0, 120);
       if (!title) return;
-      const contactRaw = (state.user && state.user.contact) ? String(state.user.contact).trim() : "";
-      let phone = contactRaw.replace(/[^0-9]/g, "");
-      if (phone.startsWith("0")) phone = "963" + phone.slice(1);
-      if (phone.length < 8) phone = "";
+      // Optional listing phone: empty is fine; a non-empty invalid number must be fixed or cleared.
+      const phoneRaw = $("pubPhone").value.trim();
+      const phone = phoneRaw ? normalizePhone(phoneRaw) : "";
+      if (phoneRaw && (phone.length < 8 || phone.length > 15)) {
+        setPubStatus("error", "رقم الهاتف غير صحيح. صحّح الرقم أو اترك الحقل فارغاً للنشر دون رقم.");
+        $("pubPhone").focus();
+        return;
+      }
+      const contactMethods = phone
+        ? [$("pubWhatsapp").checked ? "whatsapp" : null, $("pubTelegram").checked ? "telegram" : null].filter(Boolean)
+        : [];
       const item = {
         id: pendingPublish ? pendingPublish.id : newUuid(),
         section: sec,
@@ -1724,8 +1765,9 @@
         condition: $("pubCondition").value,
         desc: $("pubDesc").value.trim().slice(0, 600),
         seller: (state.user && state.user.name) ? String(state.user.name) : "مستخدم شامل",
-        ownerContact: contactRaw,
+        ownerContact: phone,
         phone,
+        contact_methods: contactMethods,
         tg: "",
         images: []
       };
@@ -1825,7 +1867,11 @@
         .filter(i => i && safeImageUrl(i.image_url))
         .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
         .map(i => ({ image_url: safeImageUrl(i.image_url), is_main: !!i.is_main, sort_order: Number(i.sort_order) || 0 }));
-      const phoneDigits = String(row.owner_phone || "").replace(/[^0-9]/g, "");
+      const phoneDigits = normalizePhone(row.owner_phone || "");
+      const phone = (phoneDigits.length >= 8 && phoneDigits.length <= 15) ? phoneDigits : "";
+      const contactMethods = Array.isArray(d.contact_methods)
+        ? d.contact_methods.filter(m => m === "whatsapp" || m === "telegram")
+        : (phone ? ["whatsapp", "telegram"] : []);
       return Object.assign({}, d, {
         id: String(row.id),
         remote: true,
@@ -1837,7 +1883,8 @@
         area: String(row.city || ""),
         condition: String(d.condition || "جديد"),
         seller: String(row.owner_name || ""),
-        phone: phoneDigits.length >= 8 ? phoneDigits : "",
+        phone,
+        contact_methods: contactMethods,
         tg: String(d.tg || ""),
         images,
         createdAt: row.created_at || ""
@@ -1908,8 +1955,17 @@
       const specs = detailSpecs(item).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
       const phone = String(item.phone || "").replace(/[^0-9]/g, "");
       const sellerLine = item.seller ? `<div class="meta" style="margin-top:6px;">البائع: <strong>${esc(item.seller)}</strong></div>` : "";
+      const methods = Array.isArray(item.contact_methods)
+        ? item.contact_methods
+        : (phone ? ["whatsapp", "telegram"] : []);
       const callBtn = phone ? `<a class="btn-secondary" href="tel:+${esc(phone)}"><i data-lucide="phone"></i> اتصال</a>` : "";
-      const waBtn = phone ? `<a class="btn-secondary" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب</a>` : "";
+      const waBtn = (phone && methods.includes("whatsapp"))
+        ? `<a class="btn-secondary" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب</a>` : "";
+      const tgUser = String(item.tg || "").replace(/^@/, "");
+      const tgBtn = /^[A-Za-z0-9_]{5,}$/.test(tgUser)
+        ? `<a class="btn-secondary" href="https://t.me/${esc(tgUser)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>`
+        : ((phone && methods.includes("telegram"))
+          ? `<a class="btn-secondary" href="https://t.me/+${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>` : "");
       $("detailContent").innerHTML = `
         ${gallery}
         <h3 style="margin:14px 0 4px;">${esc(item.title)}</h3>
@@ -1920,7 +1976,7 @@
         <p style="margin:10px 0 0;white-space:pre-wrap;">${esc(item.desc || "")}</p>
         <div class="detail-actions">
           <button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
-          ${callBtn}${waBtn}
+          ${callBtn}${waBtn}${tgBtn}
         </div>`;
       icons();
     }
@@ -2031,7 +2087,7 @@
       if (!p.listingInserted) {
         setPubStatus("info", "جارٍ حفظ الإعلان…");
         const details = {};
-        ["condition", "tg", "make", "model", "year", "mileage", "gear", "fuel", "body",
+        ["condition", "tg", "contact_methods", "make", "model", "year", "mileage", "gear", "fuel", "body",
          "offerType", "propType", "rooms", "size", "furnished", "lat", "lng",
          "serviceCat", "serviceMode", "shopCat", "delivery", "storeCat"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
@@ -2041,7 +2097,7 @@
           body: JSON.stringify({
             id: p.id,
             owner_name: item.seller || "مستخدم شامل",
-            owner_phone: item.ownerContact || item.phone || "غير متوفر",
+            owner_phone: item.phone || null,
             section: item.section,
             title: item.title,
             description: item.desc || null,
