@@ -604,7 +604,6 @@
     .biz-toggle { grid-column: 1 / -1; }
     .guest-warn { background: var(--brass-soft); color: var(--brass-ink); border-radius: 12px; padding: 12px 14px; line-height: 1.7; font-size: 0.92rem; margin-bottom: 14px; }
     /* Owner/admin */
-    .admin-menu-row { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
     #menuAuthCard, #menuGuestCard { grid-column: 1 / -1; }
     .menu-bottom { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
     .menu-bottom .admin-menu-link[hidden] { display: none; }
@@ -615,6 +614,9 @@
     }
     .admin-menu-link:hover, .admin-menu-link:focus-visible { border-color: var(--primary); color: var(--primary); }
     .admin-menu-link svg { width: 15px; height: 15px; }
+    .menu-complaints-link { display: inline-flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .menu-complaints-link:hover, .menu-complaints-link:focus-visible { color: var(--primary); }
+    .menu-complaints-link svg { width: 13px; height: 13px; }
     .admin-modal { max-width: 860px; }
     .admin-msg { border-radius: 10px; padding: 9px 12px; font-size: 0.88rem; margin-bottom: 12px; line-height: 1.6; }
     .admin-msg.error { background: #fdf0ef; color: #b42318; border: 1px solid #f3c6c2; }
@@ -712,11 +714,13 @@
     .pub-status.info { background: var(--primary-soft); color: var(--primary); }
     .pub-status.error { background: #fdecea; color: #8a1f1f; }
     .site-footer { padding-top: 0; }
-    .footer-contact { border-top: 1px solid var(--line); padding: 18px 0 6px; display: grid; gap: 10px; }
-    .footer-contact h2 { margin: 0; font-size: 1.05rem; }
-    .footer-contact .fc-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-    .footer-contact a.fc-mail { color: var(--primary); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
-    .footer-contact .fc-btn { justify-self: start; }
+    .footer-contact { border-top: 1px solid var(--line); padding: 12px 0 4px; display: grid; gap: 5px; font-size: 0.82rem; color: var(--muted); }
+    .footer-contact h2 { margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--muted); }
+    .footer-contact .fc-row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+    .footer-contact a.fc-mail { color: var(--muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+    .footer-contact a.fc-mail:hover, .footer-contact a.fc-mail:focus-visible { color: var(--primary); }
+    .footer-contact .fc-btn { justify-self: start; padding: 5px 10px; font-size: 0.8rem; font-weight: 600; border-radius: 8px; }
+    .footer-contact .fc-btn svg { width: 14px; height: 14px; }
     .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     .detail-actions a, .detail-actions button { flex: 1; text-decoration: none; }
     .video-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; border-radius: 12px; overflow: hidden; background: #000; }
@@ -1004,9 +1008,6 @@
               <i data-lucide="hammer"></i><strong id="bizSubLabel-tech">تسجيل كفني</strong><span>اعرض خدماتك ومهنتك</span>
             </button>
           </div>
-          <div class="admin-menu-row">
-            <button type="button" class="admin-menu-link" onclick="closeMenu();openContactForm()"><i data-lucide="mail"></i> الشكاوى والاقتراحات</button>
-          </div>
         </div>
       </div>
 
@@ -1026,6 +1027,7 @@
       </div>
 
       <div class="menu-bottom">
+        <button type="button" class="menu-complaints-link" onclick="closeMenu();openContactForm()"><i data-lucide="mail"></i> الشكاوى والاقتراحات</button>
         <button type="button" class="admin-menu-link" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><i data-lucide="log-in"></i> دخول الأعضاء</button>
         <button type="button" class="admin-menu-link" id="adminLoginLink" onclick="closeMenu();openAdminLogin()"><i data-lucide="shield-check"></i> دخول كمشرف</button>
         <button type="button" class="admin-menu-link" id="adminPanelLink" hidden onclick="closeMenu();openAdminPanel()"><i data-lucide="shield-check"></i> لوحة المشرف</button>
