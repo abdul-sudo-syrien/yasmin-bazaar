@@ -8043,8 +8043,8 @@ function isFeaturedListing(item) {
         : (bizPhone ? ["whatsapp", "telegram"] : []);
       const tgUser = String(bizItem.tg || "").replace(/^@/, "");
       const contact = [
-        bizPhone ? `<a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(bizPhone)}">اتصال: <bdi dir="ltr">${esc(bizPhone)}</bdi></a>` : "",
-        (bizPhone && methods.includes("whatsapp")) ? `<a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(String(bizItem.whatsappPhone||bizPhone).replace(/[^0-9]/g,""))}" target="_blank" rel="noopener">واتساب: <bdi dir="ltr">${esc(String(bizItem.whatsappPhone||bizPhone))}</bdi></a>` : "",
+        bizPhone ? `<a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(bizPhone)}"><i data-lucide="phone"></i> اتصال: <bdi dir="ltr">${esc(bizPhone)}</bdi></a>` : "",
+        (bizPhone && methods.includes("whatsapp")) ? `<a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(String(bizItem.whatsappPhone||bizPhone).replace(/[^0-9]/g,""))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب: <bdi dir="ltr">${esc(String(bizItem.whatsappPhone||bizPhone))}</bdi></a>` : "",
         /^[A-Za-z0-9_]{5,}$/.test(tgUser) ? `<a class="btn-secondary" href="https://t.me/${esc(tgUser)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>`
           : ((bizPhone && methods.includes("telegram")) ? `<a class="btn-secondary" href="https://t.me/+${esc(bizPhone)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>` : "")
       ].join("");
@@ -8204,9 +8204,9 @@ function isFeaturedListing(item) {
       const methods = Array.isArray(item.contact_methods)
         ? item.contact_methods
         : (phone ? ["whatsapp", "telegram"] : []);
-      const callBtn = phone ? `<a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(phone)}">اتصال: <bdi dir="ltr">${esc(phone)}</bdi></a>` : "";
+      const callBtn = phone ? `<a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(phone)}"><i data-lucide="phone"></i> اتصال: <bdi dir="ltr">${esc(phone)}</bdi></a>` : "";
       const waNum=String(item.whatsappPhone||phone).replace(/[^0-9]/g,""); const waBtn = (waNum && methods.includes("whatsapp"))
-        ? `<a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">واتساب: <bdi dir="ltr">${esc(waNum)}</bdi></a>` : "";
+        ? `<a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب: <bdi dir="ltr">${esc(waNum)}</bdi></a>` : "";
       const tgUser = String(item.tg || "").replace(/^@/, "");
       const tgBtn = /^[A-Za-z0-9_]{5,}$/.test(tgUser)
         ? `<a class="btn-secondary" href="https://t.me/${esc(tgUser)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>`
@@ -8219,6 +8219,7 @@ function isFeaturedListing(item) {
         <div class="meta loc" style="margin:4px 0 8px;"><i data-lucide="map-pin"></i> ${esc(locationLabel(item))}</div>
         <div class="badges">${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
         ${sellerLine}
+        ${(callBtn||waBtn)?`<div style="margin-top:10px"><strong>للتواصل</strong><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${callBtn}${waBtn}</div></div>`:""}
         ${offeredHtml}
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
         <div class="detail-translate-row"><button type="button" class="btn-secondary" id="detailTranslateBtn" onclick="translateDetail()"><i data-lucide="languages"></i> ${detailTranslated ? "عرض الأصل" : "ترجمة الإعلان"}</button></div>
@@ -8226,7 +8227,7 @@ function isFeaturedListing(item) {
         ${detailMapHtml(item)}
         <div class="detail-actions">
           <button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
-          ${callBtn}${waBtn}${tgBtn}
+          ${tgBtn}
           ${favoriteBtnHtml(item.id)}
           <button type="button" class="btn-secondary" onclick="reportListing('${esc(item.id)}')"><i data-lucide="flag"></i> إبلاغ عن هذا الإعلان</button>
         </div>
@@ -8591,8 +8592,8 @@ function isFeaturedListing(item) {
       const phone = item && item.phone ? String(item.phone) : "";
       const contact = phone
         ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
-             <a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(phone)}">اتصال: <bdi dir="ltr">${esc(phone)}</bdi></a>
-             <a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener">واتساب: <bdi dir="ltr">${esc(phone)}</bdi></a>
+             <a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(phone)}"><i data-lucide="phone"></i> اتصال: <bdi dir="ltr">${esc(phone)}</bdi></a>
+             <a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب: <bdi dir="ltr">${esc(phone)}</bdi></a>
            </div>`
         : "";
       chatNotice("محادثة البائع",
