@@ -4893,6 +4893,7 @@ function isFeaturedListing(item) {
       catch (e) { if (!e.network) { adminSession.role = ""; saveAdminSession(); } }
       await loadMemberProfile();
       await completePendingProfile();
+      await loadMemberProfile();
       syncLocalUserFromProfile();
       updateAuthUI();
       updateAdminMenuUI();
