@@ -6202,7 +6202,7 @@ function isFeaturedListing(item) {
 
     function handlePublishClick() {
       resetEditingState();
-      ensureRegistered(() => {
+      ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); const biz=accountBusinessRow();
         if (state.currentSection) $("pubSection").value = state.currentSection;
         state.pubCarKind = state.currentSection === "cars" ? state.carKind : "car";
         renderPublishFields();
@@ -6210,11 +6210,12 @@ function isFeaturedListing(item) {
         const contact = String((memberProfile && memberProfile.phone) ||
           (state.user && state.user.contact) || "").trim();
         $("pubPhone").value = (!contact.includes("@") && normalizePhone(contact).length >= 8) ? contact : "";
-        $("pubWhatsapp").checked = true;
+        if(biz){ if(biz.governorate){$("pubGov").value=biz.governorate; onPubGovChange();} if(biz.details&&biz.details.district){$("pubDistrict").value=biz.details.district; onPubDistrictChange();} if(biz.city)$("pubArea").value=biz.city; if(biz.details&&biz.details.village)$("pubVillage").value=biz.details.village; if(biz.owner_phone)$("pubPhone").value=biz.owner_phone; const _wa=biz.details&&biz.details.whatsappPhone; if(_wa&&normalizePhone(_wa)!==normalizePhone(biz.owner_phone||""))$("pubWhatsappPhone").value=_wa; if(biz.details&&biz.details.lat)pubPin=[biz.details.lat,biz.details.lng]; }
+        $("pubWhatsapp").checked = true; syncWaCheck("pubWhatsappPhone","pubWhatsapp");
         $("pubTelegram").checked = false;
         togglePubContactMethods();
         clearPublishMarks(); hidePubStatus();
-        pubPin = null; pubPinManual = false;
+        pubPinManual = !!pubPin;
         $("publishModal").classList.add("open");
         setTimeout(initPubMap, 80);
       });
