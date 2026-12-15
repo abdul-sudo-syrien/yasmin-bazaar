@@ -2355,7 +2355,7 @@
       "بناء وصيانة": { "كهربائي": "منازل", "دهان": "منازل", "تكييف": "منازل" }
     };
 
-    const OPTIONS = {
+    const GROUP_MODES={"سيارات ومركبات":["في الورشة","خدمة على الطريق / عند السيارة"],"بناء وصيانة":["زيارة منزلية","في المحل / المكتب"],"منزل":["زيارة منزلية","في المحل / المكتب"],"تقنية":["في المحل / المكتب","عن بُعد","زيارة منزلية"],"نقل وتوصيل":["عند الزبون","بين المحافظات"],"صحة وجمال":["في المحل / المكتب","زيارة منزلية"],"تعليم واستشارات":["في المحل / المكتب","عن بُعد","زيارة منزلية"],"أخرى":["في المحل / المكتب","زيارة منزلية","عن بُعد"]};function modesForGroup(g){return GROUP_MODES[g]||OPTIONS.serviceMode;} const OPTIONS = {
       condition: ["بيع خاص • لا ضمان", "مستعمل", "جديد"],
       vehicleType: ["سيارة", "دراجة نارية", "سكوتر", "باص", "شاحنة", "بيك آب", "فان", "آلات ومعدات", "أخرى"],
       gear: ["أوتوماتيك", "عادي", "نصف أوتوماتيك"],
@@ -2381,7 +2381,7 @@
       professionGroup: PROFESSION_GROUPS.map(g => g.id),
       serviceCat: [...new Set(PROFESSION_GROUPS.flatMap(g => g.professions))],
       professionType: ["سيارات", "دراجات نارية", "شاحنات", "منازل"],
-      serviceMode: ["زيارة منزلية", "في المحل / المكتب", "عن بُعد"],
+      serviceMode: ["زيارة منزلية","في المحل / المكتب","عن بُعد","في الورشة","خدمة على الطريق / عند السيارة","عند الزبون","بين المحافظات"],
       shopCat: ["منزليات وأدوات", "ملابس وأحذية", "مواد غذائية", "صيدليات", "موبايلات وإلكترونيات", "مطاعم وحلويات", "مواد بناء", "قطع سيارات", "مكتبات وقرطاسية", "ذهب ومجوهرات", "مكاتب عقارية", "معارض ومكاتب سيارات"],
       delivery: ["يوجد توصيل", "بدون توصيل"],
       storeCat: ["إلكترونيات", "موبايلات", "أثاث", "أجهزة منزلية", "ملابس", "ألعاب أطفال", "رياضة", "كتب", "عدد وأدوات"],
@@ -5947,7 +5947,7 @@ function isFeaturedListing(item) {
       document.querySelectorAll("[data-biz]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.biz === type)));
       let extra = "";
       if (type === "tech") {
-        extra = `${selectField("bizProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onBizProfessionGroupChange()")}${selectField("bizCat", "مهنتك", PROFESSION_GROUPS[0].professions, "", "onBizProfessionChange()")}<div id="bizProfessionTypeWrap">${selectField("bizProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة الخدمة (يمكن اختيار أكثر من واحدة)</label>${OPTIONS.serviceMode.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="bizModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div>
+        extra = `${selectField("bizProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onBizProfessionGroupChange()")}${selectField("bizCat", "مهنتك", PROFESSION_GROUPS[0].professions, "", "onBizProfessionChange()")}<div id="bizProfessionTypeWrap">${selectField("bizProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة الخدمة (يمكن اختيار أكثر من واحدة)</label><div id="bizModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="bizModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
           <div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
           <textarea id="bizServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>`;
       } else if (type === "shop") {
@@ -6255,14 +6255,14 @@ function isFeaturedListing(item) {
     }
     function onPubProfessionGroupChange() {
       syncProfessionSelect("pubProfessionGroup", "pubServiceCat");
-      syncProfessionTypeSelect("pubProfessionGroup", "pubServiceCat", "pubProfessionTypeWrap", "pubProfessionType", true);
+      syncProfessionTypeSelect("pubProfessionGroup", "pubServiceCat", "pubProfessionTypeWrap", "pubProfessionType", true); const sm=$("pubServiceMode"); if(sm)sm.innerHTML=modesForGroup($("pubProfessionGroup").value).map(m=>`<option value="${m}">${m}</option>`).join("");
     }
     function onPubProfessionChange() {
       syncProfessionTypeSelect("pubProfessionGroup", "pubServiceCat", "pubProfessionTypeWrap", "pubProfessionType", true);
     }
     function onBizProfessionGroupChange() {
       syncProfessionSelect("bizProfessionGroup", "bizCat");
-      syncProfessionTypeSelect("bizProfessionGroup", "bizCat", "bizProfessionTypeWrap", "bizProfessionType", true);
+      syncProfessionTypeSelect("bizProfessionGroup", "bizCat", "bizProfessionTypeWrap", "bizProfessionType", true); const bm=$("bizModes"); if(bm)bm.innerHTML=modesForGroup($("bizProfessionGroup").value).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="bizModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("");
     }
     function onBizProfessionChange() {
       syncProfessionTypeSelect("bizProfessionGroup", "bizCat", "bizProfessionTypeWrap", "bizProfessionType", true);
@@ -6498,7 +6498,7 @@ function isFeaturedListing(item) {
         syncPubReFields();
         togglePubDeedFields();
       } else if (sec === "services") {
-        extra.innerHTML = `${selectField("pubProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onPubProfessionGroupChange()")}${selectField("pubServiceCat", "المهنة", PROFESSION_GROUPS[0].professions, "", "onPubProfessionChange()")}<div id="pubProfessionTypeWrap">${selectField("pubProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div>${selectField("pubServiceMode", "طريقة التقديم", OPTIONS.serviceMode)}
+        extra.innerHTML = `${selectField("pubProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onPubProfessionGroupChange()")}${selectField("pubServiceCat", "المهنة", PROFESSION_GROUPS[0].professions, "", "onPubProfessionChange()")}<div id="pubProfessionTypeWrap">${selectField("pubProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div>${selectField("pubServiceMode", "طريقة التقديم", modesForGroup(PROFESSION_GROUPS[0].id))}
           <div class="field"><label for="pubServicesOffered">خدماتي</label>
           <textarea id="pubServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubAvailability", "التوفر", OPTIONS.availability)}</div>`;
