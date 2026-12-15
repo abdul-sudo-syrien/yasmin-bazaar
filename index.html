@@ -1468,7 +1468,7 @@
           </div>
           <div class="field">
             <label for="accountAddress">الشارع / وصف العنوان</label>
-            <input type="text" id="accountAddress" maxlength="160" placeholder="مثال: شارع الحمراء، قرب السوق، بناء 5" oninput="clearFieldMark(this)" />
+            <div class="field"><label>دبوس موقع المحل على الخريطة</label><div id="accountMap" style="height:220px;border-radius:12px"></div><div class="hint">اضغط على الخريطة أو اسحب الدبوس لموقع محلك.</div></div><input type="text" id="accountAddress" maxlength="160" placeholder="مثال: شارع الحمراء، قرب السوق، بناء 5" oninput="clearFieldMark(this)" />
           </div>
           <div class="field">
             <label for="accountDesc">نبذة مختصرة</label>
@@ -5281,7 +5281,7 @@ function isFeaturedListing(item) {
       syncProfessionTypeSelect("accountProfessionGroup", "accountProfession",
         "accountProfessionTypeWrap", "accountProfessionType", true);
     }
-    function populateAccountBizFields() {
+    let accountMap=null,accountMarker=null,accountPin=null; function initAccountMap(){const d=$("accountMap");if(!d||!window.L)return;const c=accountPin||coordOf($("accountGov").value,$("accountArea").value)||[34.8,38];accountPin=c.slice();if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);setTimeout(()=>accountMap.invalidateSize(),50);return;}accountMap=L.map("accountMap",{scrollWheelZoom:false}).setView(c,15);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(accountMap);accountMarker=L.marker(accountPin,{draggable:true}).addTo(accountMap);accountMarker.on("dragend",e=>{const q=e.target.getLatLng();accountPin=[q.lat,q.lng];});accountMap.on("click",e=>{accountPin=[e.latlng.lat,e.latlng.lng];accountMarker.setLatLng(accountPin);});} function populateAccountBizFields() {
       const box = $("accountBizFields");
       if (!box) return;
       const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone)$("accountWhatsappPhone").value=row.details.whatsappPhone;
@@ -5301,7 +5301,7 @@ function isFeaturedListing(item) {
       populateAreaSelect("accountGov", "accountArea", false);
       const area = (row && row.city) || p.city || "";
       if ([...$("accountArea").options].some(o => o.value === area)) $("accountArea").value = area;
-      $("accountAddress").value = cleanAddress(d.address || p.address || "");
+      accountPin=(d.lat&&d.lng)?[d.lat,d.lng]:null; setTimeout(initAccountMap,100); $("accountAddress").value = cleanAddress(d.address || p.address || "");
       clearFieldMark($("accountAddress"));
       $("accountDesc").value = (row && row.description) || "";
       const isTech = p.account_type === "technician" || d.bizType === "tech" || (row && row.section === "services");
@@ -5442,7 +5442,7 @@ function isFeaturedListing(item) {
             tg: profile.telegram_username || "",
             servicesOffered: services,
             address,
-            district: districtOfArea($("accountGov").value, $("accountArea").value)
+            district: districtOfArea($("accountGov").value, $("accountArea").value), lat: accountPin?accountPin[0]:undefined, lng: accountPin?accountPin[1]:undefined
           });
           if (isTech) Object.assign(details, {
             professionGroup, serviceCat: profession,
