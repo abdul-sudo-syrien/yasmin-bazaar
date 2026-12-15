@@ -5284,7 +5284,7 @@ function isFeaturedListing(item) {
     let accountMap=null,accountMarker=null,accountPin=null,accountPinManual=false; function moveAccountMap(){const c=coordOf($("accountGov").value,$("accountArea").value);if(!c)return;accountPin=c.slice();accountPinManual=false;if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);}} function initAccountMap(){const d=$("accountMap");if(!d||!window.L)return;const c=accountPin||coordOf($("accountGov").value,$("accountArea").value)||[34.8,38];accountPin=c.slice();if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);setTimeout(()=>accountMap.invalidateSize(),50);return;}accountMap=L.map("accountMap",{scrollWheelZoom:false}).setView(c,15);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(accountMap);accountMarker=L.marker(accountPin,{draggable:true}).addTo(accountMap);accountMarker.on("dragend",e=>{const q=e.target.getLatLng();accountPin=[q.lat,q.lng];accountPinManual=true;});accountMap.on("click",e=>{accountPin=[e.latlng.lat,e.latlng.lng];accountPinManual=true;accountMarker.setLatLng(accountPin);});} function populateAccountBizFields() {
       const box = $("accountBizFields");
       if (!box) return;
-      const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone)$("accountWhatsappPhone").value=row.details.whatsappPhone;
+      const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone)$("accountWhatsappPhone").value=row.details.whatsappPhone; syncAccountWhatsapp();
       const p = memberProfile || {};
       const isBiz = !!row || ["technician", "carOffice", "realEstateOffice", "store"].includes(p.account_type);
       box.hidden = !isBiz;
