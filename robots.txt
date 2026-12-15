@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yasmin-bazaar.github.io/sitemap.xml
+Sitemap: https://yasmin-bazaar-sy.github.io/sitemap.xml
