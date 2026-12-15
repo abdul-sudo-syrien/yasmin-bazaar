@@ -1407,7 +1407,7 @@
           <label for="memberPassword">كلمة السر</label>
           <input type="password" id="memberPassword" autocomplete="current-password" dir="ltr" />
         </div>
-        <button type="submit" class="btn-primary" style="width:100%;" id="memberLoginBtn">دخول</button>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0"><input type="checkbox" id="rememberMe" style="width:auto"> تذكّرني على هذا الجهاز</label><button type="submit" class="btn-primary" style="width:100%;" id="memberLoginBtn">دخول</button>
         <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="memberForgotPassword()">نسيت كلمة السر</button>
         <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" id="memberResendBtn" onclick="memberResendConfirmation()">إعادة إرسال رسالة التأكيد</button>
       </form>
@@ -5017,7 +5017,7 @@ function isFeaturedListing(item) {
           headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ email, password })
         });
-        adminSession = adminSessionFromAuth(data, email);
+        try{if($("rememberMe")?.checked)localStorage.setItem("yb_remember_email",email);else localStorage.removeItem("yb_remember_email")}catch(e){} adminSession = adminSessionFromAuth(data, email);
         saveAdminSession();
         await afterAuthLogin();
         closeModal("memberLoginModal");
@@ -5066,7 +5066,7 @@ function isFeaturedListing(item) {
     }
     
     async function deleteMyAccount(){if(!adminSession||!confirm("حذف حسابك وكل معلوماتك وإعلاناتك نهائياً؟"))return;try{await adminFetch("/rest/v1/rpc/delete_my_account",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+adminSession.access_token,"Content-Type":"application/json"},body:"{}"});}catch(e){alert("ما انحذف الحساب. جرّب مرة تانية أو راسلنا من الشكاوى والاقتراحات.");return;}try{localStorage.removeItem("yb_remember_email")}catch(e){} await memberLogout(true);alert("تم حذف حسابك وكل معلوماتك. إذا رجعت، بتسجل من جديد بنفس الإيميل.");}
-    async function memberLogout(skipRemember) { if(!skipRemember&&adminSession&&adminSession.email){try{if(confirm("تذكّرني على هذا الجهاز؟"))localStorage.setItem("yb_remember_email",adminSession.email);else localStorage.removeItem("yb_remember_email")}catch(e){}}
+    async function memberLogout(skipRemember) { 
       const token = adminSession && adminSession.access_token;
       adminSession = null;
       memberProfile = null;
