@@ -885,7 +885,7 @@
     .detail-translate-row button { flex: 1; }
       .fav-btn.active { color:#c0392b; border-color:#c0392b; }
     .fav-btn svg { width:16px; height:16px; }
-  .menu-btn{order:-1}.top-actions{display:flex;gap:8px;margin-inline-start:auto}.topbar-inner{display:grid;grid-template-columns:auto 1fr auto;align-items:start}.menu-btn{grid-column:1;grid-row:1}.brand{grid-column:3;grid-row:1;justify-self:end}.top-actions{grid-column:1;grid-row:2;display:flex;gap:8px;flex-direction:column;align-items:flex-start}.nav-pills{grid-column:1/-1}</style>
+  .menu-btn{order:-1}.top-actions{display:flex;gap:8px;margin-inline-start:auto}.top-actions{order:-1;margin-inline-end:auto}.brand{order:2;margin-inline-start:auto}</style>
 </head>
 <body>
   <header class="topbar">
@@ -913,7 +913,7 @@
             <button type="button" class="lang-option" role="option" tabindex="-1" data-lang="fr" aria-selected="false" onclick="chooseLanguage('fr')"><span lang="fr">Français — FR</span><span class="lang-check" aria-hidden="true">✓</span></button>
           </span>
         </span>
-        <button class="btn-ghost btn-sm" onclick="openMemberLogin()">تسجيل دخول</button><button class="btn-ghost btn-sm menu-btn" id="menuBtn" onclick="openMenu()" aria-haspopup="dialog" aria-controls="mainMenu" aria-expanded="false">
+        <button class="btn-ghost btn-sm menu-btn" id="menuBtn" onclick="openMenu()" aria-haspopup="dialog" aria-controls="mainMenu" aria-expanded="false">
           <i data-lucide="menu"></i> القائمة
         </button>
       </div>
@@ -1120,7 +1120,7 @@
     </div>
     <div class="drawer-body">
       <div>
-        <div class="drawer-actions">
+        <div class="drawer-actions"><button type="button" class="admin-menu-link" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><i data-lucide="log-in"></i> تسجيل دخول</button>
           <div class="act-card auth-box" id="menuAuthBox">
             <button type="button" class="auth-main" id="menuAuthCard" onclick="onMenuAuthCardClick()">
               <i data-lucide="user-round"></i><strong id="menuAuthLabel">تسجيل حساب</strong><span id="menuAuthSub">حساب شخصي</span>
@@ -1174,7 +1174,7 @@
       <div class="menu-bottom">
         <button type="button" class="terms-link" onclick="closeMenu();openTerms()"><i data-lucide="scroll-text"></i> قوانين وشروط الانضمام والنشر</button>
         <button type="button" class="menu-complaints-link" onclick="closeMenu();openContactForm()"><i data-lucide="mail"></i> الشكاوى والاقتراحات</button>
-        <button type="button" class="admin-menu-link" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><i data-lucide="log-in"></i> تسجيل دخول</button>
+        
         <button type="button" class="admin-menu-link" id="adminLoginLink" onclick="closeMenu();openAdminLogin()"><i data-lucide="shield-check"></i> دخول كمشرف</button>
         <button type="button" class="admin-menu-link" id="adminPanelLink" hidden onclick="closeMenu();openAdminPanel()"><i data-lucide="shield-check"></i> لوحة المشرف</button>
         <button type="button" class="admin-menu-link" id="memberLogoutLink" hidden onclick="memberLogout()"><i data-lucide="log-out"></i> تسجيل خروج</button>
