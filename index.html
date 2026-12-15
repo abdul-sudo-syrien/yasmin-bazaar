@@ -5465,7 +5465,7 @@ function isFeaturedListing(item) {
         }
         syncLocalUserFromProfile();
         updateAuthUI();
-        formMsg("accountMsg", tPhrase(bizId && !isModerator() ? "تم حفظ ملفك، وهو بانتظار موافقة المشرف قبل ظهور التعديل للزوار." : "تم حفظ ملفك."), true);
+        formMsg("accountMsg", tPhrase(bizId && !isModerator() ? "تم حفظ ملفك، وهو بانتظار موافقة المشرف قبل ظهور التعديل للزوار." : "تم حفظ ملفك."), true); setTimeout(()=>closeModal("accountModal"),900);
         await loadRemoteListings();
         await loadAccountListings();
         populateAccountBizFields();
