@@ -1213,14 +1213,14 @@
         <div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div><div class="row-2">
           <div class="field">
             <label for="bizGov">المحافظة</label>
-            <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false);moveBizMap()"></select>
+            <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false);moveBizMap();syncVillageChevron('bizVillage')"></select>
           </div>
           <div class="field">
             <label for="bizArea">المدينة / الناحية / البلدة</label>
-            <select id="bizArea" onchange="moveBizMap()"></select>
+            <select id="bizArea" onchange="moveBizMap();syncVillageChevron('bizVillage');$('bizVillage').value=''"></select>
           </div>
         </div>
-        <div class="field">
+        <div class="field"><label for="bizVillage">الحي / البلدة / القرية</label><div class="village-picker" id="bizVillagePicker"><input type="text" id="bizVillage" autocomplete="off" maxlength="60" placeholder="اكتب أو اختر الحي من القائمة..." /><button type="button" class="village-chevron hidden" id="bizVillageBtn" tabindex="-1">▾</button><div class="village-menu hidden" id="bizVillageMenu"></div></div><div class="hint">تظهر أحياء وبلدات المدينة/الناحية التي اخترتها.</div></div><div class="field">
           <label for="bizAddress">الشارع / وصف العنوان</label>
           <input type="text" id="bizAddress" required maxlength="160" placeholder="مثال: شارع الحمراء، قرب السوق، بناء 5" oninput="clearFieldMark(this)" />
           <div class="hint">إلزامي: اكتب الشارع أو وصفاً واضحاً للعنوان بعد اختيار المحافظة والمدينة.</div>
@@ -3368,7 +3368,7 @@ function isFeaturedListing(item) {
        and the field stays free text. */
     const VILLAGE_PICKERS = {
       filterVillage: { gov: "filterGov", district: "filterDistrict", area: "filterArea", menu: "filterVillageMenu", btn: "filterVillageBtn", picker: "filterVillagePicker", onSelect: () => renderListings() },
-      pubVillage: { gov: "pubGov", district: "pubDistrict", area: "pubArea", menu: "pubVillageMenu", btn: "pubVillageBtn", picker: "pubVillagePicker", onSelect: null }
+      pubVillage: { gov: "pubGov", district: "pubDistrict", area: "pubArea", menu: "pubVillageMenu", btn: "pubVillageBtn", picker: "pubVillagePicker", onSelect: null }, bizVillage:{gov:"bizGov",district:"",area:"bizArea",menu:"bizVillageMenu",btn:"bizVillageBtn",picker:"bizVillagePicker",onSelect:null}
     };
     function villageOptionsFor(inputId) {
       const cfg = VILLAGE_PICKERS[inputId];
@@ -5975,7 +5975,7 @@ function isFeaturedListing(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
        "servicesOffered", "shopCat", "delivery", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
-       "moderation_flag", "moderation_reason"]
+       "moderation_flag", "moderation_reason","village"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
         id: item.id,
