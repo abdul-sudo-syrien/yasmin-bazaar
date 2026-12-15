@@ -1213,11 +1213,11 @@
         <div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div><div class="row-2">
           <div class="field">
             <label for="bizGov">المحافظة</label>
-            <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false)"></select>
+            <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false);moveBizMap()"></select>
           </div>
           <div class="field">
             <label for="bizArea">المدينة / الناحية / البلدة</label>
-            <select id="bizArea"></select>
+            <select id="bizArea" onchange="moveBizMap()"></select>
           </div>
         </div>
         <div class="field">
@@ -5885,7 +5885,7 @@ function isFeaturedListing(item) {
     };
     let bizType = "tech";
     let bizMap=null,bizMarker=null,bizPin=null;
-    function initBizMap(){const d=$("bizMap");if(!d||!window.L)return;if(bizMap){bizMap.invalidateSize();return;}const c=bizPin||coordOf($("bizGov").value,$("bizArea").value)||[34.8,38];bizPin=c.slice();bizMap=L.map("bizMap",{scrollWheelZoom:false}).setView(c,13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(bizMap);bizMarker=L.marker(bizPin,{draggable:true}).addTo(bizMap);bizMarker.on("dragend",e=>{const q=e.target.getLatLng();bizPin=[q.lat,q.lng];});bizMap.on("click",e=>{bizPin=[e.latlng.lat,e.latlng.lng];bizMarker.setLatLng(bizPin);});}
+    function moveBizMap(){const c=coordOf($("bizGov").value,$("bizArea").value);if(!c)return;bizPin=c.slice();if(bizMap){bizMap.setView(c,13);bizMarker.setLatLng(c);}} function initBizMap(){const d=$("bizMap");if(!d||!window.L)return;if(bizMap){bizMap.invalidateSize();return;}const c=bizPin||coordOf($("bizGov").value,$("bizArea").value)||[34.8,38];bizPin=c.slice();bizMap=L.map("bizMap",{scrollWheelZoom:false}).setView(c,13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(bizMap);bizMarker=L.marker(bizPin,{draggable:true}).addTo(bizMap);bizMarker.on("dragend",e=>{const q=e.target.getLatLng();bizPin=[q.lat,q.lng];});bizMap.on("click",e=>{bizPin=[e.latlng.lat,e.latlng.lng];bizMarker.setLatLng(bizPin);});}
 
 
     function openBizModal(type) {
