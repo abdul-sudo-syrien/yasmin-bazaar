@@ -6255,7 +6255,7 @@ function isFeaturedListing(item) {
     }
     function onPubProfessionGroupChange() {
       syncProfessionSelect("pubProfessionGroup", "pubServiceCat");
-      syncProfessionTypeSelect("pubProfessionGroup", "pubServiceCat", "pubProfessionTypeWrap", "pubProfessionType", true); const sm=$("pubServiceMode"); if(sm)sm.innerHTML=modesForGroup($("pubProfessionGroup").value).map(m=>`<option value="${m}">${m}</option>`).join("");
+      syncProfessionTypeSelect("pubProfessionGroup", "pubServiceCat", "pubProfessionTypeWrap", "pubProfessionType", true); const sm=$("pubModes"); if(sm)sm.innerHTML=modesForGroup($("pubProfessionGroup").value).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="pubModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("");
     }
     function onPubProfessionChange() {
       syncProfessionTypeSelect("pubProfessionGroup", "pubServiceCat", "pubProfessionTypeWrap", "pubProfessionType", true);
@@ -6498,7 +6498,7 @@ function isFeaturedListing(item) {
         syncPubReFields();
         togglePubDeedFields();
       } else if (sec === "services") {
-        extra.innerHTML = `${selectField("pubProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onPubProfessionGroupChange()")}${selectField("pubServiceCat", "المهنة", PROFESSION_GROUPS[0].professions, "", "onPubProfessionChange()")}<div id="pubProfessionTypeWrap">${selectField("pubProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div>${selectField("pubServiceMode", "طريقة التقديم", modesForGroup(PROFESSION_GROUPS[0].id))}
+        extra.innerHTML = `${selectField("pubProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onPubProfessionGroupChange()")}${selectField("pubServiceCat", "المهنة", PROFESSION_GROUPS[0].professions, "", "onPubProfessionChange()")}<div id="pubProfessionTypeWrap">${selectField("pubProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة التقديم (يمكن اختيار أكثر من واحدة)</label><div id="pubModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="pubModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
           <div class="field"><label for="pubServicesOffered">خدماتي</label>
           <textarea id="pubServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubAvailability", "التوفر", OPTIONS.availability)}</div>`;
@@ -6830,7 +6830,7 @@ function isFeaturedListing(item) {
         offerType: fv("pubOfferType"), propType: fv("pubPropType"), propGroup: fv("pubPropGroup"),
         deedType: fv("pubDeedType"), shares: fv("pubShares"),
         rooms: fv("pubRooms"), size: fv("pubSize"), floor: fv("pubFloor"), frontage: fv("pubFrontage"), baths: fv("pubBaths"), buildingYear: fv("pubBuildingYear"),
-        professionGroup: fv("pubProfessionGroup"), serviceCat: fv("pubServiceCat"), professionType: fv("pubProfessionType"), serviceMode: fv("pubServiceMode"),
+        professionGroup: fv("pubProfessionGroup"), serviceCat: fv("pubServiceCat"), professionType: fv("pubProfessionType"), serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "),
         shopCat: fv("pubShopCat"), delivery: fv("pubDelivery"),
         storeCat: fv("pubStoreCat"),
         phoneRaw, videoRaw: $("pubVideo").value.trim(), villageProblem,
@@ -6938,7 +6938,7 @@ function isFeaturedListing(item) {
           pool: poolApplies(reGroup, val("pubPropType")) ? val("pubPool") === "yes" : undefined
         });
       } else if (sec === "services") {
-        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: val("pubServiceMode"), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), availability: OPTIONS.availability.includes(val("pubAvailability")) ? val("pubAvailability") : undefined });
+        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), availability: OPTIONS.availability.includes(val("pubAvailability")) ? val("pubAvailability") : undefined });
       } else if (sec === "shops") {
         Object.assign(item, { shopCat: val("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
       } else if (sec === "store") {
