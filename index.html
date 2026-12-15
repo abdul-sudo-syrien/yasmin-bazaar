@@ -1284,7 +1284,7 @@
     <div class="modal">
       <div class="modal-head">
         <h2 id="authTitle">إنشاء حساب</h2>
-      <div id="authTypeStep"><p>اختر نوع الحساب</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="chooseAuthType('حساب تجاري')">حساب تجاري</button></div></div>
+      <div id="authTypeStep"><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">إنشاء حساب خاص</button><button type="button" class="btn-secondary" onclick="chooseAuthType('إنشاء حساب تجاري أو فني')">إنشاء حساب تجاري أو فني</button></div></div>
       <script>function chooseAuthType(t){document.getElementById('authTitle').textContent=t;document.getElementById('authTypeStep').style.display='none';var f=document.querySelector('#authModal form');if(f)f.style.display='';}</script>
         <button class="close-btn" onclick="closeModal('authModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
       </div>
