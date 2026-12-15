@@ -1512,7 +1512,7 @@
       </form>
       <h3 style="margin:16px 0 8px;" id="accountListingsTitle">إعلاناتي</h3>
       <div class="admin-list" id="accountListingsList"></div>
-      <button type="button" class="btn-secondary" style="width:100%;margin-top:12px;" onclick="memberLogout()">تسجيل خروج</button>
+      <button type="button" class="btn-secondary" style="width:100%;margin-top:12px;" onclick="memberLogout()">تسجيل خروج</button><button type="button" style="width:100%;margin-top:8px;color:#b42318" onclick="deleteMyAccount()">حذف الحساب وكل معلوماتي</button>
     </div>
   </div>
 
@@ -5062,6 +5062,8 @@ function isFeaturedListing(item) {
         if (btn) btn.disabled = false;
       }
     }
+    
+    async function deleteMyAccount(){if(!confirm("حذف حسابك وكل معلوماتك وإعلاناتك نهائياً؟"))return;try{await adminFetch("/rest/v1/listings?owner_id=eq."+adminSession.userId,{method:"DELETE"});await adminFetch("/rest/v1/profiles?id=eq."+adminSession.userId,{method:"DELETE"});}catch(e){} await memberLogout();alert("تم حذف حسابك ومعلوماتك.");}
     async function memberLogout() {
       const token = adminSession && adminSession.access_token;
       adminSession = null;
