@@ -2755,7 +2755,7 @@
 
     
     const SEED_BY_ID={"1": "1552519507-da3b142c6e3d", "2": "1621007947382-bb3c3994e3fb", "3": "1533473359331-0135ef1b58bf", "21": "1549317661-bd32c8ce0db2", "22": "1618843479313-40f8afb4b4d8", "60": "1486262715619-67b85e0b08d3", "61": "1487754180451-c55f719a1fcb", "62": "1517524008697-b84bbe3c3e98", "4": "1568605114967-8130f3a36994", "8": "1522708323590-d24dbb6b0267", "9": "1497366216548-37526070297c", "10": "1600585154340-be6161a56a0c", "11": "1500382017468-9049fed747ef", "12": "1600607687939-ce8a6c25118c", "13": "1512917774080-9991f1c4c750", "14": "1441986300917-64674bd600d8", "15": "1502672260266-1c1ef2d93688", "16": "1600596542815-ffad4c1539a9", "17": "1564013799919-ab600027ffc6", "18": "1570129477492-45c003edd2be", "19": "1500076656116-558758c991c1", "20": "1580587771525-78b9dba3b914", "5": "1509391366360-2e959784a276", "30": "1585704032915-c3400ca199e7", "31": "1600518464441-9306b8f1b4b1", "32": "1498050108023-c5249f4df085", "33": "1509228468518-180dd4864904", "6": "1556911220-bff31c812dba", "40": "1587854692152-cbe660dbde88", "41": "1542838132-92c53300491e", "42": "1486262715619-67b85e0b08d3", "43": "1445205170230-053b83016050", "7": "1496181133206-80ce9b88a853", "50": "1511707171634-5f897ff02aa9", "51": "1555041469-a586c61ea9bc", "52": "1571175443880-49e1d25b2bc5"};
-    BASE_LISTINGS.forEach(l=>{const u=SEED_BY_ID[l.id];if(u)l.images=[{image_url:'https://images.unsplash.com/photo-'+u+'?w=800&q=80',is_main:true}];});
+    BASE_LISTINGS.forEach(l=>{l.isDemo=true;const u=SEED_BY_ID[l.id];if(u)l.images=[{image_url:'https://images.unsplash.com/photo-'+u+'?w=800&q=80',is_main:true}];});
     // Seeds without stored coords get their approximate area centre.
     BASE_LISTINGS.forEach(l => {
       if (l.lat == null || l.lng == null) {
@@ -4133,7 +4133,7 @@ function isFeaturedListing(item) {
             ${coverHtml}
             <div>
               <div class="badges" style="margin-bottom:8px;">
-                ${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge ${condClass}">${esc(item.condition)}</span>` : ""}${distBadge}${videoBadge}
+                ${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge ${condClass}">${esc(item.condition)}</span>` : ""}${distBadge}${videoBadge}
               </div>
               <h3>${esc(item.title)}</h3>
               <div class="price">${priceLabel(item)}</div>
@@ -8174,7 +8174,7 @@ function isFeaturedListing(item) {
         <h3 id="detailUserTitle" data-no-i18n style="margin:14px 0 4px;">${esc(detailShownTitle())}</h3>
         <div class="price">${priceLabel(item)}</div>
         <div class="meta loc" style="margin:4px 0 8px;"><i data-lucide="map-pin"></i> ${esc(locationLabel(item))}</div>
-        <div class="badges">${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
+        <div class="badges">${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
         ${sellerLine}
         ${offeredHtml}
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
