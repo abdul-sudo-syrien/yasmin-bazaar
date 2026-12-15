@@ -9303,7 +9303,7 @@ function isFeaturedListing(item) {
       setFieldValue("pubPrice", row.price);
       setFieldValue("pubCondition", item.condition);
       setFieldValue("pubDesc", row.description || "");
-      setFieldValue("pubPhone", row.owner_phone || "");
+      setFieldValue("pubPhone", row.owner_phone || ""); setFieldValue("pubWhatsappPhone", (item.whatsappPhone&&normalizePhone(item.whatsappPhone)!==normalizePhone(row.owner_phone||""))?item.whatsappPhone:""); syncWaCheck("pubWhatsappPhone","pubWhatsapp");
       $("pubWhatsapp").checked = (item.contact_methods || []).includes("whatsapp");
       $("pubTelegram").checked = (item.contact_methods || []).includes("telegram");
       togglePubContactMethods();
