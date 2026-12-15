@@ -1205,12 +1205,12 @@
             <label for="bizOwner">اسم المسؤول</label>
             <input type="text" id="bizOwner" required maxlength="60" />
           </div>
-          <div class="field">
+          <div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" oninput="syncWaCheck('bizWhatsappPhone','bizWhatsapp')" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div><div class="field">
             <label for="bizPhone">رقم الاتصال</label>
             <input type="tel" id="bizPhone" required maxlength="20" pattern="[0-9+\s]{8,20}" placeholder="09xxxxxxxx" dir="ltr" />
           </div>
         </div>
-        <div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" oninput="syncWaCheck('bizWhatsappPhone','bizWhatsapp')" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div><div class="row-2">
+        <div class="row-2">
           <div class="field">
             <label for="bizGov">المحافظة</label>
             <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false);moveBizMap();syncVillageChevron('bizVillage')"></select>
@@ -1314,7 +1314,7 @@
             <input type="password" id="authPasswordConfirm" autocomplete="new-password" dir="ltr" />
           </div>
         </div>
-        <div class="field"><label for="accountWhatsappPhone">رقم واتساب (إذا مختلف)</label><input type="tel" id="accountWhatsappPhone" oninput="syncAccountWhatsapp()" dir="ltr" maxlength="20" placeholder="رقم واتساب" /></div><div class="field">
+        <div class="field">
           <label>وسائل التواصل (اختياري)</label>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authWhatsapp" checked style="width:auto;" /> واتساب على نفس الرقم</label>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authTelegram" style="width:auto;" /> تلغرام على نفس الرقم</label>
@@ -1437,7 +1437,7 @@
           <label for="accountName">الاسم الظاهر</label>
           <input type="text" id="accountName" maxlength="80" />
         </div>
-        <div class="field">
+        <div class="field"><label for="accountWhatsappPhone">رقم واتساب (إذا مختلف)</label><input type="tel" id="accountWhatsappPhone" oninput="syncAccountWhatsapp()" dir="ltr" maxlength="20" placeholder="رقم واتساب" /></div><div class="field">
           <label for="accountPhone">رقم الاتصال</label>
           <input type="tel" id="accountPhone" dir="ltr" maxlength="20" placeholder="09xxxxxxxx" />
         </div>
