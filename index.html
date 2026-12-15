@@ -8204,14 +8204,13 @@ function isFeaturedListing(item) {
       const methods = Array.isArray(item.contact_methods)
         ? item.contact_methods
         : (phone ? ["whatsapp", "telegram"] : []);
-      const callBtn = phone ? `<a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(phone)}"><i data-lucide="phone"></i> اتصال: <bdi dir="ltr">${esc(phone)}</bdi></a>` : "";
-      const waNum=String(item.whatsappPhone||phone).replace(/[^0-9]/g,""); const waBtn = (waNum && methods.includes("whatsapp"))
-        ? `<a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب: <bdi dir="ltr">${esc(waNum)}</bdi></a>` : "";
+      const waNum=String(item.whatsappPhone||phone).replace(/[^0-9]/g,"");
       const tgUser = String(item.tg || "").replace(/^@/, "");
-      const tgBtn = /^[A-Za-z0-9_]{5,}$/.test(tgUser)
-        ? `<a class="btn-secondary" href="https://t.me/${esc(tgUser)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>`
-        : ((phone && methods.includes("telegram"))
-          ? `<a class="btn-secondary" href="https://t.me/+${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>` : "");
+      const tgByNum = !/^[A-Za-z0-9_]{5,}$/.test(tgUser) && phone && methods.includes("telegram");
+      const sameWa = waNum && waNum===String(phone).replace(/[^0-9]/g,"") && methods.includes("whatsapp");
+      const callBtn = phone ? `<div class="btn-secondary" style="display:flex;gap:12px;align-items:center"><a href="tel:+${esc(phone)}" aria-label="اتصال"><i data-lucide="phone"></i></a>${sameWa?`<a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener" aria-label="واتساب"><i data-lucide="message-circle"></i></a>`:""}${tgByNum?`<a href="https://t.me/+${esc(phone)}" target="_blank" rel="noopener" aria-label="تلغرام"><i data-lucide="send"></i></a>`:""}<bdi dir="ltr">${esc(phone)}</bdi></div>` : "";
+      const waBtn = (waNum && methods.includes("whatsapp") && !sameWa) ? `<div class="btn-secondary" style="display:flex;gap:12px;align-items:center"><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener" aria-label="واتساب"><i data-lucide="message-circle"></i></a><bdi dir="ltr">${esc(waNum)}</bdi></div>` : "";
+      const tgBtn = /^[A-Za-z0-9_]{5,}$/.test(tgUser) ? `<a class="btn-secondary" href="https://t.me/${esc(tgUser)}" target="_blank" rel="noopener"><i data-lucide="send"></i> @${esc(tgUser)}</a>` : "";
       $("detailContent").innerHTML = `
         ${gallery}
         <h3 id="detailUserTitle" data-no-i18n style="margin:14px 0 4px;">${esc(detailShownTitle())}</h3>
