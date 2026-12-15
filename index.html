@@ -7885,7 +7885,7 @@ function isFeaturedListing(item) {
         locationLabel(item)].filter(Boolean);
       return bits.join(" — ") + "\n" + listingUrl(item.id);
     }
-    function shareRowHtml(item) { const _lbl=item.isBusinessProfile?"مشاركة المتجر / الورشة":"مشاركة الإعلان";
+    function shareRowHtml(item) { const _lbl=(item.isBusinessProfile||item.section==="shops")?"مشاركة المتجر / الورشة":"مشاركة الإعلان";
       const url = encodeURIComponent(listingUrl(item.id));
       const text = encodeURIComponent(listingShareText(item));
       return `<div class="share-row" role="group" aria-label="${esc(tPhrase(_lbl))}">
