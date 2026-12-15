@@ -8074,7 +8074,7 @@ function isFeaturedListing(item) {
           ? `<strong>الخدمات التي يقدمها</strong><ul data-no-i18n style="margin:6px 0 10px;padding-inline-start:20px;">${offered.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
           : ""}
         ${contact ? `<div class="detail-actions">${contact}</div>` : ""}
-        <strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>
+        ${shareRowHtml(item)}<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>
         ${ownListings.length
           ? `<div style="display:grid;gap:8px;margin-top:8px;">${ownListings.map(l => {
               const cover = coverImage(l);
