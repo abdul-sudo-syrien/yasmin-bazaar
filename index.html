@@ -661,7 +661,7 @@
       background: #b42318; color: #fff; font-size: 0.72rem; font-weight: 700;
     }
     .unread-badge[hidden] { display: none; }
-    #menuMessagesBtn[hidden] { display: none; }
+    #menuMessagesBtn[hidden],#memberLoginLink[hidden] { display: none; }
     .ok-box { margin-bottom: 10px; padding: 10px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
     .ok-box a { color: var(--primary); font-weight: 700; }
 
@@ -707,7 +707,7 @@
     .biz-toggle { grid-column: 1 / -1; }
     .guest-warn { background: var(--brass-soft); color: var(--brass-ink); border-radius: 12px; padding: 12px 14px; line-height: 1.7; font-size: 0.92rem; margin-bottom: 14px; }
     /* Owner/admin */
-    .auth-box { grid-column: 1 / -1; padding: 0; overflow: hidden; gap: 0; }
+    .auth-box { grid-column:1/-1; padding:0; overflow: hidden; gap: 0; }
     .auth-box .auth-main {
       display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
       width: 100%; padding: 10px; border: 0; background: none; color: inherit;
@@ -1120,7 +1120,7 @@
     </div>
     <div class="drawer-body">
       <div>
-        <div class="drawer-actions"><button type="button" class="admin-menu-link" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><i data-lucide="log-in"></i> تسجيل دخول</button>
+        <div class="drawer-actions"><button type="button" class="act-card" id="memberLoginLink" style="grid-column:1/-1" onclick="closeMenu();openMemberLogin()"><span class="biz-head"><i data-lucide="log-in"></i><strong>تسجيل دخول</strong></span><span>ادخل بحسابك</span></button>
           <div class="act-card auth-box" id="menuAuthBox">
             <button type="button" class="auth-main" id="menuAuthCard" onclick="onMenuAuthCardClick()">
               <i data-lucide="user-round"></i><strong id="menuAuthLabel">إنشاء حساب</strong><span id="menuAuthSub">حساب شخصي</span>
