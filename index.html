@@ -1515,7 +1515,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="myListingsModal"><div class="modal"><div class="modal-head"><h2>إعلاناتي</h2><button class="close-btn" onclick="closeModal('myListingsModal')">×</button></div><div class="admin-list" id="accountListingsList"></div></div></div><div class="modal-backdrop" id="setPasswordModal" role="dialog" aria-modal="true" aria-labelledby="setPasswordTitle">
+  <div class="modal-backdrop" id="myListingsModal"><div class="modal" style="width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0"><div class="modal-head"><h2>إعلاناتي</h2><button class="close-btn" onclick="closeModal('myListingsModal')">×</button></div><div class="admin-list" id="accountListingsList"></div></div></div><div class="modal-backdrop" id="setPasswordModal" role="dialog" aria-modal="true" aria-labelledby="setPasswordTitle">
     <div class="modal">
       <div class="modal-head">
         <h2 id="setPasswordTitle">اختر كلمة سرك</h2>
@@ -6991,7 +6991,7 @@ function isFeaturedListing(item) {
       clearPubImages();
       resetEditingState();
       hidePubStatus();
-      closeModal("publishModal");
+      closeModal("publishModal"); closeModal("myListingsModal"); closeModal("accountModal");
       e.target.reset();
       // Reset returns governorate/section to first options: resync the
       // dependent area list, village suggestions and section fields.
