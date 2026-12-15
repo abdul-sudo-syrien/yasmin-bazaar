@@ -4689,11 +4689,19 @@ function isFeaturedListing(item) {
       if (password !== confirm) { formMsg(msgId, tPhrase("كلمتا السر غير متطابقتين.")); return null; }
       return { email, password };
     }
-    async function authSignup(email, password) {
+    async function authSignup(email, password, pending) {
+      const body = { email, password };
+      // Keep the pending profile with the account itself, not only on this
+      // phone: the confirmation link often opens in another browser/app,
+      // where localStorage is empty and the business profile was lost.
+      try {
+        if (pending && JSON.stringify(pending).length < 8000)
+          body.data = { yb_pending: pending };
+      } catch (e) { /* local copy below still applies */ }
       return adminFetch("/auth/v1/signup?redirect_to=" + encodeURIComponent(authRedirectUrl()), {
         method: "POST",
         headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify(body)
       });
     }
     // Store the profile/business data until the email is confirmed and the
@@ -4902,9 +4910,29 @@ function isFeaturedListing(item) {
       if (isBannedUser()) alert(bannedMessage());
     }
     async function completePendingProfile() {
-      const pending = loadPendingProfile();
-      if (!pending || !adminSession || !adminSession.userId) return;
-      if (String(pending.email || "").toLowerCase() !== adminSession.email) return;
+      if (!adminSession || !adminSession.userId) return;
+      // Already a finished business/technician profile: never replay the
+      // registration data over later edits.
+      if (memberProfile && memberProfile.business_listing_id &&
+          memberProfile.account_type && memberProfile.account_type !== "private") {
+        clearPendingProfile(); return;
+      }
+      let pending = loadPendingProfile();
+      if (!pending || String(pending.email || "").toLowerCase() !== adminSession.email) {
+        pending = null;
+        // Confirmation may have opened in another browser: recover the
+        // pending profile stored with the account at signup.
+        if (!memberProfile || !memberProfile.business_listing_id) {
+          try {
+            const me = await adminFetch("/auth/v1/user", { headers: sbAuthHeaders() });
+            const saved = me && me.user_metadata && me.user_metadata.yb_pending;
+            if (saved && String(saved.email || "").toLowerCase() === adminSession.email)
+              pending = saved;
+          } catch (e) { /* keep the local-only behaviour */ }
+        }
+      }
+      if (!pending || !pending.profile) return;
+      if (memberProfile && !pending.bizItem) { clearPendingProfile(); return; }
       try {
         const profile = Object.assign({}, pending.profile, { id: adminSession.userId });
         await upsertProfile(profile);
@@ -4920,6 +4948,12 @@ function isFeaturedListing(item) {
           if (state.currentSection) renderListings(false);
         }
         clearPendingProfile();
+        try {
+          await adminFetch("/auth/v1/user", {
+            method: "PUT", headers: sbAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ data: { yb_pending: null } })
+          });
+        } catch (e) { /* the finished-profile guard above prevents replay */ }
       } catch (e) {
         console.warn("تعذّر إكمال الملف بعد التأكيد:", e);
       }
@@ -4969,7 +5003,7 @@ function isFeaturedListing(item) {
       btn.disabled = true;
       formMsg("authMsg", "");
       try {
-        const data = await authSignup(cred.email, cred.password);
+        const data = await authSignup(cred.email, cred.password, { email: cred.email, profile });
         if (data && data.access_token) {
           adminSession = adminSessionFromAuth(data, cred.email);
           saveAdminSession();
@@ -6099,7 +6133,7 @@ function isFeaturedListing(item) {
           // account first; the profile appears after email confirmation.
           const cred = readSignupCredentials("bizEmail", "bizPassword", "bizPasswordConfirm", "bizMsg");
           if (!cred) return;
-          const data = await authSignup(cred.email, cred.password);
+          const data = await authSignup(cred.email, cred.password, { email: cred.email, profile, bizItem: item });
           if (!(data && data.access_token)) {
             savePendingProfile({ email: cred.email, profile, bizItem: item });
             closeModal("bizModal");$("successModal").classList.add("open"); formMsg("bizMsg", tPhrase("إذا كان البريد جديداً ستصلك رسالة تأكيد. إذا كان عندك حساب أصلاً، ادخل أو استعمل نسيت كلمة السر بعد التأكيد ادخل من «تسجيل دخول» وسيظهر ملفك التجاري لكل الزوار.") +
