@@ -5253,7 +5253,7 @@ function isFeaturedListing(item) {
       const p = memberProfile || {};
       refreshAccountIdentity();
       $("accountName").value = p.display_name || (state.user && state.user.name) || "";
-      $("accountPhone").value = p.phone || ""; const _br=accountListings.find(r=>r.details&&r.details.isBusinessProfile); $("accountWhatsappPhone").value=(_br&&_br.details.whatsappPhone)||p.whatsapp_phone||"";
+      $("accountPhone").value = p.phone || ""; const _br=accountListings.find(r=>r.details&&r.details.isBusinessProfile); const _waSaved=(_br&&_br.details.whatsappPhone)||p.whatsapp_phone||""; $("accountWhatsappPhone").value=(_waSaved&&normalizePhone(_waSaved)!==normalizePhone(p.phone||""))?_waSaved:"";
       const methods = Array.isArray(p.contact_methods) ? p.contact_methods : [];
       $("accountWhatsapp").checked = methods.includes("whatsapp");
       $("accountTelegram").checked = methods.includes("telegram");
@@ -5284,7 +5284,7 @@ function isFeaturedListing(item) {
     let accountMap=null,accountMarker=null,accountPin=null,accountPinManual=false; function moveAccountMap(){const c=coordOf($("accountGov").value,$("accountArea").value);if(!c)return;accountPin=c.slice();accountPinManual=false;if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);}} function initAccountMap(){const d=$("accountMap");if(!d||!window.L)return;const c=accountPin||coordOf($("accountGov").value,$("accountArea").value)||[34.8,38];accountPin=c.slice();if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);setTimeout(()=>accountMap.invalidateSize(),50);return;}accountMap=L.map("accountMap",{scrollWheelZoom:false}).setView(c,15);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(accountMap);accountMarker=L.marker(accountPin,{draggable:true}).addTo(accountMap);accountMarker.on("dragend",e=>{const q=e.target.getLatLng();accountPin=[q.lat,q.lng];accountPinManual=true;});accountMap.on("click",e=>{accountPin=[e.latlng.lat,e.latlng.lng];accountPinManual=true;accountMarker.setLatLng(accountPin);});} function populateAccountBizFields() {
       const box = $("accountBizFields");
       if (!box) return;
-      const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone)$("accountWhatsappPhone").value=row.details.whatsappPhone; syncAccountWhatsapp();
+      const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone&&normalizePhone(row.details.whatsappPhone)!==normalizePhone($("accountPhone").value||""))$("accountWhatsappPhone").value=row.details.whatsappPhone; syncAccountWhatsapp();
       const p = memberProfile || {};
       const isBiz = !!row || ["technician", "carOffice", "realEstateOffice", "store"].includes(p.account_type);
       box.hidden = !isBiz;
@@ -5912,7 +5912,7 @@ function isFeaturedListing(item) {
           $("bizTelegramUsername").value = "@" + p.telegram_username;
         const methods = Array.isArray(p.contact_methods) ? p.contact_methods : [];
         if (methods.length) {
-          $("bizWhatsapp").checked = methods.includes("whatsapp");
+          $("bizWhatsapp").checked = methods.includes("whatsapp"); syncWaCheck("bizWhatsappPhone","bizWhatsapp");
           $("bizTelegram").checked = methods.includes("telegram");
         }
         if (p.governorate && [...$("bizGov").options].some(o => o.value === p.governorate)) {
@@ -6195,7 +6195,9 @@ function isFeaturedListing(item) {
 
     function togglePubContactMethods() {
       const hasPhone = $("pubPhone").value.trim().length > 0;
-      $("pubWhatsapp").disabled = !hasPhone;
+      const hasWaPhone = $("pubWhatsappPhone").value.trim().length > 0;
+      if (hasWaPhone) $("pubWhatsapp").checked = false;
+      $("pubWhatsapp").disabled = !hasPhone || hasWaPhone;
       $("pubTelegram").disabled = !hasPhone;
     }
 
@@ -6848,7 +6850,7 @@ function isFeaturedListing(item) {
       }
       clearPublishMarks();
       const waPhone=$("pubWhatsappPhone")?normalizePhone($("pubWhatsappPhone").value):""; const contactMethods = (phone||waPhone)
-        ? [$("pubWhatsapp").checked ? "whatsapp" : null, $("pubTelegram").checked ? "telegram" : null].filter(Boolean)
+        ? [($("pubWhatsapp").checked || waPhone) ? "whatsapp" : null, $("pubTelegram").checked ? "telegram" : null].filter(Boolean)
         : [];
       // Optional video link only (no video upload): empty is fine, invalid must be fixed or cleared.
       const videoRaw = $("pubVideo").value.trim();
@@ -9305,8 +9307,8 @@ function isFeaturedListing(item) {
       setFieldValue("pubPrice", row.price);
       setFieldValue("pubCondition", item.condition);
       setFieldValue("pubDesc", row.description || "");
-      setFieldValue("pubPhone", row.owner_phone || ""); setFieldValue("pubWhatsappPhone", (item.whatsappPhone&&normalizePhone(item.whatsappPhone)!==normalizePhone(row.owner_phone||""))?item.whatsappPhone:""); syncWaCheck("pubWhatsappPhone","pubWhatsapp");
-      $("pubWhatsapp").checked = (item.contact_methods || []).includes("whatsapp");
+      setFieldValue("pubPhone", row.owner_phone || ""); setFieldValue("pubWhatsappPhone", (item.whatsappPhone&&normalizePhone(item.whatsappPhone)!==normalizePhone(row.owner_phone||""))?item.whatsappPhone:"");
+      $("pubWhatsapp").checked = (item.contact_methods || []).includes("whatsapp"); syncWaCheck("pubWhatsappPhone","pubWhatsapp");
       $("pubTelegram").checked = (item.contact_methods || []).includes("telegram");
       togglePubContactMethods();
       setFieldValue("pubVideo", item.video_url || "");
