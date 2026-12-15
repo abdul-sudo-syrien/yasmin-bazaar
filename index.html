@@ -1341,7 +1341,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="successModal"><div class="modal"><h2>تم إنشاء حسابك بنجاح ✅</h2><p>1) افتح إيميلك واضغط رابط التأكيد.<br>2) ارجع للموقع وافتح «القائمة» واضغط «تسجيل دخول» أول خيار.<br>3) ادخل إيميلك وكلمة سرك، وبيفتح ملفك حسب نوع تسجيلك.</p><button class="btn-primary" style="width:100%" onclick="closeModal('successModal');openMemberLogin()">تسجيل دخول</button></div></div><div class="modal-backdrop" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+  <div class="modal-backdrop" id="successModal"><div class="modal"><h2>تم إنشاء حسابك بنجاح ✅</h2><p>افتح إيميلك واضغط رابط التأكيد، وبترجع للموقع وبتدخل مباشرة لملفك بلا ما تكتب شي.</p><button class="btn-primary" style="width:100%" onclick="closeModal('successModal')">تمام</button></div></div><div class="modal-backdrop" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
     <div class="modal">
       <div class="modal-head">
         <h2 id="adminLoginTitle">دخول المشرف</h2>
@@ -5002,6 +5002,8 @@ function isFeaturedListing(item) {
       $("memberLoginModal").classList.add("open");
       icons();
     }
+    
+    async function verifyEmailCode(){const pending=loadPendingProfile();const email=(pending&&pending.email)||localStorage.getItem("yb_remember_email")||"";const token=$("confirmCode").value.trim();if(!email||!token){$("confirmCodeMsg").textContent="ادخل رقم التأكيد.";return;}try{const data=await adminFetch("/auth/v1/verify",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({type:"signup",email,token})});adminSession=adminSessionFromAuth(data,email);saveAdminSession();closeModal("successModal");await afterAuthLogin();openAccountPanel();}catch(e){$("confirmCodeMsg").textContent="الرقم غلط أو انتهى. جرّب مرة تانية.";}}
     async function memberLoginSubmit(e) {
       e.preventDefault();
       const email = normalizeDigits($("memberEmail").value).trim().toLowerCase();
@@ -5133,7 +5135,7 @@ function isFeaturedListing(item) {
         $("setPasswordModal").classList.add("open");
         icons();
       } else {
-        alert(tPhrase("تم تأكيد بريدك ودخولك. أهلاً بك في سوق ياسمين."));
+        openAccountPanel();
       }
       return true;
     }
