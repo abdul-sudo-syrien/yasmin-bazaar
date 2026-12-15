@@ -5064,7 +5064,7 @@ function isFeaturedListing(item) {
     }
     
     async function deleteMyAccount(){if(!confirm("حذف حسابك وكل معلوماتك وإعلاناتك نهائياً؟"))return;try{await adminFetch("/rest/v1/listings?owner_id=eq."+adminSession.userId,{method:"DELETE"});await adminFetch("/rest/v1/profiles?id=eq."+adminSession.userId,{method:"DELETE"});}catch(e){} await memberLogout();alert("تم حذف حسابك ومعلوماتك.");}
-    async function memberLogout() {
+    async function memberLogout() { if(adminSession&&adminSession.email&&confirm("تذكّرني على هذا الجهاز؟")){try{localStorage.setItem("yb_remember_email",adminSession.email)}catch(e){}}
       const token = adminSession && adminSession.access_token;
       adminSession = null;
       memberProfile = null;
