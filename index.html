@@ -1255,7 +1255,7 @@
         </div>
         <div class="field">
           <label>أفضل طرق الاتصال (اختر ما يناسبك)</label>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="bizCall" checked style="width:auto;" /> اتصال</label><label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="bizWhatsapp" checked style="width:auto;" /> واتساب</label>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="bizCall" checked style="width:auto;" /> اتصال</label><label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="bizWhatsapp" style="width:auto;" /> واتساب</label>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="bizTelegram" style="width:auto;" /> تلغرام</label>
         </div>
         <div class="field">
@@ -1316,7 +1316,7 @@
         </div>
         <div class="field">
           <label>وسائل التواصل (اختياري)</label>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authWhatsapp" checked style="width:auto;" /> واتساب على نفس الرقم</label>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authWhatsapp" style="width:auto;" /> واتساب على نفس الرقم</label>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authTelegram" style="width:auto;" /> تلغرام على نفس الرقم</label>
         </div>
         <div class="field">
@@ -1689,7 +1689,7 @@
           <div class="meta" style="margin-top:4px;">يمكنك ترك الرقم فارغاً والنشر بدونه. إذا أضفته، اختر طريقة التواصل:</div>
           <div style="display:flex;gap:18px;margin-top:6px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
-              <input type="checkbox" id="pubWhatsapp" checked style="width:auto;" /> واتساب
+              <input type="checkbox" id="pubWhatsapp" style="width:auto;" /> واتساب
             </label>
             <label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="pubTelegram" style="width:auto;" /> تلغرام
@@ -6208,9 +6208,11 @@ function isFeaturedListing(item) {
         const contact = String((memberProfile && memberProfile.phone) ||
           (state.user && state.user.contact) || "").trim();
         $("pubPhone").value = (!contact.includes("@") && normalizePhone(contact).length >= 8) ? contact : "";
+        $("pubWhatsappPhone").value = "";
         if(biz){ if(biz.governorate){$("pubGov").value=biz.governorate; onPubGovChange();} if(biz.details&&biz.details.district){$("pubDistrict").value=biz.details.district; onPubDistrictChange();} if(biz.city)$("pubArea").value=biz.city; if(biz.details&&biz.details.village)$("pubVillage").value=biz.details.village; if(biz.owner_phone)$("pubPhone").value=biz.owner_phone; const _wa=biz.details&&biz.details.whatsappPhone; if(_wa&&normalizePhone(_wa)!==normalizePhone(biz.owner_phone||""))$("pubWhatsappPhone").value=_wa; if(biz.details&&biz.details.lat)pubPin=[biz.details.lat,biz.details.lng]; }
-        $("pubWhatsapp").checked = true; syncWaCheck("pubWhatsappPhone","pubWhatsapp");
-        $("pubTelegram").checked = false;
+        const _methods = (biz && Array.isArray(biz.details && biz.details.contact_methods) && biz.details.contact_methods) || (memberProfile && Array.isArray(memberProfile.contact_methods) && memberProfile.contact_methods) || [];
+        $("pubWhatsapp").checked = _methods.includes("whatsapp") || !!$("pubWhatsappPhone").value.trim(); syncWaCheck("pubWhatsappPhone","pubWhatsapp");
+        $("pubTelegram").checked = _methods.includes("telegram");
         togglePubContactMethods();
         clearPublishMarks(); hidePubStatus();
         pubPinManual = !!pubPin;
