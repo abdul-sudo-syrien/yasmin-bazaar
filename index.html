@@ -7269,7 +7269,7 @@ function isFeaturedListing(item) {
           (data && (data.error_description || data.msg || data.message ||
             (typeof data.error === "string" ? data.error : ""))) || ("HTTP " + res.status));
         err.status = res.status;
-        err.code = (data && (data.error_code || data.code)) || "";
+        err.code = (data && (data.error_code || data.code)) || ""; err.serverMessage = err.message;
         throw err;
       }
       return data;
@@ -9412,7 +9412,7 @@ function isFeaturedListing(item) {
         body: JSON.stringify({ owner_name: item.seller, owner_phone: item.phone || null,
           section: item.section, title: item.title, description: item.desc || null,
           price: item.price, governorate: item.gov || null, city: item.area || null,
-          details, status: isModerator() ? "approved" : "pending", featured: false }) });
+          details, status: isModerator() ? "approved" : "pending" }) });
       // Removed images: storage + rows.
       const removed = completeState.removedEditImages.splice(0);
       const paths = removed.map(i => i.storage_path).filter(Boolean);
