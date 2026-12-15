@@ -7885,11 +7885,11 @@ function isFeaturedListing(item) {
         locationLabel(item)].filter(Boolean);
       return bits.join(" — ") + "\n" + listingUrl(item.id);
     }
-    function shareRowHtml(item) {
+    function shareRowHtml(item) { const _lbl=item.isBusinessProfile?"مشاركة المتجر / الورشة":"مشاركة الإعلان";
       const url = encodeURIComponent(listingUrl(item.id));
       const text = encodeURIComponent(listingShareText(item));
-      return `<div class="share-row" role="group" aria-label="${esc(tPhrase("مشاركة الإعلان"))}">
-        <button type="button" class="btn-secondary" onclick="shareListing('${esc(item.id)}',this)"><i data-lucide="share-2"></i> ${esc(tPhrase("مشاركة الإعلان"))}</button>
+      return `<div class="share-row" role="group" aria-label="${esc(tPhrase(_lbl))}">
+        <button type="button" class="btn-secondary" onclick="shareListing('${esc(item.id)}',this)"><i data-lucide="share-2"></i> ${esc(tPhrase(_lbl))}</button>
         <button type="button" class="btn-secondary" onclick="copyListingLink('${esc(item.id)}',this)"><i data-lucide="link"></i> ${esc(tPhrase("نسخ الرابط"))}</button>
         <a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/?text=${text}" target="_blank" rel="noopener" aria-label="${esc(tPhrase("مشاركة عبر واتساب"))}"><i data-lucide="message-circle"></i> واتساب</a>
         <a class="btn-secondary" href="https://t.me/share/url?url=${url}&text=${text}" target="_blank" rel="noopener" aria-label="${esc(tPhrase("مشاركة عبر تلغرام"))}"><i data-lucide="send"></i> تلغرام</a>
