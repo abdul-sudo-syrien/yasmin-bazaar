@@ -2754,8 +2754,8 @@
     ];
 
     
-    const SEED_IMGS={'cars': 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80', 'part': 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=800&q=80', 'real_estate': 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=80', 'services': 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80', 'shops': 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80', 'store': 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&q=80'};
-    BASE_LISTINGS.forEach(l=>{l.images=[{image_url:l.kind==="part"?SEED_IMGS.part:SEED_IMGS[l.section],is_main:true}];});
+    const SEED_POOL=["1503376780353-7e6692767b70", "1494976388531-d1058494cdd8", "1502877338535-766e1452684a", "1552519507-da3b142c6e3d", "1583121274602-3e2820c69888", "1486262715619-67b85e0b08d3", "1487754180451-c55f719a1fcb", "1517524008697-b84bbe3c3e98", "1568605114967-8130f3a36994", "1570129477492-45c003edd2be", "1564013799919-ab600027ffc6", "1512917774080-9991f1c4c750", "1600596542815-ffad4c1539a9", "1600585154340-be6161a56a0c", "1600607687939-ce8a6c25118c", "1580587771525-78b9dba3b914", "1504307651254-35680f356dfd", "1621905251189-08b45d6a269e", "1581578731548-c64695cc6952", "1521791136064-7986c2920216", "1441986300917-64674bd600d8", "1472851294608-062f824d29cc", "1604719312566-8912e9227c6a", "1567401893414-76b7b1e5a7a5", "1496181133206-80ce9b88a853", "1511707171634-5f897ff02aa9", "1555041469-a586c61ea9bc", "1571175443880-49e1d25b2bc5"];
+    BASE_LISTINGS.forEach((l,i)=>{l.images=[{image_url:'https://images.unsplash.com/photo-'+SEED_POOL[i%SEED_POOL.length]+'?w=800&q=80',is_main:true}];});
     // Seeds without stored coords get their approximate area centre.
     BASE_LISTINGS.forEach(l => {
       if (l.lat == null || l.lng == null) {
