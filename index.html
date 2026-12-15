@@ -1130,7 +1130,7 @@
           <button class="act-card" id="menuMessagesBtn" hidden onclick="closeMenu();openInbox()">
             <span class="biz-head"><i data-lucide="message-circle"></i><strong>رسائلي</strong><span class="unread-badge" id="menuUnreadBadge" hidden>0</span></span><span>محادثاتك مع الأعضاء</span>
           </button>
-          <button class="act-card" id="menuFavoritesBtn" hidden onclick="closeMenu();openFavorites()">
+          <button class="act-card" id="menuMyListingsBtn" hidden onclick="closeMenu();openMyListings()"><span class="biz-head"><i data-lucide="megaphone"></i><strong>إعلاناتي</strong></span><span>إعلاناتك المنشورة</span></button><button class="act-card" id="menuFavoritesBtn" hidden onclick="closeMenu();openFavorites()">
             <span class="biz-head"><i data-lucide="heart"></i><strong>مفضلتي</strong></span><span>إعلانات حفظتها بحسابك</span>
           </button>
           <button class="act-card" id="menuNotificationsBtn" hidden onclick="closeMenu();openNotifications()">
@@ -5057,8 +5057,7 @@ function isFeaturedListing(item) {
         try{if($("rememberMe")?.checked)localStorage.setItem("yb_remember_email",email);else localStorage.removeItem("yb_remember_email")}catch(e){} adminSession = adminSessionFromAuth(data, email);
         saveAdminSession();
         await afterAuthLogin();
-        closeModal("memberLoginModal");
-        openAccountPanel();
+        closeModal("memberLoginModal"); goHome();
       } catch (err) {
         formMsg("memberLoginMsg", adminErrorMessage(err));
       } finally {
@@ -5168,9 +5167,7 @@ function isFeaturedListing(item) {
         $("newPasswordConfirm").value = "";
         $("setPasswordModal").classList.add("open");
         icons();
-      } else {
-        openAccountPanel();
-      }
+      } else { goHome(); }
       return true;
     }
     // Set/change the logged-in member's password on the site itself.
@@ -5251,7 +5248,7 @@ function isFeaturedListing(item) {
         </div>
         <div class="meta" data-no-i18n dir="ltr" style="margin:6px 0;">${esc(adminSession.email)}</div>`;
     }
-    async function openAccountPanel() {
+    async function openMyListings(){await openAccountPanel();setTimeout(()=>$("accountListingsTitle")?.scrollIntoView({behavior:"smooth"}),100);} async function openAccountPanel() {
       if (!adminSession) { openMemberLogin(); return; }
       await ensureAdminSession();
       if (!adminSession) { openMemberLogin(); return; }
@@ -5663,7 +5660,7 @@ function isFeaturedListing(item) {
       if (logout) logout.hidden = !anyIdentity;
       const messagesBtn = $("menuMessagesBtn");
       if (messagesBtn) messagesBtn.hidden = !auth;
-      const favBtn = $("menuFavoritesBtn"); if (favBtn) favBtn.hidden = !auth;
+      const favBtn = $("menuFavoritesBtn"); if (favBtn) favBtn.hidden = !auth; const myBtn=$("menuMyListingsBtn"); if(myBtn) myBtn.hidden=!auth;
       const notifBtn = $("menuNotificationsBtn"); if (notifBtn) notifBtn.hidden = !auth;
       if (auth) { loadFavorites(); loadNotifications(false); ensureNotificationPolling(); }
       if (typeof ensureChatUnreadPolling === "function") ensureChatUnreadPolling();
