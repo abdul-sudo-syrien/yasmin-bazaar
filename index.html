@@ -1686,8 +1686,8 @@
           <textarea id="pubDesc" rows="3" maxlength="600" placeholder="اذكر الحالة والمواصفات بوضوح..."></textarea>
         </div>
         <div class="field">
-          <label for="pubPhone">رقم الهاتف (اختياري)</label>
-          <input type="tel" id="pubPhone" inputmode="tel" autocomplete="tel" maxlength="20"
+          <label>رقم واتساب</label><input type="tel" id="pubWhatsappPhone" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" maxlength="20" style="margin-bottom:6px" />
+          <label for="pubPhone">رقم الاتصال</label><input type="tel" id="pubPhone" inputmode="tel" autocomplete="tel" maxlength="20"
             placeholder="مثال: 0944 123 456 أو +963944123456" oninput="togglePubContactMethods()" />
           <div class="meta" style="margin-top:4px;">يمكنك ترك الرقم فارغاً والنشر بدونه. إذا أضفته، اختر طريقة التواصل:</div>
           <div style="display:flex;gap:18px;margin-top:6px;">
@@ -6806,7 +6806,7 @@ function isFeaturedListing(item) {
         return;
       }
       clearPublishMarks();
-      const contactMethods = phone
+      const waPhone=$("pubWhatsappPhone")?normalizePhone($("pubWhatsappPhone").value):""; const contactMethods = (phone||waPhone)
         ? [$("pubWhatsapp").checked ? "whatsapp" : null, $("pubTelegram").checked ? "telegram" : null].filter(Boolean)
         : [];
       // Optional video link only (no video upload): empty is fine, invalid must be fixed or cleared.
@@ -6829,7 +6829,7 @@ function isFeaturedListing(item) {
         emailVerified: !!(adminSession && adminSession.emailConfirmed),
         ownerContact: phone,
         phone,
-        contact_methods: contactMethods,
+        contact_methods: contactMethods, whatsappPhone: waPhone||phone,
         video_url: videoUrl,
         tg: (memberProfile && memberProfile.telegram_username) || "",
         images: []
@@ -8164,8 +8164,8 @@ function isFeaturedListing(item) {
         ? item.contact_methods
         : (phone ? ["whatsapp", "telegram"] : []);
       const callBtn = phone ? `<a class="btn-secondary" href="tel:+${esc(phone)}"><i data-lucide="phone"></i> اتصال</a>` : "";
-      const waBtn = (phone && methods.includes("whatsapp"))
-        ? `<a class="btn-secondary" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب</a>` : "";
+      const waNum=String(item.whatsappPhone||phone).replace(/[^0-9]/g,""); const waBtn = (waNum && methods.includes("whatsapp"))
+        ? `<a class="btn-secondary" href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> واتساب</a>` : "";
       const tgUser = String(item.tg || "").replace(/^@/, "");
       const tgBtn = /^[A-Za-z0-9_]{5,}$/.test(tgUser)
         ? `<a class="btn-secondary" href="https://t.me/${esc(tgUser)}" target="_blank" rel="noopener"><i data-lucide="send"></i> تلغرام</a>`
