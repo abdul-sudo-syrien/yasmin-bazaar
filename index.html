@@ -4665,7 +4665,7 @@ function isFeaturedListing(item) {
     }
     function contactMethodsFrom(prefix) {
       const methods = [];
-      if ($(prefix + "Call")?.checked) methods.push("call"); if ($(prefix + "Whatsapp")?.checked) methods.push("whatsapp");
+      if ($(prefix + "Call")?.checked) methods.push("call"); if ($(prefix + "Whatsapp")?.checked || ($(prefix+"WhatsappPhone")?.value||"").trim()) methods.push("whatsapp");
       if ($(prefix + "Telegram")?.checked) methods.push("telegram");
       return methods;
     }
@@ -5244,7 +5244,7 @@ function isFeaturedListing(item) {
         </div>
         <div class="meta" data-no-i18n dir="ltr" style="margin:6px 0;">${esc(adminSession.email)}</div>`;
     }
-    function syncWaCheck(i,c){const v=$(i).value.trim();const x=$(c);if(!x)return;if(v){x.checked=true;x.disabled=true;}else x.disabled=false;} function syncAccountWhatsapp(){const v=$("accountWhatsappPhone").value.trim();const c=$("accountWhatsapp");if(v){c.checked=true;c.disabled=true;}else c.disabled=false;} async function openMyListings(){if(!adminSession){openMemberLogin();return;} $("myListingsModal").classList.add("open"); await loadAccountListings(); icons();} async function openAccountPanel() {
+    function syncWaCheck(i,c){const v=$(i).value.trim();const x=$(c);if(!x)return;if(v){x.checked=false;x.disabled=true;}else x.disabled=false;} function syncAccountWhatsapp(){const v=$("accountWhatsappPhone").value.trim();const c=$("accountWhatsapp");if(v){c.checked=false;c.disabled=true;}else c.disabled=false;} async function openMyListings(){if(!adminSession){openMemberLogin();return;} $("myListingsModal").classList.add("open"); await loadAccountListings(); icons();} async function openAccountPanel() {
       if (!adminSession) { openMemberLogin(); return; }
       await ensureAdminSession();
       if (!adminSession) { openMemberLogin(); return; }
