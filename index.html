@@ -519,6 +519,7 @@
       position: absolute; transform: translate(-50%, -100%);
       background: var(--primary); color: #fff; font-weight: 700; font-size: 12px;
       padding: 3px 8px; border-radius: 8px; white-space: nowrap;
+      max-width: 180px; overflow: hidden; text-overflow: ellipsis;
       box-shadow: 0 2px 6px rgba(0,0,0,0.25); font-family: var(--font-body);
       border: 2px solid #fff;
     }
@@ -3619,6 +3620,22 @@
       }
     }
 
+    function syncFilterChipOrder(sectionId) {
+      const setOrder = (el, order) => { if (el) el.style.order = String(order); };
+      setOrder($("chip_location"), 1);
+      const dynamic = [...document.querySelectorAll("#dynamicChips .filter-chip")];
+      if (sectionId === "services") {
+        const order = { chip_f_professionGroup: 2, chip_f_serviceCat: 3,
+          chip_f_professionType: 4, chip_advanced: 6 };
+        dynamic.forEach(chip => setOrder(chip, order[chip.id] || 5));
+        setOrder($("chip_price"), 5);
+      } else {
+        setOrder($("chip_price"), 2);
+        dynamic.forEach((chip, i) => setOrder(chip, 3 + i));
+      }
+      setOrder(document.querySelector("#filterChipBar .reset-chip"), 100);
+    }
+
     function renderDynamicFilters(sectionId) {
       const defs = (sectionId === "cars" && state.carKind === "part")
         ? SECTION_FILTERS.carsParts : (SECTION_FILTERS[sectionId] || []);
@@ -3670,6 +3687,7 @@
           ? `<div class="chip-panel" id="panel_advanced" hidden><div id="advancedFilters">${advDefs.map(fieldHtml).join("")}</div><button type="button" class="chip-panel-done" onclick="closeFilterChips()">تم</button></div>` : "");
       if (sectionId === "real_estate") syncReFilterVisibility();
       if (sectionId === "services") syncProfessionTypeFilter();
+      syncFilterChipOrder(sectionId);
       updateFilterChips();
     }
 
@@ -3977,6 +3995,41 @@
       return item.offerType === "إيجار" ? `${s}/ش` : s;
     }
 
+    function truncateMapLabel(value, max = 26) {
+      const chars = Array.from(String(value || "").trim().replace(/\s+/g, " "));
+      return chars.length > max ? chars.slice(0, max - 1).join("").trimEnd() + "…" : chars.join("");
+    }
+
+    // Services markers name the trade first (حداد، كهربائي منازل), not
+    // the price or «ملف تجاري». Once the visitor searches that trade
+    // (or the project name), or picks the profession filter, the marker
+    // switches to the business/project name. Other sections unchanged.
+    function mapMarkerLabel(item) {
+      if (!item || item.section !== "services")
+        return { text: shortPrice(item), noI18n: false };
+      const profession = canonicalProfession(item.serviceCat);
+      const type = itemProfessionType(item);
+      const professionText = [profession, type].filter(Boolean).join(" ") || "خدمات";
+      const projectName = isBusinessProfile(item)
+        ? (item.title || item.seller || "")
+        : (item.seller || item.title || "");
+      const selectedProfession = $("f_serviceCat")?.value || "";
+      const q = normalizeAr(normalizeDigits($("filterQuery")?.value || ""));
+      const matchesQuery = values => !!q && values.filter(Boolean).some(value => {
+        const term = normalizeAr(value);
+        return term && (term.includes(q) || q.includes(term));
+      });
+      const professionTerms = [profession, professionText, itemProfessionLabel(item),
+        item.serviceCat, type];
+      const keywordHit = matchesQuery(
+        professionTerms.concat(professionTerms.map(v => tPhrase(String(v || "")))));
+      const nameHit = matchesQuery([item.title, item.seller, projectName]);
+      const filterHit = !!selectedProfession && profession === selectedProfession;
+      if ((keywordHit || nameHit || filterHit) && projectName)
+        return { text: truncateMapLabel(projectName), noI18n: true };
+      return { text: truncateMapLabel(professionText), noI18n: false };
+    }
+
     function renderListings(fit = true) {
       const secId = state.currentSection;
       if (!secId) return;
@@ -4126,7 +4179,8 @@
         const c = displayCoord(item);
         if (!c) { missing++; return; }
         const cls = `pp-pin${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
-        const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}">${esc(shortPrice(item))}</div>` });
+        const markerLabel = mapMarkerLabel(item);
+        const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}"${markerLabel.noI18n ? " data-no-i18n" : ""}>${esc(markerLabel.text)}</div>` });
         const cover = coverImage(item);
         L.marker([c.lat, c.lng], { icon, title: item.title, keyboard: true })
           .bindPopup(`${cover ? `<img class="popup-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" />` : ""}
