@@ -885,7 +885,7 @@
     .detail-translate-row button { flex: 1; }
       .fav-btn.active { color:#c0392b; border-color:#c0392b; }
     .fav-btn svg { width:16px; height:16px; }
-  </style>
+  .menu-btn{order:-1}.top-actions{display:flex;gap:8px;margin-inline-start:auto}</style>
 </head>
 <body>
   <header class="topbar">
@@ -1225,7 +1225,7 @@
           <input type="text" id="bizAddress" required maxlength="160" placeholder="مثال: شارع الحمراء، قرب السوق، بناء 5" oninput="clearFieldMark(this)" />
           <div class="hint">إلزامي: اكتب الشارع أو وصفاً واضحاً للعنوان بعد اختيار المحافظة والمدينة.</div>
         </div>
-        <div id="bizExtra"></div>
+        <div class="field"><label>دبوس موقع المحل على الخريطة</label><div id="bizMap" style="height:220px;border-radius:12px"></div><div class="hint">اضغط على الخريطة أو اسحب الدبوس لموقع محلك. تقدر تعدله بعدين من ملفك الشخصي.</div></div><div id="bizExtra"></div>
         <div class="field">
           <label for="bizDesc">نبذة مختصرة</label>
           <textarea id="bizDesc" rows="3" maxlength="400" placeholder="الخبرة، ساعات العمل، مناطق التغطية..."></textarea>
@@ -5846,6 +5846,9 @@ function isFeaturedListing(item) {
       carOffice: { title: "تسجيل كمكتب سيارات", nameLabel: "اسم مكتب السيارات", section: "shops" }
     };
     let bizType = "tech";
+    let bizMap=null,bizMarker=null,bizPin=null;
+    function initBizMap(){const d=$("bizMap");if(!d||!window.L)return;if(bizMap){bizMap.invalidateSize();return;}const c=bizPin||coordOf($("bizGov").value,$("bizArea").value)||[34.8,38];bizPin=c.slice();bizMap=L.map("bizMap",{scrollWheelZoom:false}).setView(c,13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(bizMap);bizMarker=L.marker(bizPin,{draggable:true}).addTo(bizMap);bizMarker.on("dragend",e=>{const q=e.target.getLatLng();bizPin=[q.lat,q.lng];});bizMap.on("click",e=>{bizPin=[e.latlng.lat,e.latlng.lng];bizMarker.setLatLng(bizPin);});}
+
 
     function openBizModal(type) {
       closeMenu();
@@ -5890,7 +5893,7 @@ function isFeaturedListing(item) {
       if (authFields) authFields.style.display = adminSession ? "none" : "";
       formMsg("bizMsg", "");
       setBizType(type);
-      $("bizModal").classList.add("open");
+      $("bizModal").classList.add("open"); setTimeout(initBizMap,100);
       icons();
     }
 
