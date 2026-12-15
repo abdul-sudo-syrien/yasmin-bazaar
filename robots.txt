@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://abdul-sudo-syrien.github.io/yasmin-bazaar/sitemap.xml
+Sitemap: https://yasmin-bazaar.github.io/sitemap.xml
