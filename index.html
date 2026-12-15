@@ -2847,7 +2847,8 @@
        sections, max 12. Duplicated once for a seamless loop; the copy is
        aria-hidden and not tabbable. Pauses on hover/touch/focus (CSS);
        prefers-reduced-motion shows a static scrollable row (CSS). */
-    function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
+    function listingExpired(x){const d=(x&&x.details)||{};if(d.isBusinessProfile||x.section==="services"||x.section==="shops"||x.offerType==="إيجار"||d.offerType==="إيجار")return false;const until=d.activeUntil?Date.parse(d.activeUntil):(x.createdAt||x.created_at?Date.parse(x.createdAt||x.created_at)+30*864e5:0);return until&&Date.now()>until;}
+function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
 function isFeaturedListing(item) {
       return !!item && item.featured === true && !isBusinessProfile(item);
     }
@@ -5465,20 +5466,20 @@ function isFeaturedListing(item) {
         const hidden = rejected;
         const biz = !!(row.details && row.details.isBusinessProfile === true);
         const modReason = cleanModerationText(row.details && row.details.moderation_reason);
-        const date = String(row.created_at || "").slice(0, 10);
+        const date = String(row.created_at || "").slice(0, 10); const expired=listingExpired(row);
         return `<div class="admin-row">
           <div class="admin-row-main">
             <div class="admin-row-title" data-no-i18n>${esc(row.title || "")}</div>
             <div class="admin-row-meta">
               <span>${esc(tPhrase(adminSectionTitle(row.section)))}</span>
               ${biz ? `<span class="admin-badge featured">${esc(tPhrase("ملف تجاري"))}</span>` : ""}
-              <span class="admin-badge${pending ? " is-pending" : hidden ? " is-hidden" : ""}">${esc(tPhrase(pending ? "بانتظار موافقة المشرف" : rejected ? "مرفوض" : "ظاهر"))}</span>
+              <span class="admin-badge${pending ? " is-pending" : hidden ? " is-hidden" : ""}">${esc(tPhrase(pending ? "بانتظار موافقة المشرف" : rejected ? "مرفوض" : expired ? "منتهي — جدد التنشيط" : "ظاهر"))}</span>
               ${date ? `<span dir="ltr">${esc(date)}</span>` : ""}
             </div>
             ${pending ? `<div class="meta moderation-note">${esc(tPhrase("بانتظار موافقة المشرف. لن يظهر للزوار قبل الموافقة."))}</div>` : ""}
             ${rejected && modReason ? `<div class="meta moderation-note"><span>${esc(tPhrase("سبب الرفض:"))}</span> <span data-no-i18n>${esc(modReason)}</span></div>` : ""}
             <div class="admin-row-actions">
-              ${biz ? "" : `<button type="button" class="admin-btn" onclick="openEditListing('${esc(row.id)}')">${esc(tPhrase("تعديل الإعلان"))}</button>`}
+              ${expired?`<button type="button" class="admin-btn" data-account-action="renew" data-account-id="${esc(row.id)}">تجديد التنشيط شهر</button>`:""}${biz ? "" : `<button type="button" class="admin-btn" onclick="openEditListing('${esc(row.id)}')">${esc(tPhrase("تعديل الإعلان"))}</button>`}
               ${row.status === "approved" ? `<button type="button" class="admin-btn" data-account-action="visibility" data-account-id="${esc(row.id)}">${esc(tPhrase("إخفاء"))}</button>` : ""}
               <button type="button" class="admin-btn danger" data-account-action="delete" data-account-id="${esc(row.id)}">${esc(tPhrase("حذف"))}</button>
             </div>
@@ -5499,7 +5500,7 @@ function isFeaturedListing(item) {
       if (btn) btn.disabled = true;
       formMsg("accountMsg", "");
       try {
-        if (action === "visibility") {
+        if(action==="renew"){const details=Object.assign({},row.details||{},{activeUntil:new Date(Date.now()+30*864e5).toISOString()});await adminFetch("/rest/v1/listings?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:sbAuthHeaders({"Content-Type":"application/json",Prefer:"return=minimal"}),body:JSON.stringify({details})});row.details=details;renderAccountListings();formMsg("accountMsg","تم تجديد التنشيط شهر.",true);}else if (action === "visibility") {
           if (row.status !== "approved") return; // members cannot self-approve
           const next = "rejected";
           await adminFetch("/rest/v1/listings?id=eq." + encodeURIComponent(id), {
@@ -7158,7 +7159,7 @@ function isFeaturedListing(item) {
           }
         }
         const rows = await res.json();
-        const remote = (Array.isArray(rows) ? rows : []).map(remoteToItem).filter(Boolean);
+        const remote = (Array.isArray(rows) ? rows : []).map(remoteToItem).filter(Boolean).filter(l=>!listingExpired(l));
         // Remote listings replace their previous copies; ones an admin hid
         // or deleted disappear. Seed/local listings (not remote) stay.
         listings = [...remote, ...listings.filter(l => !l.remote)];
