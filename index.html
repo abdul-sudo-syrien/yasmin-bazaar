@@ -1210,7 +1210,7 @@
             <input type="tel" id="bizPhone" required maxlength="20" pattern="[0-9+\s]{8,20}" placeholder="09xxxxxxxx" dir="ltr" />
           </div>
         </div>
-        <div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div><div class="row-2">
+        <div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" oninput="syncWaCheck('bizWhatsappPhone','bizWhatsapp')" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div><div class="row-2">
           <div class="field">
             <label for="bizGov">المحافظة</label>
             <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false);moveBizMap();syncVillageChevron('bizVillage')"></select>
@@ -1314,7 +1314,7 @@
             <input type="password" id="authPasswordConfirm" autocomplete="new-password" dir="ltr" />
           </div>
         </div>
-        <div class="field">
+        <div class="field"><label for="accountWhatsappPhone">رقم واتساب (إذا مختلف)</label><input type="tel" id="accountWhatsappPhone" oninput="syncAccountWhatsapp()" dir="ltr" maxlength="20" placeholder="رقم واتساب" /></div><div class="field">
           <label>وسائل التواصل (اختياري)</label>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authWhatsapp" checked style="width:auto;" /> واتساب على نفس الرقم</label>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="authTelegram" style="width:auto;" /> تلغرام على نفس الرقم</label>
@@ -1438,7 +1438,7 @@
           <input type="text" id="accountName" maxlength="80" />
         </div>
         <div class="field">
-          <label for="accountPhone">رقم الهاتف (اختياري)</label>
+          <label for="accountPhone">رقم الاتصال</label>
           <input type="tel" id="accountPhone" dir="ltr" maxlength="20" placeholder="09xxxxxxxx" />
         </div>
         <div class="field">
@@ -1511,13 +1511,11 @@
         </div>
         <button type="submit" class="btn-primary" style="width:100%;" id="accountPasswordBtn">حفظ كلمة السر</button>
       </form>
-      <h3 style="margin:16px 0 8px;" id="accountListingsTitle">إعلاناتي</h3>
-      <div class="admin-list" id="accountListingsList"></div>
-      <button type="button" class="btn-secondary" style="width:100%;margin-top:12px;" onclick="memberLogout()">تسجيل خروج</button><button type="button" style="width:100%;margin-top:8px;color:#b42318" onclick="deleteMyAccount(this)">حذف الحساب وكل معلوماتي</button>
+            <button type="button" class="btn-secondary" style="width:100%;margin-top:12px;" onclick="memberLogout()">تسجيل خروج</button><button type="button" style="width:100%;margin-top:8px;color:#b42318" onclick="deleteMyAccount(this)">حذف الحساب وكل معلوماتي</button>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="setPasswordModal" role="dialog" aria-modal="true" aria-labelledby="setPasswordTitle">
+  <div class="modal-backdrop" id="myListingsModal"><div class="modal"><div class="modal-head"><h2>إعلاناتي</h2><button class="close-btn" onclick="closeModal('myListingsModal')">×</button></div><div class="admin-list" id="accountListingsList"></div></div></div><div class="modal-backdrop" id="setPasswordModal" role="dialog" aria-modal="true" aria-labelledby="setPasswordTitle">
     <div class="modal">
       <div class="modal-head">
         <h2 id="setPasswordTitle">اختر كلمة سرك</h2>
@@ -1687,7 +1685,7 @@
           <textarea id="pubDesc" rows="3" maxlength="600" placeholder="اذكر الحالة والمواصفات بوضوح..."></textarea>
         </div>
         <div class="field">
-          <label>رقم واتساب</label><input type="tel" id="pubWhatsappPhone" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" maxlength="20" style="margin-bottom:6px" />
+          <label>رقم واتساب</label><input type="tel" id="pubWhatsappPhone" oninput="syncWaCheck('pubWhatsappPhone','pubWhatsapp')" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" maxlength="20" style="margin-bottom:6px" />
           <label for="pubPhone">رقم الاتصال</label><input type="tel" id="pubPhone" inputmode="tel" autocomplete="tel" maxlength="20"
             placeholder="مثال: 0944 123 456 أو +963944123456" oninput="togglePubContactMethods()" />
           <div class="meta" style="margin-top:4px;">يمكنك ترك الرقم فارغاً والنشر بدونه. إذا أضفته، اختر طريقة التواصل:</div>
@@ -5248,7 +5246,7 @@ function isFeaturedListing(item) {
         </div>
         <div class="meta" data-no-i18n dir="ltr" style="margin:6px 0;">${esc(adminSession.email)}</div>`;
     }
-    async function openMyListings(){await openAccountPanel();setTimeout(()=>$("accountListingsTitle")?.scrollIntoView({behavior:"smooth"}),100);} async function openAccountPanel() {
+    function syncWaCheck(i,c){const v=$(i).value.trim();const x=$(c);if(!x)return;if(v){x.checked=true;x.disabled=true;}else x.disabled=false;} function syncAccountWhatsapp(){const v=$("accountWhatsappPhone").value.trim();const c=$("accountWhatsapp");if(v){c.checked=true;c.disabled=true;}else c.disabled=false;} async function openMyListings(){if(!adminSession){openMemberLogin();return;} $("myListingsModal").classList.add("open"); await loadAccountListings(); icons();} async function openAccountPanel() {
       if (!adminSession) { openMemberLogin(); return; }
       await ensureAdminSession();
       if (!adminSession) { openMemberLogin(); return; }
@@ -5257,7 +5255,7 @@ function isFeaturedListing(item) {
       const p = memberProfile || {};
       refreshAccountIdentity();
       $("accountName").value = p.display_name || (state.user && state.user.name) || "";
-      $("accountPhone").value = p.phone || "";
+      $("accountPhone").value = p.phone || ""; const _br=accountListings.find(r=>r.details&&r.details.isBusinessProfile); $("accountWhatsappPhone").value=(_br&&_br.details.whatsappPhone)||p.whatsapp_phone||"";
       const methods = Array.isArray(p.contact_methods) ? p.contact_methods : [];
       $("accountWhatsapp").checked = methods.includes("whatsapp");
       $("accountTelegram").checked = methods.includes("telegram");
@@ -5288,7 +5286,7 @@ function isFeaturedListing(item) {
     function populateAccountBizFields() {
       const box = $("accountBizFields");
       if (!box) return;
-      const row = accountBusinessRow();
+      const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone)$("accountWhatsappPhone").value=row.details.whatsappPhone;
       const p = memberProfile || {};
       const isBiz = !!row || ["technician", "carOffice", "realEstateOffice", "store"].includes(p.account_type);
       box.hidden = !isBiz;
@@ -5442,7 +5440,7 @@ function isFeaturedListing(item) {
           const details = Object.assign({}, (bizRow && bizRow.details) || {}, {
             moderation_flag: [accountMod.flagged.join(", "), ...imageAiFlags(accountImages)].filter(Boolean).join(", ") || undefined,
             moderation_reason: isModerator() ? (((bizRow && bizRow.details) || {}).moderation_reason || undefined) : undefined,
-            contact_methods: profile.contact_methods,
+            contact_methods: profile.contact_methods, whatsappPhone: normalizePhone($("accountWhatsappPhone").value)||phone,
             tg: profile.telegram_username || "",
             servicesOffered: services,
             address,
