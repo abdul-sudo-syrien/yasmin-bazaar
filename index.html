@@ -467,6 +467,14 @@
     .filter-chip.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
     .filter-chip .chip-count { font-weight:600; opacity:.92; }
     .filter-chip.reset-chip { color:var(--primary); }
+    /* willhaben-style: chosen values appear below the filter bar as
+       removable chips (the chip rectangles themselves stay nameless). */
+    .selected-filters { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:2px 0 8px; }
+    .selected-filters[hidden] { display:none; }
+    .selected-filter { min-height:32px; display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink, inherit); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; }
+    .selected-filter .x { color:var(--muted); font-size:.95em; line-height:1; }
+    .selected-filter:hover { border-color:var(--primary); }
+    .selected-filters-reset { border:0; background:transparent; color:var(--primary); font:inherit; font-size:.85rem; font-weight:700; cursor:pointer; padding:5px 4px; }
     .chip-panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:12px; margin:2px 0 6px; max-width:640px; }
     .chip-panel[hidden] { display:none; }
     .chip-panel .field:last-child { margin-bottom:4px; }
@@ -1322,6 +1330,7 @@
           <span id="dynamicChips"></span>
           <button type="button" class="filter-chip reset-chip" onclick="resetFilters()"><i data-lucide="rotate-ccw"></i> إعادة ضبط الفلاتر</button>
         </div>
+        <div class="selected-filters" id="selectedFilters" role="group" aria-label="الفلاتر المختارة" hidden></div>
 
         <div class="chip-panel" id="panel_location" hidden>
           <div class="field">
@@ -4377,6 +4386,108 @@ function isFeaturedListing(item) {
         });
         advChip.classList.toggle("active", keys.size > 0);
       }
+      renderSelectedFilters();
+    }
+
+    /* Chosen values below the filter bar (willhaben style): each one
+       is a small chip with ✕ to cancel just that filter, e.g. حلب or
+       طابو أخضر. Only this section's own filters appear (no delivery
+       toggle is added); the filter rectangles above keep showing
+       only the filter name. */
+    let selectedFilterRemovers = [];
+    function removeSelectedFilter(i) {
+      const fn = selectedFilterRemovers[i];
+      if (fn) fn();
+    }
+    function renderSelectedFilters() {
+      const box = $("selectedFilters");
+      if (!box) return;
+      const items = [];
+      const add = (label, remove) => {
+        label = String(label || "").trim();
+        if (label) items.push({ label, remove });
+      };
+      const q = ($("filterQuery")?.value || "").trim();
+      if (q) add(q, () => { $("filterQuery").value = ""; hideRestaurantSuggestions(); renderListings(); });
+      // Location: deepest chosen level only (حلب, or its area/village);
+      // cancelling it clears that level and anything under it.
+      const village = ($("filterVillage")?.value || "").trim();
+      const area = $("filterArea")?.value || "";
+      const district = $("filterDistrict")?.value || "";
+      const gov = $("filterGov")?.value || "";
+      if (village) add(village, () => { $("filterVillage").value = ""; renderListings(); });
+      else if (area) add(area, () => {
+        $("filterArea").value = ""; $("filterVillage").value = "";
+        fillVillageList("villageList", gov, ""); renderListings();
+      });
+      else if (district) add(district, () => {
+        $("filterDistrict").value = "";
+        populateAreaSelect("filterGov", "filterArea", true, "filterDistrict");
+        renderListings();
+      });
+      else if (gov) add(gov, () => {
+        $("filterGov").value = "";
+        populateDistrictSelect("filterGov", "filterDistrict", true);
+        populateAreaSelect("filterGov", "filterArea", true, "filterDistrict");
+        renderListings();
+      });
+      if (state.radiusOn) add(`ضمن ${state.radiusKm} كم`, () => {
+        state.radiusOn = false; if (map) syncMapControls(); renderListings();
+      });
+      const pMin = $("fPriceMin")?.value, pMax = $("fPriceMax")?.value;
+      if (pMin || pMax) add(
+        "السعر: " + [pMin ? `من $${fmt(pMin)}` : "", pMax ? `إلى $${fmt(pMax)}` : ""].filter(Boolean).join(" "),
+        () => { $("fPriceMin").value = ""; $("fPriceMax").value = ""; renderListings(); });
+      if (state.currentSection === "real_estate") {
+        state.reTypes.forEach(t => add(t, () => setReType(t)));
+        if (state.reOffer) add(state.reOffer, () => setReOffer(""));
+      }
+      const defs = (state.currentSection === "cars" && state.carKind === "part")
+        ? SECTION_FILTERS.carsParts : (SECTION_FILTERS[state.currentSection] || []);
+      defs.forEach(d => {
+        const els = [...document.querySelectorAll(`#dynamicSectionFilters [data-f="${d.key}"]`)]
+          .filter(el => !el.disabled && !el.closest(".hidden"));
+        if (!els.length) return;
+        if (d.multi) {
+          els.filter(el => el.checked).forEach(el => {
+            const valueLabel = el.dataset.label || el.value;
+            const numeric = ["rooms", "baths", "doors", "seats"].includes(d.key);
+            add(numeric ? `${d.label}: ${valueLabel}` : valueLabel, () => {
+              el.checked = false;
+              if (d.key === "make") syncCarModelOptions();
+              renderListings();
+            });
+          });
+        } else if (d.range) {
+          const lo = els.find(el => el.dataset.op === "gte")?.value;
+          const hi = els.find(el => el.dataset.op === "lte")?.value;
+          if (lo || hi) add(
+            `${d.label}: ` + [lo ? `من ${fmt(lo)}` : "", hi ? `إلى ${fmt(hi)}` : ""].filter(Boolean).join(" "),
+            () => { els.forEach(el => { el.value = ""; }); renderListings(); });
+        } else if (d.mileage) {
+          const v = els[0].value;
+          if (v) add(`حتى ${fmt(v)} كم`, () => {
+            els[0].value = ""; syncMileageChips(); renderListings();
+          });
+        } else {
+          const el = els[0], v = el.value;
+          if (!v) return;
+          const needsLabel = d.min ||
+            ["elevator", "parking", "balcony", "garden", "seaView", "roadAccess", "water", "electricity"].includes(d.key);
+          add(needsLabel ? `${d.label}: ${v}${d.min ? "+" : ""}` : v, () => {
+            el.value = "";
+            if (d.key === "professionGroup") { syncProfessionFilterOptions(true); syncProfessionTypeFilter(); }
+            if (d.key === "serviceCat") syncProfessionTypeFilter();
+            renderListings();
+          });
+        }
+      });
+      selectedFilterRemovers = items.map(x => x.remove);
+      box.hidden = !items.length;
+      box.innerHTML = items.map((x, i) =>
+        `<button type="button" class="selected-filter" onclick="removeSelectedFilter(${i})" aria-label="إلغاء فلتر ${esc(x.label)}"><span class="x" aria-hidden="true">✕</span><span data-no-i18n>${esc(x.label)}</span></button>`).join("")
+        + (items.length
+          ? `<button type="button" class="selected-filters-reset" onclick="resetFilters()">إعادة ضبط الفلاتر</button>` : "");
     }
 
     // Chip order by importance: العنوان (الموقع) first, then السعر,
