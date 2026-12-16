@@ -1172,6 +1172,13 @@
         </div>
 
           <div class="listings-grid" id="listingsGrid"></div>
+
+      <section class="moving-ads" id="sectionMovingAds" aria-labelledby="sectionMovingAdsTitle">
+        <h2 class="section-title" id="sectionMovingAdsTitle">إعلانات متحركة</h2>
+        <div class="moving-ads-viewport">
+          <div class="moving-ads-track" id="sectionMovingAdsTrack"></div>
+        </div>
+      </section>
       </div>
     </section>
   </main>
@@ -2338,7 +2345,7 @@
       { id: "real_estate", title: "عقارات", sub: "شقق ومنازل وأراضٍ ومحال للبيع والإيجار، على الخريطة", icon: "building-2" },
       { id: "services", title: "خدمات", sub: "صيانة ونقل وتقنية وحرف ومهن متنوعة", icon: "wrench" },
       { id: "shops", title: "دليل المحلات", sub: "متاجر ومعارض وأسواق محلية في كل مدينة", icon: "store" },
-      { id: "restaurants", title: "مطاعم", sub: "قوائم طعام بالصور والأسعار، توصيل واستلام وحجز", icon: "utensils" },
+      { id: "restaurants", title: "مطاعم", sub: "قوائم طعام بالصور والأسعار، توصيل واستلام وحجز", icon: "utensils", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80&auto=format&fit=crop" },
       { id: "store", title: "متجر", sub: "إلكترونيات وأثاث وأجهزة ومستلزمات يومية", icon: "package" }
     ];
 
@@ -2928,7 +2935,7 @@
       $("portalsGrid").innerHTML = SECTIONS.map(s => `
       <button class="portal-card has-img" onclick="openSection('${s.id}')">
         <div class="portal-media">
-          <img src="${s.id}.jpg" alt="" loading="lazy" width="640" height="400" decoding="async" />
+          <img src="${s.img || (s.id + ".jpg")}" alt="${s.title}" loading="lazy" width="640" height="400" decoding="async" onerror="this.style.display='none'" />
           <div class="portal-icon"><i data-lucide="${s.icon}"></i></div>
         </div>
         <div class="portal-body">
@@ -3000,24 +3007,55 @@ function isFeaturedListing(item) {
       </button>`;
     }
 
-    function renderMovingAds() {
-      const track = $("movingAdsTrack");
-      const wrap = $("movingAds");
+    function renderMovingStrip(track, wrap, items) {
       if (!track || !wrap) return;
-      const items = movingAdsItems();
       wrap.classList.toggle("hidden", !items.length);
       if (!items.length) { track.innerHTML = ""; return; }
       const group = dup =>
         `<div class="moving-ads-group"${dup ? ' aria-hidden="true"' : ""}>${items.map(i => movingAdCard(i, dup)).join("")}</div>`;
       track.innerHTML = group(false) + group(true);
       track.querySelectorAll("[data-moving-id]").forEach(btn =>
-        btn.addEventListener("click", () => openDetail(btn.dataset.movingId)));
+        btn.addEventListener("click", () => {
+          const item = listings.find(l => String(l.id) === String(btn.dataset.movingId));
+          if (item && (isBusinessProfile(item) || item.section === "restaurants")) openProfile(item.id);
+          else openDetail(btn.dataset.movingId);
+        }));
       track.querySelectorAll(".moving-ad-media img").forEach(img =>
         img.addEventListener("error", () => {
           img.outerHTML = `<span class="no-img"><i data-lucide="image-off"></i>لا توجد صورة</span>`;
           icons();
         }, { once: true }));
       icons();
+    }
+
+    function renderMovingAds() {
+      renderMovingStrip($("movingAdsTrack"), $("movingAds"), movingAdsItems());
+    }
+
+    /* Bottom strip inside a section: ONLY that section's entries,
+       its featured ones first, then its newest to fill the strip.
+       Restaurants show restaurant profiles only (never ads/offers);
+       cars/real-estate respect the open sub-tab so nothing mixes. */
+    function sectionMovingAdsItems(secId) {
+      const pool = listings.filter(l => l.section === secId && !listingExpired(l)
+        && (secId !== "restaurants" || isBusinessProfile(l))
+        && (secId !== "cars" || carKindOf(l) === state.carKind)
+        && (secId !== "real_estate" || propGroupOf(l) === state.reGroup));
+      const featured = pool.filter(l => isFeaturedListing(l));
+      const rest = pool.filter(l => !isFeaturedListing(l));
+      const picked = featured.concat(rest).slice(0, 12);
+      if (!picked.length) return [];
+      const expanded = picked.slice();
+      for (let i = 0; expanded.length < 8; i++) expanded.push(picked[i % picked.length]);
+      return expanded;
+    }
+
+    function renderSectionMovingAds(secId) {
+      const sec = SECTIONS.find(s => s.id === secId);
+      const title = $("sectionMovingAdsTitle");
+      if (title && sec) title.textContent = "⭐ إعلانات مميزة من قسم " + sec.title;
+      renderMovingStrip($("sectionMovingAdsTrack"), $("sectionMovingAds"),
+        sectionMovingAdsItems(secId));
     }
 
     function heroSearch(e) {
@@ -4478,6 +4516,7 @@ function isFeaturedListing(item) {
       $("resultsCount").textContent = `${filtered.length} ${unit} متوفر`;
       $("resultsMeta").textContent = `عرض ${filtered.length} من أصل ${total}`;
 
+      renderSectionMovingAds(secId);
       updateFacetCounts();
       updateAdvancedFilterBadge();
       updateFilterChips();
