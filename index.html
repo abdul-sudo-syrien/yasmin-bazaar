@@ -376,6 +376,9 @@
   .portal-body .portal-top { gap: 8px; }
   .portal-title { font-weight: 700; font-size: 1.08rem; }
     .portal-sub { color: var(--muted); font-size: 0.88rem; }
+    .portal-card.coming-soon { cursor: default; }
+    .portal-card.coming-soon:hover { transform: none; border-color: var(--line); }
+    .portal-card.coming-soon:hover .portal-media img { transform: none; }
 
     /* Section */
     .section-head {
@@ -3310,7 +3313,20 @@
           <div class="portal-sub">${s.sub}</div>
         </div>
       </button>
-      `).join("");
+      `).join("") + `
+      <article class="portal-card has-img coming-soon" aria-label="بوابة العمل (قريباً)">
+        <div class="portal-media">
+          <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=640&h=400&q=80&auto=format&fit=crop" alt="بوابة العمل (قريباً)" loading="lazy" width="640" height="400" decoding="async" onerror="this.style.display='none'" />
+          <div class="portal-icon"><i data-lucide="briefcase"></i></div>
+        </div>
+        <div class="portal-body">
+          <div class="portal-top">
+            <div class="portal-title">بوابة العمل (قريباً)</div>
+            <span class="portal-count">قريباً</span>
+          </div>
+          <div class="portal-sub">قسم جديد يُفتح قريباً</div>
+        </div>
+      </article>`;
       $("heroTotal").innerHTML = `<strong>${fmt(listings.length)}</strong> إعلان متوفر حالياً في ${new Set(listings.map(l => l.gov)).size} محافظات`;
       renderMovingAds();
       icons();
