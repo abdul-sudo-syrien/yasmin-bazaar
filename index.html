@@ -245,39 +245,39 @@
     }
 
     .top-actions { display: flex; gap: 8px; align-items: center; }
-    /* Trial: the seven top sections sit in two visible rows (4 + 3)
-       instead of one sideways-scrolling row on phones/tablets. */
+    /* Top sections: ONE thin sideways-scrolling row (like before),
+       slim like the lower row in the trial. Order is set in renderTopNav:
+       عقارات، سيارات، متجر، مطاعم، خدمات، بوابة العمل، دليل المحلات. */
     .nav-pills {
       order: 3; width: 100%;
-      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 6px; padding-bottom: 2px;
+      display: flex; flex-wrap: nowrap;
+      overflow-x: auto; overflow-y: hidden;
+      gap: 6px; padding: 1px 0 3px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
     }
-    .nav-pills .nav-btn { grid-column: span 3; }
-    .nav-pills .nav-btn:nth-child(n+5) { grid-column: span 4; }
+    .nav-pills::-webkit-scrollbar { display: none; }
     @media (min-width: 1000px) {
-      .nav-pills {
-        order: 0; width: auto; display: flex; overflow-x: auto;
-        scrollbar-width: none;
-      }
-      .nav-pills::-webkit-scrollbar { display: none; }
+      .nav-pills { order: 0; width: auto; }
     }
     .nav-btn {
       display: inline-flex; align-items: center; justify-content: center;
-      gap: 6px; min-width: 0; white-space: nowrap;
+      flex: 0 0 auto; scroll-snap-align: start;
+      gap: 5px; white-space: nowrap; line-height: 1.2; min-height: 32px;
       background: rgba(255,255,255,0.5); color: #0f3d2e;
       border: 1px solid rgba(15,61,46,0.25);
-      border-radius: 999px; padding: 6px 12px; font-size: 0.88rem; font-weight: 600;
+      border-radius: 999px; padding: 5px 11px; font-size: 0.84rem; font-weight: 600;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
+    .nav-btn svg.lucide { width: 15px; height: 15px; }
     .nav-btn:hover { background: rgba(255,255,255,0.9); }
-    .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .nav-btn .count { font-size: 0.75rem; opacity: 0.75; }
+    /* The open section stays dark in the row. */
+    .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700; }
+    .nav-btn .count { font-size: 0.72rem; opacity: 0.75; }
+    .nav-btn.active .count { opacity: 0.92; }
     @media (max-width: 999px) {
-      .nav-pills .nav-btn {
-        gap: 3px; padding: 6px 4px; line-height: 1.25; text-align: center;
-        font-size: clamp(0.68rem, 3.4vw, 0.84rem); white-space: normal;
-      }
-      .nav-pills .nav-btn svg.lucide { width: 15px; height: 15px; }
+      .nav-pills .nav-btn { gap: 4px; padding: 5px 10px; font-size: 0.8rem; }
+      .nav-pills .nav-btn svg.lucide { width: 14px; height: 14px; }
       .nav-pills .nav-btn .count { font-size: 0.68rem; }
     }
 
@@ -3328,17 +3328,30 @@
     function sectionCount(id) { return listings.filter(l => l.section === id && (id !== "restaurants" || isBusinessProfile(l))).length; }
 
     function renderTopNav() {
-      $("topNav").innerHTML = SECTIONS.map(s =>
-        `<button class="nav-btn ${state.currentSection === s.id ? "active" : ""}" onclick="openSection('${s.id}')"
-          ${state.currentSection === s.id ? 'aria-current="page"' : ""}>
-          <i data-lucide="${s.icon}"></i> ${s.title} <span class="count">${sectionCount(s.id)}</span>
-        </button>`
-      ).join("") + `
+      // Top row order (user's order): عقارات، سيارات، متجر، مطاعم،
+      // خدمات، بوابة العمل، دليل المحلات. Top nav only — portals,
+      // search and admin keep the SECTIONS order.
+      const order = ["real_estate", "cars", "store", "restaurants", "services", "jobs", "shops"];
+      $("topNav").innerHTML = order.map(id => {
+        if (id === "jobs") return `
         <button class="nav-btn ${state.currentSection === "jobs" ? "active" : ""}" onclick="openJobsSoon()"
           ${state.currentSection === "jobs" ? 'aria-current="page"' : ""}>
           <i data-lucide="briefcase"></i> بوابة العمل <span class="count">قريباً</span>
         </button>`;
+        const s = SECTIONS.find(x => x.id === id);
+        return `<button class="nav-btn ${state.currentSection === s.id ? "active" : ""}" onclick="openSection('${s.id}')"
+          ${state.currentSection === s.id ? 'aria-current="page"' : ""}>
+          <i data-lucide="${s.icon}"></i> ${s.title} <span class="count">${sectionCount(s.id)}</span>
+        </button>`;
+      }).join("");
       icons();
+      // Keep the dark active pill visible inside the scrolling row.
+      const nav = $("topNav"), act = nav.querySelector(".nav-btn.active");
+      if (act) {
+        const r = nav.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight)
+          act.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
     }
 
     function renderPortals() {
