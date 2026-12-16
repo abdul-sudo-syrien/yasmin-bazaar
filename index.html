@@ -2852,7 +2852,7 @@
     function listingExpired(x){const d=(x&&x.details)||{};if(d.isBusinessProfile||x.section==="services"||x.section==="shops"||x.offerType==="إيجار"||d.offerType==="إيجار")return false;const until=d.activeUntil?Date.parse(d.activeUntil):(x.createdAt||x.created_at?Date.parse(x.createdAt||x.created_at)+30*864e5:0);return until&&Date.now()>until;}
 function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
 function isFeaturedListing(item) {
-      return !!item && item.featured === true && !isBusinessProfile(item);
+      return !!item && item.featured === true;
     }
 
     function movingAdsItems() {
@@ -7656,7 +7656,7 @@ function isFeaturedListing(item) {
               ${bizProfile && !row.owner_id ? `<span class="admin-badge is-hidden">${esc(tPhrase("بدون مالك"))}</span>` : ""}
               ${flag ? `<span class="admin-badge is-pending">${esc(tPhrase("يحتاج مراجعة:"))} <span data-no-i18n>${esc(flag)}</span></span>` : ""}
               ${row.details && row.details.address ? `<span data-no-i18n>${esc(cleanAddress(row.details.address))}</span>` : ""}
-              ${row.featured === true && !bizProfile ? `<span class="admin-badge featured">${esc(tPhrase("⭐ مميز"))}</span>` : ""}
+              ${row.featured === true ? `<span class="admin-badge featured">${esc(tPhrase("⭐ مميز"))}</span>` : ""}
             </div>
             ${gallery}
             <input type="text" class="admin-reason" maxlength="300" data-admin-reason="${esc(row.id)}"
@@ -7664,7 +7664,7 @@ function isFeaturedListing(item) {
             <div class="admin-row-actions">
               ${pending || rejected ? `<button type="button" class="admin-btn active" data-admin-action="approve" data-admin-id="${esc(row.id)}">${esc(tPhrase("موافقة"))}</button>` : ""}
               ${pending ? `<button type="button" class="admin-btn danger" data-admin-action="reject" data-admin-id="${esc(row.id)}">${esc(tPhrase("رفض"))}</button>` : ""}
-              ${row.status === "approved" && !bizProfile ? `<button type="button" class="admin-btn${row.featured === true ? " active" : ""}" data-admin-action="featured" data-admin-id="${esc(row.id)}" aria-pressed="${row.featured === true}">${esc(tPhrase(row.featured === true ? "إلغاء التمييز" : "جعله مميزاً"))}</button>` : ""}
+              ${row.status === "approved" ? `<button type="button" class="admin-btn${row.featured === true ? " active" : ""}" data-admin-action="featured" data-admin-id="${esc(row.id)}" aria-pressed="${row.featured === true}">${esc(tPhrase(row.featured === true ? "إلغاء التمييز" : "جعله مميزاً"))}</button>` : ""}
               ${bizProfile && !row.owner_id ? `<button type="button" class="admin-btn" data-admin-action="claim" data-admin-id="${esc(row.id)}">${esc(tPhrase("ربط بملكي"))}</button>` : ""}
               ${row.status === "approved" ? `<button type="button" class="admin-btn" data-admin-action="visibility" data-admin-id="${esc(row.id)}">${esc(tPhrase("إخفاء"))}</button>` : ""}
               ${row.owner_id && String(row.owner_id) !== String(adminSession.userId) ? `<button type="button" class="admin-btn danger" onclick="adminToggleBan('${esc(row.owner_id)}',true,this)">${esc(tPhrase("حظر الحساب"))}</button>` : ""}
