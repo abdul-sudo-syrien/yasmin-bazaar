@@ -890,6 +890,7 @@
     .menu-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#eee}.menu-row .fields{display:grid;gap:6px}.menu-list{display:grid;gap:8px;margin-top:8px}
     .menu-item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px}.menu-item img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:0 0 auto}
     .menu-item .grow{flex:1}.menu-price{font-weight:800;color:var(--primary-2);white-space:nowrap}
+    .offer-list{display:grid;gap:10px;margin-top:8px}.offer-card{display:flex;gap:12px;align-items:center;border:1px solid #f0c36d;background:linear-gradient(135deg,#fff8e6,#fff);border-radius:16px;padding:12px}.offer-card img{width:76px;height:76px;object-fit:cover;border-radius:12px;flex:0 0 auto}.offer-card .grow{flex:1;min-width:0}.offer-discount{font-size:1.25rem;font-weight:900;color:#9a5b00;white-space:nowrap}.offer-code{display:inline-block;margin-top:5px;padding:3px 9px;border:1px dashed #c98a1b;border-radius:999px;font-weight:800;background:#fff}
     </style>
 </head>
 <body>
@@ -1131,7 +1132,7 @@
               <i data-lucide="user-round"></i><strong id="menuAuthLabel">إنشاء حساب</strong><span id="menuAuthSub" hidden></span>
             </button>
           </div>
-          <button class="btn-brass" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> إنشاء إعلان</button>
+          <button class="btn-brass" id="createListingBtn" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> إنشاء إعلان</button>
           <button class="act-card" id="menuMessagesBtn" hidden onclick="closeMenu();openInbox()">
             <span class="biz-head"><i data-lucide="message-circle"></i><strong>رسائلي</strong><span class="unread-badge" id="menuUnreadBadge" hidden>0</span></span><span>محادثاتك مع الأعضاء</span>
           </button>
@@ -1494,6 +1495,7 @@
               <select id="accountProfessionType"></select>
             </div>
           </div>
+          <div id="accountRestaurantFields" hidden></div>
           <div class="field">
             <label for="accountImages">صور الملف التجاري (حتى 8 صور)</label>
             <input type="file" id="accountImages" accept="image/*" multiple onchange="onAccountImagesChange(this)" />
@@ -2764,9 +2766,9 @@
       { id: 42, section: "shops", title: "قطع غيار الأمل", price: 0, gov: "حمص", area: "حمص", condition: "جديد", shopCat: "قطع سيارات", delivery: "بدون توصيل", desc: "قطع كورية ويابانية أصلية وتجارية.", phone: "963977666003", tg: "seller_sy42" },
       { id: 43, section: "shops", title: "بوتيك ياسمين للألبسة", price: 0, gov: "اللاذقية", area: "اللاذقية", condition: "جديد", shopCat: "ملابس وأحذية", delivery: "بدون توصيل", desc: "أزياء نسائية وأطفال، موديلات موسمية.", phone: "963977666004", tg: "seller_sy43" },
 
-      { id: 70, section: "restaurants", title: "مطعم الياسمين الشامي", price: 3, gov: "دمشق", area: "المزة", condition: "", cuisine: "سوري / شامي", deliveryMode: "توصيل واستلام", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة عائلية", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 8, deliveryTime: "30-45 دقيقة", desc: "مأكولات شامية ومشاوي، صالة عائلية وتوصيل داخل المنطقة.", phone: "963944111333", menuItems: [{name:"شاورما دجاج",category:"سندويش",price:3,desc:"ثوم ومخلل وبطاطا",image:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=80"},{name:"مشاوي مشكلة",category:"مشاوي",price:12,desc:"كباب وشقف مع خبز وسلطات",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80"},{name:"فتوش",category:"سلطات",price:2.5,desc:"خضار طازجة وخبز محمص",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80"}] },
-      { id: 71, section: "restaurants", title: "برغر حلب", price: 4, gov: "حلب", area: "حلب", condition: "", cuisine: "برغر وغربي", deliveryMode: "منصة توصيل", delivery: "يوجد توصيل", deliveryPlatform: "منصة توصيل محلية", priceLevel: "اقتصادي $", seating: "طلبات خارجية فقط", shopHours: "يفتح يومياً", deliveryFee: 0.5, minOrder: 5, deliveryTime: "20-35 دقيقة", desc: "برغر لحم ودجاج وبطاطا، طلب عبر منصة التوصيل أو الهاتف.", phone: "963933222444", menuItems: [{name:"برغر لحم كلاسيك",category:"برغر",price:4,desc:"جبنة وخس وصوص خاص",image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80"},{name:"بطاطا مقلية",category:"إضافات",price:1.5,desc:"بهارات خاصة",image:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80"}] },
-      { id: 72, section: "restaurants", title: "بيتزا اللاذقية", price: 6, gov: "اللاذقية", area: "اللاذقية", condition: "", cuisine: "بيتزا وإيطالي", deliveryMode: "توصيل المطعم", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة وتراس", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 10, deliveryTime: "35-50 دقيقة", desc: "بيتزا على الحطب وباستا، تراس مطل وقسم عائلي.", phone: "963988333555", menuItems: [{name:"بيتزا مارغريتا",category:"بيتزا",price:6,desc:"طماطم وموزاريلا وريحان",image:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80"},{name:"باستا ألفريدو",category:"باستا",price:7,desc:"كريمة ودجاج وفطر",image:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&q=80"}] },
+      { id: 70, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"خصم على المشاوي",desc:"على طلبات الصالة والتوصيل",discountPercent:20,code:"SYMART20",active:true}], title: "مطعم الياسمين الشامي", price: 3, gov: "دمشق", area: "المزة", condition: "", cuisine: "سوري / شامي", deliveryMode: "توصيل واستلام", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة عائلية", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 8, deliveryTime: "30-45 دقيقة", desc: "مأكولات شامية ومشاوي، صالة عائلية وتوصيل داخل المنطقة.", phone: "963944111333", menuItems: [{name:"شاورما دجاج",category:"سندويش",price:3,desc:"ثوم ومخلل وبطاطا",image:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=80"},{name:"مشاوي مشكلة",category:"مشاوي",price:12,desc:"كباب وشقف مع خبز وسلطات",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80"},{name:"فتوش",category:"سلطات",price:2.5,desc:"خضار طازجة وخبز محمص",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80"}] },
+      { id: 71, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"توصيل مجاني",desc:"للطلبات فوق 10$",discountPercent:0,code:"FREEDELIVERY",active:true}], title: "برغر حلب", price: 4, gov: "حلب", area: "حلب", condition: "", cuisine: "برغر وغربي", deliveryMode: "منصة توصيل", delivery: "يوجد توصيل", deliveryPlatform: "منصة توصيل محلية", priceLevel: "اقتصادي $", seating: "طلبات خارجية فقط", shopHours: "يفتح يومياً", deliveryFee: 0.5, minOrder: 5, deliveryTime: "20-35 دقيقة", desc: "برغر لحم ودجاج وبطاطا، طلب عبر منصة التوصيل أو الهاتف.", phone: "963933222444", menuItems: [{name:"برغر لحم كلاسيك",category:"برغر",price:4,desc:"جبنة وخس وصوص خاص",image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80"},{name:"بطاطا مقلية",category:"إضافات",price:1.5,desc:"بهارات خاصة",image:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80"}] },
+      { id: 72, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"بيتزا ثانية بنصف السعر",desc:"كل يوم ثلاثاء",discountPercent:50,code:"PIZZA50",active:true}], title: "بيتزا اللاذقية", price: 6, gov: "اللاذقية", area: "اللاذقية", condition: "", cuisine: "بيتزا وإيطالي", deliveryMode: "توصيل المطعم", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة وتراس", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 10, deliveryTime: "35-50 دقيقة", desc: "بيتزا على الحطب وباستا، تراس مطل وقسم عائلي.", phone: "963988333555", menuItems: [{name:"بيتزا مارغريتا",category:"بيتزا",price:6,desc:"طماطم وموزاريلا وريحان",image:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80"},{name:"باستا ألفريدو",category:"باستا",price:7,desc:"كريمة ودجاج وفطر",image:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&q=80"}] },
       { id: 7, section: "store", title: "لابتوب 16GB RAM / 512GB SSD بحالة نظيفة", price: 410, gov: "طرطوس", area: "طرطوس", condition: "بيع خاص • لا ضمان", storeCat: "إلكترونيات", desc: "مناسب للدراسة والعمل المكتبي والبرمجة، بطارية جيدة.", phone: "963999888999", tg: "seller_sy7" },
       { id: 50, section: "store", title: "سامسونج Galaxy A54 مع العلبة", price: 260, gov: "دمشق", area: "المزة", condition: "مستعمل", storeCat: "موبايلات", desc: "ذاكرة 128GB، بطارية 92%.", phone: "963999888001", tg: "seller_sy50" },
       { id: 51, section: "store", title: "طقم كنب 7 مقاعد", price: 550, gov: "حلب", area: "حلب", condition: "مستعمل", storeCat: "أثاث", desc: "قماش مخمل، نظيف جداً.", phone: "963999888002", tg: "seller_sy51" },
@@ -2832,7 +2834,7 @@
       icons();
     }
 
-    function sectionCount(id) { return listings.filter(l => l.section === id).length; }
+    function sectionCount(id) { return listings.filter(l => l.section === id && (id !== "restaurants" || isBusinessProfile(l))).length; }
 
     function renderTopNav() {
       $("topNav").innerHTML = SECTIONS.map(s =>
@@ -2878,7 +2880,7 @@ function isFeaturedListing(item) {
 
     function movingAdsItems() {
       // Business profiles are directory entries, not ads: never in the strip.
-      const pool = listings.filter(l => !isBusinessProfile(l));
+      const pool = listings.filter(l => !isBusinessProfile(l) && l.section !== "restaurants");
       if (!pool.length) return [];
       // Admin-pinned (featured) first, then automatic fill. With nothing
       // pinned this is exactly the automatic behaviour: newest first.
@@ -3090,7 +3092,7 @@ function isFeaturedListing(item) {
       $("pubGov").innerHTML = govs.map(g => `<option value="${g}">${g}</option>`).join("");
       populateDistrictSelect("pubGov", "pubDistrict", false);
       populateAreaSelect("pubGov", "pubArea", false, "pubDistrict");
-      $("pubSection").innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.title}</option>`).join("");
+      $("pubSection").innerHTML = SECTIONS.filter(s => s.id !== "restaurants").map(s => `<option value="${s.id}">${s.title}</option>`).join(""); // restaurants: profile + offers/menu only, no ads
     }
 
     function populatePublishStatic() {
@@ -3838,6 +3840,16 @@ function isFeaturedListing(item) {
       return c ? { lat: c[0], lng: c[1], exact: false } : null;
     }
     function sanitizeMenuItems(v){if(!Array.isArray(v))return[];return v.slice(0,40).map(x=>({name:String(x&&x.name||"").replace(/[<>]/g,"").trim().slice(0,80),category:String(x&&x.category||"أصناف").replace(/[<>]/g,"").trim().slice(0,40)||"أصناف",price:Math.max(0,Number(x&&x.price)||0),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,160),image:(()=>{const u=String(x&&x.image||"");return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<180000?u:safeImageUrl(u);})()})).filter(x=>x.name&&x.price>0);}
+    function sanitizeRestaurantOffers(v){if(!Array.isArray(v))return[];const cleanDate=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||""))?String(x):"";return v.slice(0,12).map(x=>({title:String(x&&x.title||"").replace(/[<>]/g,"").trim().slice(0,90),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,220),discountPercent:Math.min(95,Math.max(0,Number(x&&x.discountPercent)||0)),code:String(x&&x.code||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,30),validFrom:cleanDate(x&&x.validFrom),validUntil:cleanDate(x&&x.validUntil),active:x&&x.active!==false,image:(()=>{const u=String(x&&x.image||"");return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<180000?u:safeImageUrl(u);})()})).filter(x=>x.title);}
+    function activeRestaurantOffers(item){const today=new Date().toISOString().slice(0,10);return sanitizeRestaurantOffers(item&&item.restaurantOffers).filter(o=>o.active&&(!o.validFrom||o.validFrom<=today)&&(!o.validUntil||o.validUntil>=today));}
+    // Offers are intentionally rendered ONLY from openProfile(): never on
+    // cards, search results, map popups, moving strip, or ad detail.
+    function restaurantOffersHtml(item){if(!item||item.section!=="restaurants"||!isBusinessProfile(item))return"";const offers=activeRestaurantOffers(item);if(!offers.length)return"";return `<div style="margin-top:14px"><strong>عروض المطعم</strong><div class="offer-list">${offers.map(o=>`<div class="offer-card">${o.image?`<img src="${esc(o.image)}" alt="${esc(o.title)}" loading="lazy">`:`<span class="no-img" style="width:76px;height:76px"><i data-lucide="badge-percent"></i></span>`}<div class="grow"><strong data-no-i18n>${esc(o.title)}</strong>${o.desc?`<div class="meta" data-no-i18n>${esc(o.desc)}</div>`:""}${o.code?`<span class="offer-code" dir="ltr">${esc(o.code)}</span>`:""}${o.validUntil?`<div class="meta">صالح حتى ${esc(o.validUntil)}</div>`:""}</div>${o.discountPercent?`<span class="offer-discount">-${fmt(o.discountPercent)}%</span>`:""}</div>`).join("")}</div></div>`;}
+    function offerRowHtml(prefix,x){x=x||{};return `<div class="menu-row offer-row" data-offer-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label></div><div class="fields"><input class="of-title" maxlength="90" placeholder="عنوان العرض: خصم 20% على المشاوي" value="${esc(x.title||"")}"><input class="of-desc" maxlength="220" placeholder="تفاصيل العرض (اختياري)" value="${esc(x.desc||"")}"><div class="row-2"><input class="of-code" maxlength="30" dir="ltr" placeholder="كود الخصم (اختياري)" value="${esc(x.code||"")}"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" class="of-active" style="width:auto" ${x.active===false?"":"checked"}> العرض مفعّل</label></div></div><div class="fields"><input class="of-discount" type="number" min="0" max="95" step="1" placeholder="الخصم %" value="${x.discountPercent||""}"><label class="meta">من<input class="of-from" type="date" value="${esc(x.validFrom||"")}"></label><label class="meta">حتى<input class="of-until" type="date" value="${esc(x.validUntil||"")}"></label><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.offer-row').remove()">حذف</button></div></div>`;}
+    function offersEditorHtml(prefix,offers){return `<div class="field"><label>عروض وخصومات المطعم (اختياري — تظهر داخل ملف المطعم فقط، وليست إعلانات)</label><div class="menu-editor" id="${prefix}OfferRows">${(offers&&offers.length?offers:[{}]).map(x=>offerRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addOfferRow('${prefix}')">+ إضافة عرض</button><div class="hint">اترك العنوان فارغاً إذا ما عندك عرض. العرض المنتهي أو غير المفعّل ما بيظهر للزوار.</div></div>`;}
+    function addOfferRow(prefix){const b=$(prefix+"OfferRows");if(b&&b.children.length<12)b.insertAdjacentHTML("beforeend",offerRowHtml(prefix,{}));icons();}
+    function collectRestaurantOffers(prefix){return sanitizeRestaurantOffers([...document.querySelectorAll('[data-offer-row="'+prefix+'"]')].map(r=>({title:r.querySelector(".of-title").value,desc:r.querySelector(".of-desc").value,discountPercent:Number(normalizeDigits(r.querySelector(".of-discount").value)||0),code:r.querySelector(".of-code").value,validFrom:r.querySelector(".of-from").value,validUntil:r.querySelector(".of-until").value,active:r.querySelector(".of-active").checked,image:r.querySelector(".mi-image").value})));}
+    function restaurantOffersProblem(prefix){return [...document.querySelectorAll('[data-offer-row="'+prefix+'"]')].some(r=>!r.querySelector(".of-title").value.trim()&&(r.querySelector(".of-desc").value.trim()||r.querySelector(".of-code").value.trim()||r.querySelector(".of-discount").value.trim()));}
     function menuHtml(item){const items=sanitizeMenuItems(item.menuItems);if(!items.length)return"";const cats=[...new Set(items.map(x=>x.category))];return `<div style="margin-top:14px"><strong>قائمة الطعام</strong>${cats.map(c=>`<h4 style="margin:12px 0 6px">${esc(c)}</h4><div class="menu-list">${items.filter(x=>x.category===c).map(x=>`<div class="menu-item">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">`:`<span class="no-img" style="width:72px;height:72px"><i data-lucide="utensils"></i></span>`}<div class="grow"><strong data-no-i18n>${esc(x.name)}</strong>${x.desc?`<div class="meta" data-no-i18n>${esc(x.desc)}</div>`:""}</div><span class="menu-price">$${fmt(x.price)}</span></div>`).join("")}</div>`).join("")}</div>`;}
     function deliveryHtml(item){if(item.section!=="restaurants")return"";const bits=[item.deliveryMode,item.deliveryTime?("وقت التوصيل: "+item.deliveryTime):"",item.deliveryFee!=null&&item.deliveryFee!==""?("أجرة التوصيل: $"+fmt(item.deliveryFee)):"",item.minOrder?("الحد الأدنى: $"+fmt(item.minOrder)):"",item.deliveryPlatform?("منصة التوصيل: "+item.deliveryPlatform):""].filter(Boolean);const url=/^https?:\/\//i.test(item.deliveryPlatformUrl||"")?item.deliveryPlatformUrl:"";return bits.length||url?`<div style="margin-top:12px"><strong>التوصيل والطلب</strong><div class="badges" style="margin-top:6px">${bits.map(b=>`<span class="badge badge-neutral">${esc(b)}</span>`).join("")}</div>${url?`<a class="btn-primary" style="margin-top:8px" href="${esc(url)}" target="_blank" rel="noopener">اطلب عبر منصة التوصيل</a>`:""}</div>`:"";}
     function menuRowHtml(prefix,x){x=x||{};return `<div class="menu-row" data-menu-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label></div><div class="fields"><input class="mi-name" maxlength="80" placeholder="اسم الصنف *" value="${esc(x.name||"")}"><input class="mi-cat" maxlength="40" placeholder="القسم: مشاوي / سندويش..." value="${esc(x.category||"")}"><input class="mi-desc" maxlength="160" placeholder="وصف قصير (اختياري)" value="${esc(x.desc||"")}"></div><div class="fields"><input class="mi-price" type="number" min="0" step="0.25" placeholder="السعر $" value="${x.price||""}"><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.menu-row').remove()">حذف</button></div></div>`;}
@@ -3845,8 +3857,8 @@ function isFeaturedListing(item) {
     function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40)b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));icons();}
     function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value})));}
     function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);hid.value=c.toDataURL("image/jpeg",0.72);img.src=hid.value;img.hidden=false;URL.revokeObjectURL(url);};im.src=url;}
-    function restaurantFieldsHtml(p){return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${menuEditorHtml(p)}`;}
-    function collectRestaurant(p){const menuItems=collectMenu(p);return{cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
+    function restaurantFieldsHtml(p,item){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${offersEditorHtml(p,item.restaurantOffers)}${menuEditorHtml(p,item.menuItems)}`;}
+    function collectRestaurant(p){const menuItems=collectMenu(p);return{restaurantOffers:collectRestaurantOffers(p),cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
     function typeLabel(item) {
       if (isPart(item)) return ["قطعة غيار", item.partCat, item.partCondition, [item.make, item.model].filter(Boolean).join(" ")].filter(Boolean).join(" • ");
       if (item.section === "cars") return [item.vehicleType && item.vehicleType !== "سيارة" ? item.vehicleType : "", [item.make, item.model].filter(Boolean).join(" "), item.year, item.body].filter(Boolean).join(" • ");
@@ -3926,6 +3938,7 @@ function isFeaturedListing(item) {
             !normalizeAr(hoodArea).includes(villageQ)) return false;
       }
       if (item.section !== state.currentSection) return false;
+      if (item.section === "restaurants" && !isBusinessProfile(item)) return false; // restaurants are profiles only, never ads
       if (item.section === "cars" && carKindOf(item) !== state.carKind) return false;
       if (item.section === "real_estate") {
         if (!exclude.has("reGroup") && propGroupOf(item) !== state.reGroup) return false;
@@ -3991,6 +4004,7 @@ function isFeaturedListing(item) {
 
     function updateFacetCounts() {
       const sectionItems = listings.filter(l => l.section === state.currentSection
+        && (l.section !== "restaurants" || isBusinessProfile(l))
         && (l.section !== "cars" || carKindOf(l) === state.carKind));
       // Parent counts must not be zeroed by a child filter: counting
       // governorates ignore district+area+village, districts ignore
@@ -4035,9 +4049,9 @@ function isFeaturedListing(item) {
     }
 
     function priceLabel(item) {
+      if (item.section === "restaurants" && item.price > 0) return `<span>تبدأ من $${fmt(item.price)}</span>`;
       if (isBusinessProfile(item)) return `<span>حسب الاتفاق</span>`;
       if (item.section === "shops") return `<span>دليل محلات</span>`;
-      if (item.section === "restaurants" && item.price > 0) return `<span>تبدأ من $${fmt(item.price)}</span>`;
       if (!(item.price > 0)) return item.section === "services" ? `<span>حسب الاتفاق</span>` : `<span>السعر حسب الاتفاق</span>`;
       let suffix = "";
       if (item.offerType === "إيجار") suffix = " <small>/ شهرياً</small>";
@@ -4117,6 +4131,7 @@ function isFeaturedListing(item) {
       });
 
       const total = listings.filter(l => l.section === secId
+        && (secId !== "restaurants" || isBusinessProfile(l))
         && (secId !== "cars" || carKindOf(l) === state.carKind)
         && (secId !== "real_estate" || propGroupOf(l) === state.reGroup)).length;
       const unit = secId === "restaurants" ? "مطعم" : secId === "shops" ? "محل" : secId === "real_estate" ? "عقار" : secId === "store" ? "منتج" : secId === "services" ? "خدمة"
@@ -5325,6 +5340,8 @@ function isFeaturedListing(item) {
       box.hidden = !isBiz;
       accountImages = []; accountRemovedImages = [];
       if (!isBiz) {
+        const restBox0 = $("accountRestaurantFields");
+        if (restBox0) { restBox0.hidden = true; restBox0.innerHTML = ""; }
         const svcWrap = $("accountServicesWrap");
         if (svcWrap) svcWrap.hidden = true;
         renderPickedPreviews(accountImages, "accountPreviews", "account"); return;
@@ -5343,8 +5360,22 @@ function isFeaturedListing(item) {
       $("accountProfessionFields").hidden = !isTech;
       const svcWrap = $("accountServicesWrap");
       if (svcWrap) svcWrap.hidden = !isTech;
+      const isRestaurant = p.account_type === "restaurant" || d.bizType === "restaurant" || (row && row.section === "restaurants");
+      const restBox = $("accountRestaurantFields");
+      if (restBox) {
+        restBox.hidden = !isRestaurant;
+        restBox.innerHTML = isRestaurant ? restaurantFieldsHtml("account", d) : "";
+        if (isRestaurant) {
+          const setV=(id,v)=>{const el=$(id);if(el&&v!=null&&v!=="")el.value=v;};
+          setV("accountCuisine",d.cuisine);setV("accountDeliveryMode",d.deliveryMode);
+          setV("accountPriceLevel",d.priceLevel);setV("accountSeating",d.seating);
+          setV("accountShopHours",d.shopHours);setV("accountDeliveryFee",d.deliveryFee);
+          setV("accountMinOrder",d.minOrder);setV("accountDeliveryTime",d.deliveryTime);
+          setV("accountDeliveryPlatform",d.deliveryPlatform);setV("accountDeliveryPlatformUrl",d.deliveryPlatformUrl);
+        }
+      }
       const bizTitle = $("accountBizTitle");
-      if (bizTitle) bizTitle.textContent = isTech ? "تعديل ملفي الفني" : "تعديل ملفي التجاري";
+      if (bizTitle) bizTitle.textContent = isRestaurant ? "تعديل ملف المطعم والعروض وقائمة الطعام" : isTech ? "تعديل ملفي الفني" : "تعديل ملفي التجاري";
       if (isTech) {
         const group = canonicalProfessionGroup(d.professionGroup || p.profession_group,
           d.serviceCat || p.profession, d.professionType || p.profession_type) || OPTIONS.professionGroup[0];
@@ -5425,10 +5456,16 @@ function isFeaturedListing(item) {
         formMsg("accountMsg", tPhrase("رقم الهاتف غير صحيح، صحّحه أو اتركه فارغاً.")); return;
       }
       const services = sanitizeServicesOffered($("accountServices").value);
-      const accountMod = moderationCheck([name, $("accountDesc") ? $("accountDesc").value : "", services]);
-      if (accountMod.blocked.length) { formMsg("accountMsg", tPhrase(moderationBlockedMessage())); return; }
       const bizRow = accountBusinessRow();
       const bizVisible = !$("accountBizFields").hidden;
+      const isRestaurant = bizVisible && $("accountRestaurantFields") && !$("accountRestaurantFields").hidden;
+      const restaurantData = isRestaurant ? collectRestaurant("account") : null;
+      if (isRestaurant && restaurantOffersProblem("account")) { formMsg("accountMsg", "اكتب عنواناً لكل عرض، أو احذف العرض الفارغ."); return; }
+      if (isRestaurant && !restaurantData.menuItems.length) { formMsg("accountMsg", "أضف صنفاً واحداً على الأقل في قائمة الطعام مع السعر."); return; }
+      const accountMod = moderationCheck([name, $("accountDesc") ? $("accountDesc").value : "", services,
+        restaurantData ? restaurantData.menuItems.map(x=>x.name+" "+x.desc).join(" ") : "",
+        restaurantData ? restaurantData.restaurantOffers.map(x=>x.title+" "+x.desc).join(" ") : ""]);
+      if (accountMod.blocked.length) { formMsg("accountMsg", tPhrase(moderationBlockedMessage())); return; }
       const address = bizVisible ? cleanAddress($("accountAddress").value) : "";
       if (bizVisible && bizRow && !address) {
         markFieldError("accountAddress", "الشارع / وصف العنوان", "accountMsg");
@@ -5464,7 +5501,7 @@ function isFeaturedListing(item) {
       const btn = $("accountSaveBtn");
       btn.disabled = true;
       try {
-        const bizId = (bizRow && bizRow.id) ||
+        let bizId = (bizRow && bizRow.id) ||
           (memberProfile && memberProfile.business_listing_id) || "";
         if (bizId) profile.business_listing_id = bizId;
         await upsertProfile(profile);
@@ -5483,6 +5520,7 @@ function isFeaturedListing(item) {
             professionGroup, serviceCat: profession,
             professionType: professionType || undefined
           });
+          if (isRestaurant) Object.assign(details, restaurantData, { bizType: "restaurant", isBusinessProfile: true });
           await adminFetch("/rest/v1/listings?id=eq." + encodeURIComponent(bizId), {
             method: "PATCH",
             headers: sbAuthHeaders({ "Content-Type": "application/json", Prefer: "return=minimal" }),
@@ -5490,12 +5528,32 @@ function isFeaturedListing(item) {
               title: name,
               status: isModerator() ? ((bizRow && bizRow.status) || "approved") : "pending",
               description: $("accountDesc").value.trim().slice(0, 400) || null,
+              ...(isRestaurant ? { section: "restaurants", price: restaurantData.price || 0 } : {}),
               owner_phone: phone || null,
               governorate: $("accountGov").value || null,
               city: $("accountArea").value || null,
               details
             })
           });
+          await syncAccountBusinessImages(bizId);
+        } else if (isRestaurant) {
+          // Restaurant account without a profile row yet: create the
+          // profile (with offers + menu) instead of dropping the edit.
+          const item = Object.assign({
+            id: newUuid(), owner_id: adminSession.userId, section: "restaurants",
+            title: name, seller: name, desc: $("accountDesc").value.trim().slice(0, 400),
+            gov: $("accountGov").value, area: $("accountArea").value,
+            district: districtOfArea($("accountGov").value, $("accountArea").value),
+            phone, contact_methods: profile.contact_methods,
+            whatsappPhone: normalizePhone($("accountWhatsappPhone").value) || phone,
+            tg: profile.telegram_username || "", address,
+            isBusinessProfile: true, bizType: "restaurant",
+            moderation_flag: [accountMod.flagged.join(", "), ...imageAiFlags(accountImages)].filter(Boolean).join(", ") || undefined,
+            ...((accountPinManual && accountPin) ? propertyCoordsToStore(accountPin, (document.querySelector('input[name="accountLocExact"]:checked') || {}).value !== "approx") : {})
+          }, restaurantData);
+          bizId = await createOrUpdateBusinessProfile(item);
+          profile.business_listing_id = bizId;
+          await upsertProfile(profile);
           await syncAccountBusinessImages(bizId);
         }
         syncLocalUserFromProfile();
@@ -5553,7 +5611,7 @@ function isFeaturedListing(item) {
             ${pending ? `<div class="meta moderation-note">${esc(tPhrase("بانتظار موافقة المشرف. لن يظهر للزوار قبل الموافقة."))}</div>` : ""}
             ${rejected && modReason ? `<div class="meta moderation-note"><span>${esc(tPhrase("سبب الرفض:"))}</span> <span data-no-i18n>${esc(modReason)}</span></div>` : ""}
             <div class="admin-row-actions">
-              ${expired?`<button type="button" class="admin-btn" data-account-action="renew" data-account-id="${esc(row.id)}">تجديد التنشيط شهر</button>`:""}${biz ? "" : `<button type="button" class="admin-btn" onclick="openEditListing('${esc(row.id)}')">${esc(tPhrase("تعديل الإعلان"))}</button>`}
+              ${expired?`<button type="button" class="admin-btn" data-account-action="renew" data-account-id="${esc(row.id)}">تجديد التنشيط شهر</button>`:""}${row.section === "restaurants" ? `<button type="button" class="admin-btn" onclick="closeModal('myListingsModal');openAccountPanel()">تعديل ملف المطعم والعروض</button>` : biz ? "" : `<button type="button" class="admin-btn" onclick="openEditListing('${esc(row.id)}')">${esc(tPhrase("تعديل الإعلان"))}</button>`}
               ${row.status === "approved" ? `<button type="button" class="admin-btn" data-account-action="visibility" data-account-id="${esc(row.id)}">${esc(tPhrase("إخفاء"))}</button>` : ""}
               <button type="button" class="admin-btn danger" data-account-action="delete" data-account-id="${esc(row.id)}">${esc(tPhrase("حذف"))}</button>
             </div>
@@ -5645,8 +5703,15 @@ function isFeaturedListing(item) {
       return "";
     }
     function businessEditLabel() {
-      return businessAccountType() === "technician"
-        ? "تعديل ملفي الفني" : "تعديل ملفي التجاري";
+      const t = businessAccountType();
+      return t === "technician" ? "تعديل ملفي الفني"
+        : t === "restaurant" ? "تعديل ملف المطعم" : "تعديل ملفي التجاري";
+    }
+    function isRestaurantAccount() {
+      if (businessAccountType() === "restaurant") return true;
+      try { const row = accountBusinessRow();
+        return !!(row && (row.section === "restaurants" || (row.details || {}).bizType === "restaurant")); }
+      catch (e) { return false; }
     }
     // A logged-in personal account converts (not re-registers):
     // «تحويل إلى تجاري» replaces the personal profile.
@@ -5689,6 +5754,10 @@ function isFeaturedListing(item) {
       if (adminPanel) adminPanel.hidden = !isAdmin;
       const logout = $("memberLogoutLink");
       if (logout) logout.hidden = !anyIdentity;
+      const createBtn = $("createListingBtn");
+      if (createBtn) createBtn.innerHTML = (auth && isRestaurantAccount())
+        ? '<i data-lucide="utensils"></i> تعديل ملف المطعم والعروض'
+        : '<i data-lucide="plus"></i> إنشاء إعلان';
       const messagesBtn = $("menuMessagesBtn");
       if (messagesBtn) messagesBtn.hidden = !auth;
       const favBtn = $("menuFavoritesBtn"); if (favBtn) favBtn.hidden = !auth; const myBtn=$("menuMyListingsBtn"); if(myBtn) myBtn.hidden=!auth;
@@ -5801,6 +5870,7 @@ function isFeaturedListing(item) {
     function menuCount(section, f) {
       const loc = menuLoc();
       return listings.filter(l => l.section === section
+        && (section !== "restaurants" || isBusinessProfile(l))
         && (!loc.gov || l.gov === loc.gov) && (!loc.area || areaMatches(l.gov, l.area, loc.area))
         && Object.entries(f).every(([k, v]) => k === "kind" ? carKindOf(l) === v
           : k === "propGroup" ? propGroupOf(l) === v
@@ -6013,7 +6083,7 @@ function isFeaturedListing(item) {
     function businessProfileRow(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
-       "servicesOffered", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
+       "servicesOffered", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
        "moderation_flag", "moderation_reason","village","lat","lng","locExact"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
@@ -6133,7 +6203,7 @@ function isFeaturedListing(item) {
         servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value)
       });
       if (bizType === "shop") Object.assign(item, { shopCat: $("bizCat").value, delivery: mode });
-      if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); if (!item.menuItems.length) { formMsg("bizMsg", "أضف صنفاً واحداً على الأقل في قائمة الطعام مع السعر."); return; } }
+      if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); if (restaurantOffersProblem("biz")) { formMsg("bizMsg", "اكتب عنواناً لكل عرض، أو احذف العرض الفارغ."); return; } if (!item.menuItems.length) { formMsg("bizMsg", "أضف صنفاً واحداً على الأقل في قائمة الطعام مع السعر."); return; } }
       if (bizType === "office" || bizType === "carOffice") {
         const license = ($("bizLicense")?.value || "").trim().slice(0, 30);
         Object.assign(item, {
@@ -6142,7 +6212,7 @@ function isFeaturedListing(item) {
           desc: `${item.desc} • ${mode}${license ? " • رقم الترخيص: " + license : ""}`
         });
       }
-      const bizMod = moderationCheck([name, owner, item.desc, item.servicesOffered]);
+      const bizMod = moderationCheck([name, owner, item.desc, item.servicesOffered, (item.menuItems||[]).map(x=>x.name+" "+x.desc).join(" "), (item.restaurantOffers||[]).map(x=>x.title+" "+x.desc).join(" ")]);
       if (bizMod.blocked.length) { formMsg("bizMsg", tPhrase(moderationBlockedMessage())); return; }
       if (bizMod.flagged.length) item.moderation_flag = bizMod.flagged.join(", ");
       appendImageFlags(item, bizImages);
@@ -6248,7 +6318,14 @@ function isFeaturedListing(item) {
     function handlePublishClick() {
       resetEditingState();
       ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); const biz=accountBusinessRow();
-        if (state.currentSection) $("pubSection").value = state.currentSection;
+        // Restaurants never publish ads: edit the restaurant profile
+        // (offers + menu inside it), or register as a restaurant.
+        if (isRestaurantAccount()) { openAccountPanel(); return; }
+        if (state.currentSection === "restaurants") {
+          if (hasBusinessProfile()) { openAccountPanel(); return; }
+          openBizModal("restaurant"); return;
+        }
+        if (state.currentSection && state.currentSection !== "restaurants") $("pubSection").value = state.currentSection;
         state.pubCarKind = state.currentSection === "cars" ? state.carKind : "car";
         renderPublishFields();
         // Prefill the optional listing phone from the registered contact only if it looks like a phone.
@@ -6552,7 +6629,7 @@ function isFeaturedListing(item) {
         extra.innerHTML = `<div class="row-2">${selectField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}</div>
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubShopHours", "ساعات العمل", OPTIONS.shopHours)}</div>`;
       } else if (sec === "restaurants") {
-        extra.innerHTML = restaurantFieldsHtml("pub");
+        extra.innerHTML = `<div class="empty">المطاعم ما بتنشر إعلانات. العروض وقائمة الطعام بينحطوا داخل ملف المطعم من «تعديل ملف المطعم».</div>`;
       } else if (sec === "store") {
         extra.innerHTML = selectField("pubStoreCat", "الفئة", OPTIONS.storeCat) +
           `<div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubStoreDelivery", "التوصيل", OPTIONS.delivery)}</div>`;
@@ -6833,6 +6910,9 @@ function isFeaturedListing(item) {
     async function submitNewListing(e) {
       e.preventDefault();
       if (!requireRealAccount("publish")) return;
+      if ($("pubSection").value === "restaurants" || isRestaurantAccount()) {
+        closeModal("publishModal"); openAccountPanel(); return;
+      }
       await classifyImageList(pubImages, () =>
         setPubStatus("error", tPhrase("تم رفض صورة مخالفة بواسطة فحص الصور. اختر صورة أخرى.")));
       renderPubPreviews();
@@ -7231,7 +7311,7 @@ function isFeaturedListing(item) {
         priceLevel: OPTIONS.priceLevel.includes(d.priceLevel) ? d.priceLevel : undefined, seating: OPTIONS.seating.includes(d.seating) ? d.seating : undefined,
         deliveryFee: numInRange(d.deliveryFee,0,1000), minOrder: numInRange(d.minOrder,0,10000),
         deliveryTime: String(d.deliveryTime||"").replace(/[<>]/g,"").slice(0,40), deliveryPlatform: String(d.deliveryPlatform||"").replace(/[<>]/g,"").slice(0,60),
-        deliveryPlatformUrl: /^https?:\/\//i.test(d.deliveryPlatformUrl||"") ? String(d.deliveryPlatformUrl).slice(0,300) : "", menuItems: sanitizeMenuItems(d.menuItems),
+        deliveryPlatformUrl: /^https?:\/\//i.test(d.deliveryPlatformUrl||"") ? String(d.deliveryPlatformUrl).slice(0,300) : "", menuItems: sanitizeMenuItems(d.menuItems), restaurantOffers: sanitizeRestaurantOffers(d.restaurantOffers),
         village: String(d.village || "").replace(/[<>]/g, "").trim().slice(0, 60),
         address: cleanAddress(d.address || ""),
         district: (() => {
@@ -8060,6 +8140,7 @@ function isFeaturedListing(item) {
     function openDetail(id) {
       const item = listings.find(l => String(l.id) === String(id));
       if (!item) return;
+      if (item.section === "restaurants") { openProfile(id); return; }
       detailItem = item; if(/^[0-9a-f-]{36}$/i.test(String(item.id))) trackEvent("listing_view",item.id,item.section);
       detailTranslated = false; detailTranslation = null;
       const imgs = (item.images || []).filter(i => safeImageUrl(i.image_url));
@@ -8121,22 +8202,22 @@ function isFeaturedListing(item) {
                 `<button type="button" class="${i === profileImgIndex ? "active" : ""}" onclick="setProfileImage('${esc(bizItem.id)}',${i})" aria-label="${esc(tPhrase("صورة"))} ${i + 1}"><img src="${esc(safeImageUrl(im.image_url))}" alt="" loading="lazy" decoding="async" /></button>`).join("")}</div>`
             : "")
         : `<div class="detail-no-img"><i data-lucide="image"></i>${esc(tPhrase("لا توجد صور بعد"))}</div>`;
-      const ownListings = owned.filter(l => !isBusinessProfile(l));
+      const ownListings = bizItem.section === "restaurants" ? [] : owned.filter(l => !isBusinessProfile(l) && l.section !== "restaurants");
       const address = cleanAddress(bizItem.address || "");
-      $("profileTitle").textContent = biz ? "ملف تجاري" : "الملف الشخصي";
+      $("profileTitle").textContent = bizItem.section === "restaurants" ? "ملف المطعم" : biz ? "ملف تجاري" : "الملف الشخصي";
       $("profileContent").innerHTML = `
         ${gallery}
         <div class="meta" style="margin-top:6px;">${esc(tPhrase("صور الملف"))}: ${imgs.length}</div>
         <h3 data-no-i18n style="margin:10px 0 6px;">${esc(name)}</h3>
-        <div class="badges">${biz ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${bizItem.emailVerified ? `<span class="badge badge-part">بريد مؤكد</span>` : ""}${group ? `<span class="badge badge-neutral">${esc(group)}</span>` : ""}${profession ? `<span class="badge badge-part">${esc(profession)}</span>` : ""}${bizItem.shopCat ? `<span class="badge badge-neutral">${esc(bizItem.shopCat)}</span>` : ""}${bizItem.serviceMode ? `<span class="badge badge-neutral">${esc(bizItem.serviceMode)}</span>` : ""}${bizItem.availability ? `<span class="badge badge-neutral">${esc(bizItem.availability)}</span>` : ""}</div>
+        <div class="badges">${bizItem.section === "restaurants" ? `<span class="badge badge-part">مطعم</span>` : biz ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${bizItem.emailVerified ? `<span class="badge badge-part">بريد مؤكد</span>` : ""}${group ? `<span class="badge badge-neutral">${esc(group)}</span>` : ""}${profession ? `<span class="badge badge-part">${esc(profession)}</span>` : ""}${bizItem.shopCat ? `<span class="badge badge-neutral">${esc(bizItem.shopCat)}</span>` : ""}${bizItem.serviceMode ? `<span class="badge badge-neutral">${esc(bizItem.serviceMode)}</span>` : ""}${bizItem.availability ? `<span class="badge badge-neutral">${esc(bizItem.availability)}</span>` : ""}</div>
         <div class="meta loc" style="margin:8px 0;"><i data-lucide="map-pin"></i> ${esc(locationLabel(bizItem, false))}</div>
         ${address ? `<div class="meta" style="margin:4px 0;"><strong>${esc(tPhrase("العنوان"))}:</strong> <span data-no-i18n>${esc(address)}</span></div>` : ""}
         ${bizItem.desc ? `<p data-no-i18n style="white-space:pre-wrap;">${esc(bizItem.desc)}</p>` : ""}
         ${offered.length
           ? `<strong>الخدمات التي يقدمها</strong><ul data-no-i18n style="margin:6px 0 10px;padding-inline-start:20px;">${offered.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
           : ""}
-        ${deliveryHtml(bizItem)}${menuHtml(bizItem)}${contact ? `<div class="detail-actions">${contact}</div>` : ""}
-        ${biz ? shareRowHtml(bizItem) : ""}<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>
+        ${restaurantOffersHtml(bizItem)}${deliveryHtml(bizItem)}${menuHtml(bizItem)}${contact ? `<div class="detail-actions">${contact}</div>` : ""}
+        ${biz ? shareRowHtml(bizItem) : ""}${bizItem.section === "restaurants" ? "" : `<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>`}
         ${ownListings.length
           ? `<div style="display:grid;gap:8px;margin-top:8px;">${ownListings.map(l => {
               const cover = coverImage(l);
@@ -8145,7 +8226,7 @@ function isFeaturedListing(item) {
                 <span style="flex:1;"><span data-no-i18n>${esc(l.title)}</span><br /><span class="meta">${esc(locationLabel(l))}</span></span>
                 <span>${priceLabel(l)}</span></button>`;
             }).join("")}</div>`
-          : `<div class="empty" style="margin-top:8px;">${esc(tPhrase("لا توجد إعلانات بعد."))}</div>`}`;
+          : bizItem.section === "restaurants" ? "" : `<div class="empty" style="margin-top:8px;">${esc(tPhrase("لا توجد إعلانات بعد."))}</div>`}`;
       $("profileModal").classList.add("open");
       icons();
     }
@@ -8280,7 +8361,7 @@ function isFeaturedListing(item) {
         <div class="badges">${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
         ${sellerLine}
         ${(callBtn||waBtn)?`<div style="margin-top:10px"><strong>للتواصل</strong><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${callBtn}${waBtn}</div></div>`:""}
-        ${offeredHtml}${deliveryHtml(item)}${menuHtml(item)}
+        ${offeredHtml}
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
         <div class="detail-translate-row"><button type="button" class="btn-secondary" id="detailTranslateBtn" onclick="translateDetail()"><i data-lucide="languages"></i> ${detailTranslated ? "عرض الأصل" : "ترجمة الإعلان"}</button></div>
         ${videoHtml(item)}
@@ -8530,7 +8611,7 @@ function isFeaturedListing(item) {
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "kind", "vehicleType", "partCat", "partCondition", "make", "model", "year", "mileage", "gear", "fuel", "body", "drive", "doors", "seats", "color", "power", "engine",
          "offerType", "propGroup", "propType", "deedType", "shares", "rooms", "floor", "frontage", "size", "sizeUnit", "furnished", "pool", "baths", "buildingYear", "heating", "balcony", "elevator", "parking", "garden", "seaView", "roadAccess", "water", "electricity", "lat", "lng", "locExact",
-         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems", "storeCat", "village", "district", "emailVerified", "moderation_flag"]
+         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "storeCat", "village", "district", "emailVerified", "moderation_flag"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         try {
         await sbFetch("/rest/v1/listings", {
@@ -9339,7 +9420,7 @@ function isFeaturedListing(item) {
     function openEditListing(id) {
       if (!requireRealAccount("edit")) return;
       const row = accountListings.find(r => String(r.id) === String(id));
-      if (!row || (row.details && row.details.isBusinessProfile)) return;
+      if (!row || row.section === "restaurants" || (row.details && row.details.isBusinessProfile)) { openAccountPanel(); return; }
       const item = remoteToItem(row) || {};
       completeState.editingId = String(row.id);
       completeState.editingRow = row;
@@ -9444,7 +9525,7 @@ function isFeaturedListing(item) {
        "size","sizeUnit","furnished","pool","baths","buildingYear","heating","balcony","elevator",
        "parking","garden","seaView","roadAccess","water","electricity","lat","lng","locExact",
        "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","availability", "listingStatus",
-       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","storeCat","village","whatsappPhone","district","emailVerified","moderation_flag"]
+       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","storeCat","village","whatsappPhone","district","emailVerified","moderation_flag"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return details;
     }
