@@ -404,43 +404,46 @@
     /* Section */
     .section-head {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; margin-bottom: 14px;
+      gap: 8px; margin-bottom: 8px;
     }
-    .section-head h2 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 8px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 6px; }
+    .section-head h2 svg { width: 18px; height: 18px; }
     .results-pill {
       background: var(--primary); color: var(--surface);
-      border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 0.9rem;
+      border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 0.8rem;
     }
     .kind-tabs {
-      display: flex; gap: 4px; max-width: 520px; margin: 0 0 14px;
+      display: flex; gap: 3px; max-width: 520px; margin: 0 0 8px;
       background: var(--primary-soft); border: 1px solid var(--line);
-      border-radius: 999px; padding: 4px;
+      border-radius: 999px; padding: 3px;
     }
     .kind-tabs button {
       flex: 1; border: 0; background: transparent; color: var(--primary);
-      border-radius: 999px; padding: 9px 12px; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border-radius: 999px; padding: 6px 8px; font-weight: 700; font-size: 0.88rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       transition: background 0.15s ease, color 0.15s ease;
     }
+    .kind-tabs button svg { width: 15px; height: 15px; }
     .kind-tabs button.active { background: var(--primary); color: var(--surface); box-shadow: var(--shadow); }
-    .kind-tabs .count { font-size: 0.78rem; opacity: 0.8; font-weight: 600; }
+    .kind-tabs .count { font-size: 0.72rem; opacity: 0.8; font-weight: 600; }
     .kind-tabs.pub { max-width: none; margin-bottom: 12px; }
+    .kind-tabs.pub button { padding: 9px 12px; font-size: 1rem; }
     .badge-part { background: var(--brass); color: var(--surface); }
-    .re-hierarchy { margin: 0 0 14px; }
-    .re-hierarchy .kind-tabs { max-width: 620px; margin-bottom: 8px; }
-    .re-type-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-    .re-type-chips .chip { font-size: 0.85rem; padding: 7px 13px; }
+    .re-hierarchy { margin: 0 0 8px; }
+    .re-hierarchy .kind-tabs { max-width: 620px; margin-bottom: 6px; }
+    .re-type-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+    .re-type-chips .chip { font-size: 0.78rem; padding: 5px 10px; }
     .re-offer-tabs { max-width: 420px; margin-bottom: 0; }
     .re-hierarchy.pub .kind-tabs { max-width: none; }
     .field-invalid { outline: 2px solid #d92d20; outline-offset: 2px; border-radius: 12px; }
     .section-layout { display: block; }
     /* willhaben-style: search + sort always visible, other filters as chips */
-    .filter-chips-wrap { position: relative; margin-bottom: 12px; }
+    .filter-chips-wrap { position: relative; margin-bottom: 8px; }
     .search-sort-block { margin-bottom: 4px; }
     .section-search { position: relative; }
-    .section-search input { width:100%; min-height:48px; padding:12px 16px; padding-inline-end:48px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-size:1rem; box-sizing:border-box; }
+    .section-search input { width:100%; min-height:40px; padding:8px 14px; padding-inline-end:42px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-size:.92rem; box-sizing:border-box; }
     .section-search input:focus { outline:none; border-color:var(--primary-2); }
-    .search-clear { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); width:38px; height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted, inherit); font-size:1.05rem; cursor:pointer; }
+    .search-clear { position:absolute; inset-inline-end:4px; top:50%; transform:translateY(-50%); width:32px; height:32px; border:0; border-radius:999px; background:transparent; color:var(--muted, inherit); font-size:1.05rem; cursor:pointer; }
     .search-clear[hidden] { display:none; }
     .search-suggest { position:absolute; z-index:80; inset-inline:0; top:calc(100% + 6px); max-height:320px; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:6px; }
     .search-suggest[hidden] { display:none; }
@@ -451,29 +454,33 @@
     .search-suggest-main strong, .search-suggest-main small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .search-suggest-main small { color:var(--muted); font-size:.82rem; margin-top:2px; }
     .search-suggest-extra { flex:0 0 auto; color:var(--muted); font-size:.85rem; font-weight:700; white-space:nowrap; }
-    .sort-row { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .sort-row { display:flex; align-items:center; gap:6px; margin-top:6px; flex-wrap:wrap; font-size:.88rem; }
     .sort-row label { font-weight:700; }
-    .sort-row select { min-height:44px; padding:9px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-weight:600; }
-    .filter-chip-bar { display:flex; gap:8px; overflow-x:auto; padding:4px 2px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+    .sort-row select { min-height:36px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-size:.88rem; font-weight:600; }
+    .filter-chip-bar { display:flex; gap:6px; overflow-x:auto; padding:3px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
     .filter-chip-bar::-webkit-scrollbar { display:none; }
-    .filter-chip { flex:0 0 auto; min-height:44px; display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font-weight:700; font-size:.92rem; color:var(--ink, inherit); cursor:pointer; white-space:nowrap; }
+    .filter-chip { flex:0 0 auto; min-height:34px; display:inline-flex; align-items:center; gap:4px; padding:6px 11px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font-weight:700; font-size:.82rem; color:var(--ink, inherit); cursor:pointer; white-space:nowrap; }
+    .filter-chip svg { width:14px; height:14px; }
     .filter-chip .chev { transition:transform .15s; font-size:.8em; }
     .filter-chip[aria-expanded="true"] { border-color:var(--primary); }
     .filter-chip[aria-expanded="true"] .chev { transform:rotate(180deg); }
     .filter-chip.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
-    .filter-chip .chip-value { font-weight:600; opacity:.92; max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+    .filter-chip .chip-count { font-weight:600; opacity:.92; }
     .filter-chip.reset-chip { color:var(--primary); }
-    .chip-panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin:2px 0 8px; max-width:640px; }
+    .chip-panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:12px; margin:2px 0 6px; max-width:640px; }
     .chip-panel[hidden] { display:none; }
     .chip-panel .field:last-child { margin-bottom:4px; }
-    .chip-panel-done { margin-top:10px; min-height:44px; padding:9px 22px; border-radius:999px; border:0; background:var(--primary); color:var(--surface); font-weight:700; cursor:pointer; }
+    .chip-panel-done { margin-top:8px; min-height:36px; padding:7px 18px; font-size:.88rem; border-radius:999px; border:0; background:var(--primary); color:var(--surface); font-weight:700; cursor:pointer; }
     .radius-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:12px; margin-top:4px; }
     .radius-controls .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-    .radius-controls .seg button { border:0; background:var(--surface); padding:8px 10px; font-size:.84rem; font-weight:600; display:inline-flex; align-items:center; gap:5px; min-height:44px; }
+    .radius-controls .seg button { border:0; background:var(--surface); padding:6px 9px; font-size:.8rem; font-weight:600; display:inline-flex; align-items:center; gap:4px; min-height:36px; }
     .radius-controls .seg button.active { background:var(--primary); color:var(--surface); }
     .radius-controls select { padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
-    .radius-controls label.switch { display:inline-flex; align-items:center; gap:6px; font-size:.85rem; font-weight:600; min-height:44px; }
+    .radius-controls label.switch { display:inline-flex; align-items:center; gap:6px; font-size:.82rem; font-weight:600; min-height:36px; }
     #dynamicChips { display:contents; }
+    #filterPanel .field { margin-bottom: 8px; }
+    #filterPanel .field label { font-size: 0.8rem; margin-bottom: 4px; }
+    #filterPanel .field input, #filterPanel .field select { padding: 7px 10px; font-size: .9rem; }
 
 
     .filter-panel {
@@ -518,10 +525,10 @@
     .chip.active { background: var(--primary); border-color: var(--primary); color: var(--surface); font-weight: 700; }
     /* Multi-select filters: toggle pills, more than one may be chosen;
        none chosen means الكل. */
-    .multi-filter-label { display:block; font-size:0.85rem; font-weight:600; margin-bottom:5px; }
-    .multi-filter-hint { font-size:0.78rem; color:var(--muted); margin-bottom:8px; }
-    .multi-options { display:flex; flex-wrap:wrap; gap:6px; }
-    .field label.multi-option { display:inline-flex; align-items:center; gap:6px; min-height:40px; margin:0; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-weight:600; cursor:pointer; }
+    .multi-filter-label { display:block; font-size:0.82rem; font-weight:600; margin-bottom:4px; }
+    .multi-filter-hint { font-size:0.74rem; color:var(--muted); margin-bottom:6px; }
+    .multi-options { display:flex; flex-wrap:wrap; gap:5px; }
+    .field label.multi-option { display:inline-flex; align-items:center; gap:5px; min-height:34px; margin:0; padding:5px 10px; font-size:.86rem; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-weight:600; cursor:pointer; }
     .field label.multi-option input { width:auto; margin:0; accent-color:var(--primary); }
     .field label.multi-option:has(input:checked) { background:var(--primary); border-color:var(--primary); color:var(--surface); }
     .field label.multi-option:has(input:disabled) { opacity:.5; cursor:default; }
@@ -1310,8 +1317,8 @@
           </div>
         </div>
         <div class="filter-chip-bar" id="filterChipBar" role="group" aria-label="الفلاتر">
-          <button type="button" class="filter-chip" id="chip_location" aria-expanded="false" aria-controls="panel_location" onclick="toggleFilterChip('location')"><span>الموقع</span><span class="chip-value" id="chipVal_location"></span><span class="chev">▾</span></button>
-          <button type="button" class="filter-chip" id="chip_price" aria-expanded="false" aria-controls="panel_price" onclick="toggleFilterChip('price')"><span>السعر</span><span class="chip-value" id="chipVal_price"></span><span class="chev">▾</span></button>
+          <button type="button" class="filter-chip" id="chip_location" aria-expanded="false" aria-controls="panel_location" onclick="toggleFilterChip('location')"><span>الموقع</span><span class="chev">▾</span></button>
+          <button type="button" class="filter-chip" id="chip_price" aria-expanded="false" aria-controls="panel_price" onclick="toggleFilterChip('price')"><span>السعر</span><span class="chev">▾</span></button>
           <span id="dynamicChips"></span>
           <button type="button" class="filter-chip reset-chip" onclick="resetFilters()"><i data-lucide="rotate-ccw"></i> إعادة ضبط الفلاتر</button>
         </div>
@@ -3152,14 +3159,18 @@
     const isPart = item => !!item && item.section === "cars" && item.kind === "part";
     const carKindOf = item => isPart(item) ? "part" : "car";
 
+    /* Filters ordered by importance within each section. The chip
+       bar always starts with العنوان (الموقع), then السعر (services:
+       price last; restaurants: after مستوى الأسعار), then these
+       section filters in the order below; فلاتر إضافية comes last. */
     const SECTION_FILTERS = {
       cars: [
-        { key: "vehicleType", label: "نوع المركبة", options: OPTIONS.vehicleType, multi: true },
         { key: "make", label: "الماركة", options: Object.keys(CAR_MODELS), multi: true },
         { key: "model", label: "الموديل", options: [], multi: true },
-        { key: "body", label: "هيكل السيارة", options: OPTIONS.body, multi: true },
         { key: "year", label: "سنة الصنع", range: true },
         { key: "mileage", label: "كم ماشية (حد أقصى)", mileage: true },
+        { key: "vehicleType", label: "نوع المركبة", options: OPTIONS.vehicleType, multi: true },
+        { key: "body", label: "هيكل السيارة", options: OPTIONS.body, multi: true },
         { key: "gear", label: "القير", options: OPTIONS.gear, multi: true },
         { key: "fuel", label: "الوقود", options: OPTIONS.fuel, multi: true },
         { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition, multi: true },
@@ -3172,26 +3183,26 @@
       ],
       carsParts: [
         { key: "partCat", label: "نوع القطعة", options: OPTIONS.partCat, multi: true },
-        { key: "partCondition", label: "حالة القطعة", options: OPTIONS.partCondition, multi: true },
         { key: "make", label: "الماركة", options: Object.keys(CAR_MODELS), multi: true },
         { key: "model", label: "الموديل", options: [], multi: true },
+        { key: "partCondition", label: "حالة القطعة", options: OPTIONS.partCondition, multi: true },
         { key: "year", label: "سنة الصنع المناسبة", range: true, advanced: true }
       ],
       real_estate: [
-        { key: "deedType", label: "نوع الفراغة", options: OPTIONS.deedType, multi: true },
         { key: "rooms", label: "عدد الغرف", multi: [1, 2, 3, 4, 5], plusLast: true },
-        { key: "floor", label: "الطابق", range: true },
-        { key: "frontage", label: "الواجهة (متر، على الأقل)", min: [3, 5, 8, 10, 15, 20] },
+        { key: "baths", label: "عدد الحمامات", multi: [1, 2, 3, 4], plusLast: true },
         { key: "size", label: "المساحة م²", range: true },
         { key: "furnished", label: "الفرش / التجهيز", options: OPTIONS.furnished, multi: true },
-        { key: "pool", label: "المسبح", options: OPTIONS.pool },
+        { key: "deedType", label: "نوع الفراغة", options: OPTIONS.deedType, multi: true },
+        { key: "floor", label: "الطابق", range: true },
         { key: "condition", label: "الحالة / الجاهزية", options: OPTIONS.condition, multi: true },
-        { key: "baths", label: "عدد الحمامات", multi: [1, 2, 3, 4], plusLast: true, advanced: true },
+        { key: "pool", label: "المسبح", options: OPTIONS.pool },
+        { key: "frontage", label: "الواجهة (متر، على الأقل)", min: [3, 5, 8, 10, 15, 20] },
         { key: "buildingYear", label: "سنة البناء", range: true, advanced: true },
-        { key: "balcony", label: "بلكون / تراس", options: OPTIONS.yesNo, advanced: true },
+        { key: "heating", label: "التدفئة / التكييف", options: OPTIONS.heating, advanced: true, multi: true },
         { key: "elevator", label: "مصعد", options: OPTIONS.yesNo, advanced: true },
         { key: "parking", label: "موقف سيارة / كراج", options: OPTIONS.yesNo, advanced: true },
-        { key: "heating", label: "التدفئة / التكييف", options: OPTIONS.heating, advanced: true, multi: true },
+        { key: "balcony", label: "بلكون / تراس", options: OPTIONS.yesNo, advanced: true },
         { key: "garden", label: "حديقة", options: OPTIONS.yesNo, advanced: true },
         { key: "seaView", label: "إطلالة بحرية", options: OPTIONS.yesNo, advanced: true },
         { key: "roadAccess", label: "على طريق", options: OPTIONS.yesNo, advanced: true },
@@ -3203,25 +3214,25 @@
         { key: "professionGroup", label: "المجموعة", options: OPTIONS.professionGroup },
         { key: "serviceCat", label: "المهنة", options: OPTIONS.serviceCat },
         { key: "professionType", label: "النوع", options: OPTIONS.professionType },
-        { key: "serviceMode", label: "طريقة تقديم الخدمة", options: OPTIONS.serviceMode, advanced: true, multi: true },
-        { key: "availability", label: "التوفر", options: OPTIONS.availability, advanced: true, multi: true }
+        { key: "serviceMode", label: "طريقة تقديم الخدمة", options: OPTIONS.serviceMode, multi: true },
+        { key: "availability", label: "التوفر", options: OPTIONS.availability, multi: true }
       ],
       shops: [
         { key: "shopCat", label: "نوع المحل", options: OPTIONS.shopCat, multi: true },
-        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, advanced: true, multi: true },
-        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, advanced: true, multi: true }
+        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true },
+        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true }
       ],
       restaurants: [
         { key: "cuisine", label: "نوع المطعم", options: OPTIONS.cuisine, multi: true },
         { key: "deliveryMode", label: "التوصيل / الاستلام", options: OPTIONS.deliveryMode, multi: true },
         { key: "priceLevel", label: "مستوى الأسعار", options: OPTIONS.priceLevel, multi: true },
-        { key: "seating", label: "الجلسة", options: OPTIONS.seating, advanced: true, multi: true },
-        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, advanced: true, multi: true }
+        { key: "seating", label: "الجلسة", options: OPTIONS.seating, multi: true },
+        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true }
       ],
       store: [
         { key: "storeCat", label: "الفئة", options: OPTIONS.storeCat, multi: true },
-        { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition, advanced: true, multi: true },
-        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, advanced: true, multi: true }
+        { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition, multi: true },
+        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true }
       ]
     };
 
@@ -3979,7 +3990,7 @@ function isFeaturedListing(item) {
        with no known list (Damascus neighbourhood) there is no dropdown
        and the field stays free text. */
     const VILLAGE_PICKERS = {
-      filterVillage: { gov: "filterGov", district: "filterDistrict", area: "filterArea", menu: "filterVillageMenu", btn: "filterVillageBtn", picker: "filterVillagePicker", onSelect: () => renderListings() },
+      filterVillage: { gov: "filterGov", district: "filterDistrict", area: "filterArea", menu: "filterVillageMenu", btn: "filterVillageBtn", picker: "filterVillagePicker", onSelect: () => { renderListings(); closeFilterChips(); } },
       pubVillage: { gov: "pubGov", district: "pubDistrict", area: "pubArea", menu: "pubVillageMenu", btn: "pubVillageBtn", picker: "pubVillagePicker", onSelect: null }, bizVillage:{gov:"bizGov",district:"",area:"bizArea",menu:"bizVillageMenu",btn:"bizVillageBtn",picker:"bizVillagePicker",onSelect:null}
     };
     function villageOptionsFor(inputId) {
@@ -4193,8 +4204,12 @@ function isFeaturedListing(item) {
     }
 
 
-    /* willhaben-style filter chips: one dropdown panel open at a time,
-       close on outside tap / Escape / تم / single-select choice. */
+    /* willhaben-style filter chips: one dropdown panel open at a time.
+       The chip rectangle shows only the filter name (never the chosen
+       value like حلب or طابو أخضر); a dark chip means a value is chosen
+       inside. Choosing from the dropdown list closes it straight away;
+       tap the same chip again to refine/add, or another chip for the
+       next filter. Numeric fields (price/range) keep «تم». */
     function toggleFilterChip(name) {
       const panel = $(`panel_${name}`), chip = $(`chip_${name}`);
       if (!panel || !chip) return;
@@ -4211,11 +4226,15 @@ function isFeaturedListing(item) {
       if (wrap && !wrap.contains(e.target)) closeFilterChips();
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeFilterChips(); });
-    // Single-select dynamic filters close their panel on choice;
-    // multi-select pills stay open until «تم» so several can be ticked.
+    // Any choice from a dropdown list closes its panel: dynamic
+    // selects, multi-select pills, and the location selects
+    // (محافظة/منطقة/مدينة, radius). Selections persist, so reopening
+    // the chip shows them ticked and more can be added.
     document.addEventListener("change", e => {
       const el = e.target;
-      if (el && el.matches && el.matches("#dynamicSectionFilters select[data-f]")) closeFilterChips();
+      if (el && el.matches && el.matches(
+        "#dynamicSectionFilters select[data-f], #dynamicSectionFilters input[data-multi], #panel_location select, #radiusToggle"
+      )) closeFilterChips();
     });
 
     /* Restaurant search suggestions: dish + restaurant names from the
@@ -4325,11 +4344,10 @@ function isFeaturedListing(item) {
       const q = $("filterQuery"); if (!q) return;
       q.value = ""; hideRestaurantSuggestions(); renderListings(); q.focus();
     }
-    function chipSet(name, value) {
-      const chip = $(`chip_${name}`), val = $(`chipVal_${name}`);
-      if (!chip || !val) return;
-      val.textContent = value ? `: ${value}` : "";
-      chip.classList.toggle("active", !!value);
+    function chipSet(name, active) {
+      const chip = $(`chip_${name}`);
+      if (!chip) return;
+      chip.classList.toggle("active", !!active);
     }
     function updateFilterChips() {
       if (!$("filterPanel")) return;
@@ -4337,31 +4355,18 @@ function isFeaturedListing(item) {
       if (clearBtn) clearBtn.hidden = !($("filterQuery")?.value || "").trim();
       const loc = [$("filterVillage")?.value, $("filterArea")?.value, $("filterDistrict")?.value, $("filterGov")?.value]
         .map(v => (v || "").trim()).filter(Boolean)[0] || "";
-      chipSet("location", state.radiusOn ? `${loc ? loc + " • " : ""}${state.radiusKm} كم` : loc);
+      chipSet("location", !!loc || state.radiusOn);
       const pMin = $("fPriceMin")?.value, pMax = $("fPriceMax")?.value;
-      chipSet("price", pMin || pMax ? `${pMin || "0"} - ${pMax || "∞"}` : "");
+      chipSet("price", !!(pMin || pMax));
       const seenKeys = new Set();
       document.querySelectorAll("#dynamicSectionFilters [data-f]").forEach(el => {
         const key = el.dataset.f;
         if (seenKeys.has(key) || !$(`chip_f_${key}`)) return; // advanced: counted on its chip
         seenKeys.add(key);
         const els = [...document.querySelectorAll(`#panel_f_${key} [data-f="${key}"]`)];
-        let value = "";
-        const checked = els.filter(x => x.type === "checkbox" && x.checked);
-        if (checked.length) {
-          const labels = checked.map(x => x.dataset.label || x.value);
-          value = labels.length > 2 ? `${labels[0]}، ${labels[1]} +${labels.length - 2}` : labels.join("، ");
-        } else if (els.length > 1 && els[0].type !== "checkbox") {
-          const vals = els.map(x => x.value).filter(Boolean);
-          if (vals.length) value = els.map(x => x.value || "…").join(" - ");
-        } else if (els[0] && els[0].value) {
-          const one = els[0];
-          value = one.tagName === "SELECT"
-            ? (one.options[one.selectedIndex]?.dataset.label || one.value)
-            : one.value;
-          if (one.dataset.op === "gte" && one.tagName === "SELECT") value = `${one.value}+`;
-        }
-        chipSet(`f_${key}`, value);
+        const active = els.some(x => !x.disabled &&
+          (x.type === "checkbox" ? x.checked : x.value !== ""));
+        chipSet(`f_${key}`, active);
       });
       const advChip = $("chip_advanced");
       if (advChip) {
@@ -4374,19 +4379,28 @@ function isFeaturedListing(item) {
       }
     }
 
+    // Chip order by importance: العنوان (الموقع) first, then السعر,
+    // then the section filters in SECTION_FILTERS order, فلاتر إضافية
+    // and reset last. Services keep price last (location, group,
+    // profession, type, mode, availability, price); restaurants put
+    // the price range after نوع المطعم/التوصيل/مستوى الأسعار.
     function syncFilterChipOrder(sectionId) {
       const setOrder = (el, order) => { if (el) el.style.order = String(order); };
       setOrder($("chip_location"), 1);
       const dynamic = [...document.querySelectorAll("#dynamicChips .filter-chip")];
+      const adv = dynamic.filter(c => c.id === "chip_advanced");
+      const main = dynamic.filter(c => c.id !== "chip_advanced");
       if (sectionId === "services") {
-        const order = { chip_f_professionGroup: 2, chip_f_serviceCat: 3,
-          chip_f_professionType: 4, chip_advanced: 6 };
-        dynamic.forEach(chip => setOrder(chip, order[chip.id] || 5));
+        main.forEach((chip, i) => setOrder(chip, 2 + i));
+        setOrder($("chip_price"), 2 + main.length);
+      } else if (sectionId === "restaurants") {
+        main.forEach((chip, i) => setOrder(chip, i < 3 ? 2 + i : 3 + i));
         setOrder($("chip_price"), 5);
       } else {
         setOrder($("chip_price"), 2);
-        dynamic.forEach((chip, i) => setOrder(chip, 3 + i));
+        main.forEach((chip, i) => setOrder(chip, 3 + i));
       }
+      adv.forEach(chip => setOrder(chip, 90));
       setOrder(document.querySelector("#filterChipBar .reset-chip"), 100);
     }
 
@@ -4481,9 +4495,9 @@ function isFeaturedListing(item) {
       // willhaben-style: each main filter is a chip opening its own
       // dropdown panel; advanced filters share one chip/panel.
       $("dynamicChips").innerHTML = mainDefs.map(d =>
-        `<button type="button" class="filter-chip" id="chip_f_${d.key}" aria-expanded="false" aria-controls="panel_f_${d.key}" onclick="toggleFilterChip('f_${d.key}')"><span>${d.label}</span><span class="chip-value" id="chipVal_f_${d.key}"></span><span class="chev">▾</span></button>`).join("")
+        `<button type="button" class="filter-chip" id="chip_f_${d.key}" aria-expanded="false" aria-controls="panel_f_${d.key}" onclick="toggleFilterChip('f_${d.key}')"><span>${d.label}</span><span class="chev">▾</span></button>`).join("")
         + (advDefs.length
-          ? `<button type="button" class="filter-chip" id="chip_advanced" aria-expanded="false" aria-controls="panel_advanced" onclick="toggleFilterChip('advanced')"><span>فلاتر إضافية</span><span class="chip-value" id="advFilterCount"></span><span class="chev">▾</span></button>` : "");
+          ? `<button type="button" class="filter-chip" id="chip_advanced" aria-expanded="false" aria-controls="panel_advanced" onclick="toggleFilterChip('advanced')"><span>فلاتر إضافية</span><span class="chip-count" id="advFilterCount"></span><span class="chev">▾</span></button>` : "");
       $("dynamicSectionFilters").innerHTML = mainDefs.map(d =>
         `<div class="chip-panel" id="panel_f_${d.key}" hidden>${fieldHtml(d)}<button type="button" class="chip-panel-done" onclick="closeFilterChips()">تم</button></div>`).join("")
         + (advDefs.length
@@ -4540,6 +4554,7 @@ function isFeaturedListing(item) {
       input.value = Number(input.value) === km ? "" : km;
       syncMileageChips();
       renderListings();
+      closeFilterChips();
     }
 
     function syncMileageChips() {
