@@ -415,6 +415,15 @@
     .section-search input:focus { outline:none; border-color:var(--primary-2); }
     .search-clear { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); width:38px; height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted, inherit); font-size:1.05rem; cursor:pointer; }
     .search-clear[hidden] { display:none; }
+    .search-suggest { position:absolute; z-index:80; inset-inline:0; top:calc(100% + 6px); max-height:320px; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:6px; }
+    .search-suggest[hidden] { display:none; }
+    .search-suggest-option { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:9px 12px; border:0; border-radius:12px; background:transparent; color:var(--ink, inherit); font:inherit; text-align:start; cursor:pointer; box-sizing:border-box; }
+    .search-suggest-option:hover, .search-suggest-option.active { background:var(--primary-soft); }
+    .search-suggest-badge { flex:0 0 auto; font-size:.72rem; font-weight:800; color:var(--primary); background:var(--primary-soft); padding:4px 8px; border-radius:999px; }
+    .search-suggest-main { flex:1; min-width:0; }
+    .search-suggest-main strong, .search-suggest-main small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .search-suggest-main small { color:var(--muted); font-size:.82rem; margin-top:2px; }
+    .search-suggest-extra { flex:0 0 auto; color:var(--muted); font-size:.85rem; font-weight:700; white-space:nowrap; }
     .sort-row { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
     .sort-row label { font-weight:700; }
     .sort-row select { min-height:44px; padding:9px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-weight:600; }
@@ -888,6 +897,13 @@
   .menu-btn{order:-1}.top-actions{display:flex;gap:8px;margin-inline-start:auto}.top-actions{order:-1;margin-inline-end:auto}.brand{order:2;margin-inline-start:auto}.brand{flex-direction:row-reverse}
     .menu-editor{display:grid;gap:10px}.menu-row{display:grid;grid-template-columns:64px 1fr 90px;gap:8px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--surface)}
     .menu-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#eee}.menu-row .fields{display:grid;gap:6px}.menu-list{display:grid;gap:8px;margin-top:8px}
+    .mi-name-wrap{position:relative}.mi-suggest{position:absolute;z-index:30;top:calc(100% + 4px);inset-inline:0;background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.18);max-height:280px;overflow:auto;padding:6px}
+    .mi-suggest button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;border-radius:10px;padding:7px;cursor:pointer;color:inherit;font:inherit}
+    .mi-suggest button:hover,.mi-suggest button:focus{background:rgba(23,63,44,.08)}
+    .mi-suggest img{width:44px;height:44px;border-radius:9px;object-fit:cover;flex:0 0 auto}
+    .mi-suggest small{display:block;opacity:.72}.mi-similar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .mi-similar span{font-size:.82rem;opacity:.75}.mi-similar button{border:1px solid var(--line,#ddd);background:rgba(23,63,44,.06);border-radius:999px;padding:4px 10px;cursor:pointer;color:inherit;font:inherit;font-size:.85rem}
+    .mi-img-note{font-size:.75rem;opacity:.7;margin-top:4px}
     .menu-item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px}.menu-item img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:0 0 auto}
     .menu-item .grow{flex:1}.menu-price{font-weight:800;color:var(--primary-2);white-space:nowrap}
 .menu-brochure{margin-top:18px;background:linear-gradient(90deg,#fffaf0,#fffdf7 48%,#f7ecd7 50%,#fffdf7 52%,#fffaf0);border:1px solid #e5d3ae;border-radius:6px 18px 18px 6px;box-shadow:0 14px 34px rgba(90,60,10,.18),inset 0 0 0 6px #fff8e8;padding:22px 18px;position:relative;overflow:hidden}
@@ -1013,8 +1029,9 @@
         <div class="search-sort-block">
           <div class="section-search">
             <label class="sr-only" for="filterQuery">بحث بالكلمات</label>
-            <input type="search" id="filterQuery" placeholder="ماذا تبحث؟" oninput="renderListings()" />
+            <input type="search" id="filterQuery" placeholder="ماذا تبحث؟" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="restaurantSuggest" aria-autocomplete="list" oninput="onFilterQueryInput()" onfocus="updateRestaurantSuggestions()" onkeydown="onFilterQueryKeydown(event)" onblur="hideRestaurantSuggestions()" />
             <button type="button" class="search-clear" id="filterQueryClear" aria-label="مسح البحث" title="مسح البحث" hidden onclick="clearFilterQuery()">✕</button>
+            <div class="search-suggest" id="restaurantSuggest" role="listbox" aria-label="اقتراحات البحث" hidden></div>
           </div>
           <div class="sort-row">
             <label for="sortBy"><span>الترتيب</span>:</label>
@@ -2968,6 +2985,7 @@ function isFeaturedListing(item) {
 
     function goHome() {
       state.currentSection = null;
+      hideRestaurantSuggestions();
       $("sectionView").classList.add("hidden");
       $("homeView").classList.remove("hidden");
       renderTopNav();
@@ -2981,6 +2999,8 @@ function isFeaturedListing(item) {
       $("sectionView").classList.remove("hidden");
       const sec = SECTIONS.find(s => s.id === sectionId);
       $("sectionHeading").innerHTML = `<i data-lucide="${sec.icon}"></i> ${sec.title}`;
+      $("filterQuery").placeholder = sectionId === "restaurants" ? "ابحث عن مطعم أو صنف… مثال: بيتزا" : "ماذا تبحث؟";
+      hideRestaurantSuggestions();
       $("priceGroup").classList.toggle("hidden", sectionId === "shops");
       $("chip_price").classList.toggle("hidden", sectionId === "shops");
       closeFilterChips();
@@ -3634,9 +3654,113 @@ function isFeaturedListing(item) {
       const el = e.target;
       if (el && el.matches && el.matches("#dynamicSectionFilters select[data-f]")) closeFilterChips();
     });
+
+    /* Restaurant search suggestions: dish + restaurant names from the
+       actual restaurant profiles, shown only in the restaurants section. */
+    let restaurantSuggestIndex = -1;
+    function restaurantSearchTerm(v) {
+      const n = normalizeAr(normalizeDigits(v || ""));
+      return { pizza: "بيتزا", burger: "برغر", shawarma: "شاورما", pasta: "باستا" }[n] || n;
+    }
+    function hideRestaurantSuggestions() {
+      const box = $("restaurantSuggest"), input = $("filterQuery");
+      if (box) { box.hidden = true; box.innerHTML = ""; }
+      restaurantSuggestIndex = -1;
+      if (input) { input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
+    }
+    function restaurantSuggestions(raw) {
+      const term = restaurantSearchTerm(raw);
+      if (!term || state.currentSection !== "restaurants") return [];
+      const found = new Map();
+      const add = (value, type, sub, extra) => {
+        value = String(value || "").trim();
+        if (!value) return;
+        const key = type + "|" + normalizeAr(value);
+        if (!found.has(key)) found.set(key, { value, type, sub: sub || "", extra: extra || "", count: 1 });
+        return found.get(key);
+      };
+      listings.filter(l => l.section === "restaurants" && isBusinessProfile(l)).forEach(l => {
+        add(l.title, "restaurant", [l.cuisine, l.gov, l.area].filter(Boolean).join(" • "));
+        sanitizeMenuItems(l.menuItems).forEach(x => {
+          const hit = add(x.name, "dish", [x.category, l.title].filter(Boolean).join(" • "),
+            x.price ? "$" + x.price : "");
+          if (hit && hit.count >= 1 && normalizeAr(hit.sub).indexOf(normalizeAr(l.title)) < 0) {
+            hit.count += 1;
+            hit.sub = [x.category, "في " + hit.count + " مطاعم"].filter(Boolean).join(" • ");
+            if (x.price) hit.extra = "ابتداءً $" + Math.min(parseFloat(String(hit.extra).replace(/[^0-9.]/g, "")) || x.price, x.price);
+          }
+        });
+      });
+      const score = item => {
+        const name = normalizeAr(item.value);
+        if (name.startsWith(term)) return 0;
+        if (name.split(" ").some(w => w.startsWith(term))) return 1;
+        if (name.includes(term)) return 2;
+        if (term.length >= 3 && normalizeAr(item.sub).includes(term)) return 3;
+        return 9;
+      };
+      return [...found.values()]
+        .map(item => ({ ...item, score: score(item) }))
+        .filter(item => item.score < 9 && normalizeAr(item.value) !== term)
+        .sort((a, b) => a.score - b.score
+          || (a.type === b.type ? 0 : a.type === "dish" ? -1 : 1)
+          || a.value.localeCompare(b.value, "ar"))
+        .slice(0, 8);
+    }
+    function updateRestaurantSuggestions() {
+      const box = $("restaurantSuggest"), input = $("filterQuery");
+      if (!box || !input || state.currentSection !== "restaurants") { hideRestaurantSuggestions(); return; }
+      const items = restaurantSuggestions(input.value);
+      if (!items.length) { hideRestaurantSuggestions(); return; }
+      box.innerHTML = items.map((item, i) => `<button type="button" class="search-suggest-option" id="restaurantSuggest${i}" role="option" aria-selected="false" data-value="${esc(item.value)}" onmousedown="event.preventDefault();pickRestaurantSuggestion(this)"><span class="search-suggest-badge">${item.type === "dish" ? "صنف" : "مطعم"}</span><span class="search-suggest-main"><strong data-no-i18n>${esc(item.value)}</strong>${item.sub ? `<small data-no-i18n>${esc(item.sub)}</small>` : ""}</span>${item.extra ? `<span class="search-suggest-extra" data-no-i18n>${esc(item.extra)}</span>` : ""}</button>`).join("");
+      box.hidden = false;
+      restaurantSuggestIndex = -1;
+      input.setAttribute("aria-expanded", "true");
+      input.removeAttribute("aria-activedescendant");
+    }
+    function onFilterQueryInput() { renderListings(); updateRestaurantSuggestions(); }
+    function pickRestaurantSuggestion(btn) {
+      const input = $("filterQuery");
+      if (!input || !btn) return;
+      input.value = btn.dataset.value || "";
+      hideRestaurantSuggestions();
+      renderListings();
+      input.focus();
+    }
+    function setRestaurantSuggestIndex(i) {
+      const box = $("restaurantSuggest"), input = $("filterQuery");
+      const options = box ? [...box.querySelectorAll(".search-suggest-option")] : [];
+      if (!options.length) return;
+      restaurantSuggestIndex = (i + options.length) % options.length;
+      options.forEach((el, j) => {
+        el.classList.toggle("active", j === restaurantSuggestIndex);
+        el.setAttribute("aria-selected", j === restaurantSuggestIndex ? "true" : "false");
+      });
+      const active = options[restaurantSuggestIndex];
+      if (input) input.setAttribute("aria-activedescendant", active.id);
+      active.scrollIntoView({ block: "nearest" });
+    }
+    function onFilterQueryKeydown(e) {
+      if (state.currentSection !== "restaurants") return;
+      const box = $("restaurantSuggest");
+      if (e.key === "Escape") { hideRestaurantSuggestions(); return; }
+      if (!box || box.hidden) {
+        if (e.key === "ArrowDown") { e.preventDefault(); updateRestaurantSuggestions(); setRestaurantSuggestIndex(0); }
+        return;
+      }
+      if (e.key === "ArrowDown") { e.preventDefault(); setRestaurantSuggestIndex(restaurantSuggestIndex + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setRestaurantSuggestIndex(restaurantSuggestIndex - 1); }
+      else if (e.key === "Enter" && restaurantSuggestIndex >= 0) {
+        e.preventDefault();
+        pickRestaurantSuggestion(box.querySelectorAll(".search-suggest-option")[restaurantSuggestIndex]);
+      }
+    }
+    document.addEventListener("click", e => {
+      if (!e.target.closest || !e.target.closest(".section-search")) hideRestaurantSuggestions();
+    });
     function clearFilterQuery() {
       const q = $("filterQuery"); if (!q) return;
-      q.value = ""; renderListings(); q.focus();
+      q.value = ""; hideRestaurantSuggestions(); renderListings(); q.focus();
     }
     function chipSet(name, value) {
       const chip = $(`chip_${name}`), val = $(`chipVal_${name}`);
@@ -3824,6 +3948,7 @@ function isFeaturedListing(item) {
       const fv = $("filterVillage"); if (fv) fv.value = "";
       fillVillageList("villageList", "", "");
       $("filterQuery").value = "";
+      hideRestaurantSuggestions();
       $("fPriceMin").value = ""; $("fPriceMax").value = "";
       $("sortBy").value = "new";
       state.pin = null;
@@ -3863,11 +3988,34 @@ function isFeaturedListing(item) {
     function restaurantOffersProblem(prefix){return [...document.querySelectorAll('[data-offer-row="'+prefix+'"]')].some(r=>!r.querySelector(".of-title").value.trim()&&(r.querySelector(".of-desc").value.trim()||r.querySelector(".of-code").value.trim()||r.querySelector(".of-discount").value.trim()));}
     function menuHtml(item){if(!item||item.section!=="restaurants"||!isBusinessProfile(item))return"";const items=sanitizeMenuItems(item.menuItems);if(!items.length)return"";const cats=[...new Set(items.map(x=>x.category))];const slug=c=>encodeURIComponent(c);return `<section class="menu-brochure" aria-label="قائمة الطعام"><div class="brochure-cover"><small>MENU • قائمة الطعام</small><h3 data-no-i18n>${esc(item.title||"")}</h3><p data-no-i18n>${esc(item.cuisine||"")}${item.shopHours?" • "+esc(item.shopHours):""}</p></div><nav class="brochure-tabs">${cats.map(c=>`<a href="#menu-${slug(c)}" data-no-i18n>${esc(c)}</a>`).join("")}</nav><div class="brochure-pages">${cats.map(c=>`<div class="brochure-page" id="menu-${slug(c)}"><h4 data-no-i18n>${esc(c)}</h4>${items.filter(x=>x.category===c).map(x=>`<div class="brochure-item">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">`:`<span class="no-img" style="width:58px;height:58px;border-radius:50%"><i data-lucide="utensils"></i></span>`}<div class="grow"><div class="brochure-line"><strong data-no-i18n>${esc(x.name)}</strong><span class="brochure-dots"></span><span class="brochure-price">$${fmt(x.price)}</span></div>${x.desc?`<div class="meta" data-no-i18n>${esc(x.desc)}</div>`:""}</div></div>`).join("")}</div>`).join("")}</div><div class="brochure-foot">الأسعار بالدولار • للطلب تواصل مع المطعم مباشرة</div></section>`;}
     function deliveryHtml(item){if(item.section!=="restaurants")return"";const bits=[item.deliveryMode,item.deliveryTime?("وقت التوصيل: "+item.deliveryTime):"",item.deliveryFee!=null&&item.deliveryFee!==""?("أجرة التوصيل: $"+fmt(item.deliveryFee)):"",item.minOrder?("الحد الأدنى: $"+fmt(item.minOrder)):"",item.deliveryPlatform?("منصة التوصيل: "+item.deliveryPlatform):""].filter(Boolean);const url=/^https?:\/\//i.test(item.deliveryPlatformUrl||"")?item.deliveryPlatformUrl:"";return bits.length||url?`<div style="margin-top:12px"><strong>التوصيل والطلب</strong><div class="badges" style="margin-top:6px">${bits.map(b=>`<span class="badge badge-neutral">${esc(b)}</span>`).join("")}</div>${url?`<a class="btn-primary" style="margin-top:8px" href="${esc(url)}" target="_blank" rel="noopener">اطلب عبر منصة التوصيل</a>`:""}</div>`:"";}
-    function menuRowHtml(prefix,x){x=x||{};return `<div class="menu-row" data-menu-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label></div><div class="fields"><input class="mi-name" maxlength="80" placeholder="اسم الصنف *" value="${esc(x.name||"")}"><input class="mi-cat" maxlength="40" placeholder="القسم: مشاوي / سندويش..." value="${esc(x.category||"")}"><input class="mi-desc" maxlength="160" placeholder="وصف قصير (اختياري)" value="${esc(x.desc||"")}"></div><div class="fields"><input class="mi-price" type="number" min="0" step="0.25" placeholder="السعر $" value="${x.price||""}"><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.menu-row').remove()">حذف</button></div></div>`;}
-    function menuEditorHtml(prefix,items){return `<div class="field"><label>قائمة الطعام (صنف واحد على الأقل: الاسم والسعر، والصورة صغيرة بجانب كل صنف)</label><div class="menu-editor" id="${prefix}MenuRows">${(items&&items.length?items:[{}]).map(x=>menuRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addMenuRow('${prefix}')">+ إضافة صنف</button></div>`;}
-    function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40)b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));icons();}
+    // Dish suggestions grouped by family: typing a name offers close dishes
+    // (e.g. شاورما دجاج / لحم / عربي) with a suggested photo; the owner can
+    // keep the suggested photo or upload their own instead.
+    const DISH_GROUPS=[
+      {cat:"سندويش",img:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=80",items:[["شاورما دجاج","ثوم ومخلل وبطاطا"],["شاورما لحم","طحينة وبقدونس وبصل"],["شاورما عربي","مقطعة مع بطاطا وثومية"],["صحن شاورما دجاج","مع بطاطا وسلطة وثومية"],["صحن شاورما لحم","مع بطاطا وسلطة وطحينة"],["فاهيتا دجاج","فلفل وبصل وجبنة"],["زنجر دجاج","دجاج مقرمش وصوص حار"],["فلافل","طحينة وخضار ومخلل"]]},
+      {cat:"مشاوي",img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80",items:[["مشاوي مشكلة","كباب وشقف مع خبز وسلطات"],["كباب حلبي","لحم مفروم متبل على الفحم"],["شقف لحم","قطع لحم مشوية على الفحم"],["شيش طاووق","دجاج متبل مشوي"],["جوانح مشوية","جوانح دجاج متبلة"],["فروج مشوي","فروج كامل على الفحم"],["نصف فروج مشوي","مع بطاطا وثومية"],["كبة مشوية","كبة على الفحم مع جوز"]]},
+      {cat:"بيتزا",img:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80",items:[["بيتزا مارغريتا","طماطم وموزاريلا وريحان"],["بيتزا خضار","فلفل وفطر وزيتون وذرة"],["بيتزا دجاج","دجاج وفطر وموزاريلا"],["بيتزا لحم","لحم مفروم وفلفل وموزاريلا"],["بيتزا أجبان","تشكيلة أجبان"],["بيتزا فطر","فطر طازج وموزاريلا"]]},
+      {cat:"برغر",img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80",items:[["برغر لحم كلاسيك","جبنة وخس وصوص خاص"],["تشيز برغر","جبنة مضاعفة"],["برغر دجاج","صدر دجاج مقرمش"],["برغر دبل","قطعتا لحم وجبنة"],["وجبة برغر","برغر مع بطاطا ومشروب"]]},
+      {cat:"باستا",img:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&q=80",items:[["باستا ألفريدو","كريمة ودجاج وفطر"],["باستا بولونيز","صوص طماطم ولحم مفروم"],["باستا خضار","خضار موسمية وصوص طماطم"],["لازانيا","طبقات باستا ولحم وجبنة"]]},
+      {cat:"سلطات ومقبلات",img:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80",items:[["فتوش","خضار طازجة وخبز محمص"],["تبولة","بقدونس وبرغل وطماطم"],["حمص بالطحينة","مع زيت زيتون وخبز"],["متبل باذنجان","طحينة ورمان"],["بابا غنوج","باذنجان مشوي وخضار"],["بطاطا مقلية","بهارات خاصة"],["بطاطا بالجبنة","جبنة ذائبة وصوص"],["كبة مقلية","حشوة لحم وجوز"],["سمبوسك جبنة","عجينة مقرمشة وجبنة"],["سمبوسك لحم","عجينة مقرمشة ولحم"]]},
+      {cat:"أطباق رئيسية",img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80",items:[["مقلوبة دجاج","أرز وباذنجان ودجاج"],["مقلوبة لحم","أرز وباذنجان ولحم"],["محاشي مشكلة","كوسا وباذنجان وفلفل"],["فتة حمص","خبز وحمص وطحينة وسمنة"],["فتة دجاج","أرز ودجاج ولبن"],["منسف لحم","أرز ولحم وجميد"],["كبسة دجاج","أرز متبل ودجاج"],["مندي لحم","أرز مدخن ولحم"],["شاكرية لحم","لبن مطبوخ ولحم وأرز"],["ملوخية دجاج","مع أرز وليمون"]]},
+      {cat:"حلويات ومشروبات",img:"https://images.unsplash.com/photo-1551024506-0bccd828d307?w=400&q=80",items:[["كنافة نابلسية","جبنة وقطر وفستق"],["حلاوة الجبن","قشطة وقطر وفستق"],["بوظة عربية","مستكة وفستق حلبي"],["عصير برتقال طازج","برتقال طبيعي"],["ليموناضة نعناع","ليمون ونعناع طازج"],["قهوة عربية","قهوة بالهيل"],["شاي","شاي ساخن"]]}
+    ];
+    const DISH_SUGGESTIONS=DISH_GROUPS.flatMap(g=>g.items.map(([name,desc])=>({name,desc,cat:g.cat,img:g.img})));
+    function normDish(t){return String(t||"").toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();}
+    function dishMatches(q){const n=normDish(q);if(n.length<2)return[];const alias={pizza:"بيتزا",burger:"برغر",shawarma:"شاورما",pasta:"باستا"};const key=alias[n]||n;return DISH_SUGGESTIONS.map((d,i)=>({d,i,score:normDish(d.name).startsWith(key)?0:normDish(d.name).includes(key)?1:normDish(d.cat).includes(key)?2:9})).filter(x=>x.score<9).sort((a,b)=>a.score-b.score||a.i-b.i).slice(0,8);}
+    function similarDishes(name){const d=DISH_SUGGESTIONS.find(x=>x.name===name);if(!d)return[];const fam=DISH_GROUPS.find(g=>g.cat===d.cat);if(!fam)return[];const all=fam.items.map(([n])=>n).filter(n=>n!==name);const head=name.split(" ")[0];const close=all.filter(n=>n.includes(head));return (close.length?close:all).slice(0,5);}
+    function menuRowHtml(prefix,x){x=x||{};return `<div class="menu-row" data-menu-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة من عندي<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label><div class="mi-img-note"></div></div><div class="fields"><div class="mi-name-wrap"><input class="mi-name" maxlength="80" placeholder="اكتب اسم الصنف واختر اقتراحاً *" autocomplete="off" value="${esc(x.name||"")}" oninput="onDishNameInput(this)" onfocus="onDishNameInput(this)" onblur="setTimeout(()=>hideDishSuggest(this),180)"><div class="mi-suggest" hidden></div></div><input class="mi-cat" maxlength="40" placeholder="القسم: مشاوي / سندويش..." value="${esc(x.category||"")}"><input class="mi-desc" maxlength="160" placeholder="وصف قصير (اختياري)" value="${esc(x.desc||"")}"><div class="mi-similar"></div></div><div class="fields"><input class="mi-price" type="number" min="0" step="0.25" placeholder="السعر $" value="${x.price||""}"><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.menu-row').remove()">حذف</button></div></div>`;}
+    function hideDishSuggest(input){const box=input.closest(".mi-name-wrap")?.querySelector(".mi-suggest");if(box)box.hidden=true;}
+    function onDishNameInput(input){const box=input.closest(".mi-name-wrap").querySelector(".mi-suggest");const m=dishMatches(input.value);if(!m.length){box.hidden=true;box.innerHTML="";return;}box.innerHTML=m.map(({d,i})=>`<button type="button" onmousedown="event.preventDefault();pickDish(this,${i})"><img src="${esc(d.img)}" alt="" loading="lazy"><span><strong data-no-i18n>${esc(d.name)}</strong><small data-no-i18n>${esc(d.cat)} • ${esc(d.desc)}</small></span></button>`).join("");box.hidden=false;}
+    function pickDish(btn,idx){const d=DISH_SUGGESTIONS[idx];if(!d)return;const row=btn.closest(".menu-row");row.querySelector(".mi-name").value=d.name;row.querySelector(".mi-cat").value=d.cat;const desc=row.querySelector(".mi-desc");if(!desc.value.trim())desc.value=d.desc;const hid=row.querySelector(".mi-image"),img=row.querySelector("img"),note=row.querySelector(".mi-img-note");if(row.dataset.ownImage!=="1"){hid.value=d.img;img.src=d.img;img.hidden=false;if(note)note.textContent="صورة مقترحة — أو ارفع صورتك";}hideDishSuggest(row.querySelector(".mi-name"));showSimilarDishes(row,d.name);row.querySelector(".mi-price").focus();}
+    function showSimilarDishes(row,name){const box=row.querySelector(".mi-similar");const sim=similarDishes(name);box.innerHTML=sim.length?`<span>أصناف قريبة، اضغط للإضافة:</span>`+sim.map(n=>`<button type="button" onclick="addSimilarDish(this,'${esc(n)}')">+ ${esc(n)}</button>`).join(""):"";}
+    function addSimilarDish(btn,name){const row=btn.closest(".menu-row"),prefix=row.dataset.menuRow,box=$(prefix+"MenuRows");if(!box||box.children.length>=40)return;const d=DISH_SUGGESTIONS.find(x=>x.name===name);box.insertAdjacentHTML("beforeend",menuRowHtml(prefix,d?{name:d.name,category:d.cat,desc:d.desc,image:d.img}:{}));const nr=box.lastElementChild;if(d){nr.querySelector(".mi-img-note").textContent="صورة مقترحة — أو ارفع صورتك";showSimilarDishes(nr,d.name);nr.querySelector(".mi-price").focus();}icons();}
+    function sortMenuRows(prefix){const box=$(prefix+"MenuRows");if(!box)return;[...box.children].sort((a,b)=>(a.querySelector(".mi-cat").value||"").localeCompare(b.querySelector(".mi-cat").value||"","ar")||(a.querySelector(".mi-name").value||"").localeCompare(b.querySelector(".mi-name").value||"","ar")).forEach(r=>box.appendChild(r));}
+    function menuEditorHtml(prefix,items){return `<div class="field"><label>قائمة الطعام (صنف واحد على الأقل: الاسم والسعر، والصورة صغيرة بجانب كل صنف)</label><div class="hint" style="margin-bottom:8px">اكتب أول حروف الصنف واختر من الاقتراحات: بينحط القسم والوصف وصورة مقترحة، وفيك تبدّلها بصورة من عندك. الأصناف القريبة بتطلع تحت كل صنف لإضافتها بسرعة.</div><div class="menu-editor" id="${prefix}MenuRows">${(items&&items.length?items:[{}]).map(x=>menuRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addMenuRow('${prefix}')">+ إضافة صنف</button> <button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="sortMenuRows('${prefix}')">رتّب الأصناف المتقاربة مع بعض</button></div>`;}
+    function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40){b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));b.lastElementChild.querySelector(".mi-name").focus();}icons();}
     function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value})));}
-    function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);hid.value=c.toDataURL("image/jpeg",0.72);img.src=hid.value;img.hidden=false;URL.revokeObjectURL(url);};im.src=url;}
+    function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);hid.value=c.toDataURL("image/jpeg",0.72);img.src=hid.value;img.hidden=false;row.dataset.ownImage="1";const note=row.querySelector(".mi-img-note");if(note)note.textContent="صورتك الخاصة";URL.revokeObjectURL(url);};im.src=url;}
     function restaurantFieldsHtml(p,item){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${offersEditorHtml(p,item.restaurantOffers)}${menuEditorHtml(p,item.menuItems)}`;}
     function collectRestaurant(p){const menuItems=collectMenu(p);return{restaurantOffers:collectRestaurantOffers(p),cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
     function typeLabel(item) {
@@ -3965,10 +4113,12 @@ function isFeaturedListing(item) {
         if (!c || distanceKm(searchCenter(), c) > state.radiusKm) return false;
       }
 
-      const q = normalizeDigits($("filterQuery").value).trim().toLowerCase();
+      const qRaw = normalizeDigits($("filterQuery").value).trim().toLowerCase();
+      const q = item.section === "restaurants" ? restaurantSearchTerm(qRaw) : qRaw;
       if (q) {
         const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, item.storeCat, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, isPart(item) ? "قطعة غيار قطع غيار" : ""];
-        const hay = rawFields.filter(Boolean).concat(rawFields.filter(Boolean).map(v => tPhrase(String(v)))).join(" ").toLowerCase();
+        let hay = rawFields.filter(Boolean).concat(rawFields.filter(Boolean).map(v => tPhrase(String(v)))).join(" ").toLowerCase();
+        if (item.section === "restaurants") hay = normalizeAr(hay);
         if (!hay.includes(q)) return false;
       }
 
