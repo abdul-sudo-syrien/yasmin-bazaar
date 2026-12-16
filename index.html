@@ -757,6 +757,20 @@
     .admin-msg.error { background: #fdf0ef; color: #b42318; border: 1px solid #f3c6c2; }
     .admin-msg.ok { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--line); }
     .admin-list { display: flex; flex-direction: column; gap: 8px; }
+    .admin-section-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+    .admin-section-btn {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; text-align: start;
+    }
+    .admin-section-btn:hover, .admin-section-btn:focus-visible { border-color: var(--primary); }
+    .admin-section-btn.active { background: var(--primary); border-color: var(--primary); color: var(--surface); }
+    .admin-section-btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
+    .admin-section-count {
+      margin-inline-start: auto; min-width: 26px; padding: 1px 7px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary); font-size: 0.78rem; text-align: center;
+    }
+    .admin-section-btn.active .admin-section-count { background: var(--surface); }
     .admin-row {
       display: flex; gap: 10px; align-items: flex-start; padding: 10px;
       border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
@@ -1459,6 +1473,11 @@
         <button type="button" class="btn-secondary btn-sm" onclick="loadAdminPanelData()"><i data-lucide="refresh-cw"></i> تحديث</button>
       </div>
       <div class="admin-admins"><h3>📊 إحصائيات الموقع</h3><div id="adminStats"><div class="empty">جارٍ التحميل…</div></div></div>
+      <div class="admin-admins">
+        <h3>الإعلانات والملفات حسب القسم</h3>
+        <div class="hint">اختر قسماً أولاً، وبعدها تظهر إعلاناته وملفاته فقط حتى تتحكم بها. لا تظهر كل الأقسام معاً.</div>
+        <div class="admin-section-picker" id="adminSectionPicker"></div>
+      </div>
       <div class="admin-list" id="adminListingsList"></div>
       <div class="admin-admins"><h3>البلاغات</h3><div id="adminReportsList"></div></div>
       <div class="admin-admins"><h3>الأعضاء والحظر</h3><div id="adminUsersList"></div></div>
@@ -5531,7 +5550,7 @@ function isFeaturedListing(item) {
       adminSession = null;
       memberProfile = null;
       accountListings = [];
-      adminListings = []; adminAdmins = [];
+      adminListings = []; adminAdmins = []; adminSectionFilter = "";
       completeState.favorites.clear(); completeState.notifications = [];
       completeState.seenNotifIds = null; resetEditingState();
       saveAdminSession();
@@ -7761,6 +7780,7 @@ function isFeaturedListing(item) {
     const AUTH_SESSION_KEY = "yasmin_auth_session";
     let adminSession = null;   // unified member+admin session { access_token, refresh_token, expires_at, email, userId, emailConfirmed, role }
     let adminListings = [];    // raw Supabase rows, incl. hidden
+    let adminSectionFilter = ""; // "" = no section chosen yet: show no listings/profiles
     let adminAdmins = [];      // [{ email, role, created_at }]
 
     function loadAdminSession() {
@@ -8023,6 +8043,9 @@ function isFeaturedListing(item) {
       $("adminPanelModal").classList.add("open");
       const ownerSection = $("adminAdminsSection");
       if (ownerSection) ownerSection.hidden = !(adminSession && adminSession.role === "owner");
+      adminSectionFilter = "";
+      adminListings = [];
+      renderAdminListings();
       icons();
       loadAdminPanelData();
     }
@@ -8135,21 +8158,50 @@ function isFeaturedListing(item) {
       const sec = SECTIONS.find(x => x.id === id);
       return sec ? sec.title : String(id || "");
     }
+    function renderAdminSectionPicker() {
+      const box = $("adminSectionPicker");
+      if (!box) return;
+      const known = new Set(SECTIONS.map(sec => sec.id));
+      const extra = [...new Set(adminListings.map(r => r.section).filter(id => id && !known.has(id)))]
+        .map(id => ({ id, title: id, icon: "folder" }));
+      box.innerHTML = [...SECTIONS, ...extra].map(sec => {
+        const inSection = adminListings.filter(r => r.section === sec.id);
+        const pending = inSection.filter(r => r.status === "pending").length;
+        const active = adminSectionFilter === sec.id;
+        return `<button type="button" class="admin-section-btn${active ? " active" : ""}" data-admin-section="${esc(sec.id)}" aria-pressed="${active}">
+          <i data-lucide="${esc(sec.icon || "folder")}"></i><span>${esc(tPhrase(sec.title))}</span>
+          <span class="admin-section-count">${fmt(inSection.length)}</span>
+          ${pending ? `<span class="admin-badge is-pending">${esc(tPhrase("بانتظار الموافقة"))} ${fmt(pending)}</span>` : ""}
+        </button>`;
+      }).join("");
+      box.querySelectorAll("[data-admin-section]").forEach(btn =>
+        btn.addEventListener("click", () => {
+          adminSectionFilter = btn.dataset.adminSection || "";
+          renderAdminListings();
+        }));
+      icons();
+    }
     function renderAdminListings() {
       const box = $("adminListingsList");
       if (!box) return;
-      if (!adminListings.length) {
-        box.innerHTML = `<div class="empty">${esc(tPhrase("لا توجد إعلانات حقيقية بعد."))}</div>`;
+      renderAdminSectionPicker();
+      if (!adminSectionFilter) {
+        box.innerHTML = `<div class="empty">${esc(tPhrase("اختر قسماً من الأعلى حتى تظهر إعلاناته وملفاته هنا."))}</div>`;
+        return;
+      }
+      const sectionListings = adminListings.filter(r => r.section === adminSectionFilter);
+      if (!sectionListings.length) {
+        box.innerHTML = `<div class="empty">${esc(tPhrase("لا توجد إعلانات أو ملفات في هذا القسم بعد."))}</div>`;
         return;
       }
       const rank = r => r.status === "pending" ? 0 : r.status === "rejected" ? 1 : 2;
-      const rows = [...adminListings].sort((a, b) =>
+      const rows = [...sectionListings].sort((a, b) =>
         rank(a) - rank(b) || String(b.created_at || "").localeCompare(String(a.created_at || "")));
       const pendingCount = rows.filter(r => r.status === "pending").length;
-      const featuredCount = rows.filter(r => r.status === "approved" && r.featured === true
+      const featuredCount = adminListings.filter(r => r.status === "approved" && r.featured === true
         && !(r.details && r.details.isBusinessProfile === true)).length;
       const queue = `<div class="moderation-queue">
-        <h3>${esc(tPhrase("بانتظار الموافقة"))} (${fmt(pendingCount)})</h3>
+        <h3>${esc(tPhrase("بانتظار الموافقة"))} — ${esc(tPhrase(adminSectionTitle(adminSectionFilter)))} (${fmt(pendingCount)})</h3>
         <div class="meta">${esc(tPhrase("راجع النص وكل الصور بنفسك قبل الموافقة. لا يوجد فحص صور مدفوع؛ موافقتك هي الحماية قبل الظهور للزوار."))}</div>
         <div class="meta">⭐ ${esc(tPhrase("الإعلانات المميزة"))}: ${fmt(featuredCount)} — ${esc(tPhrase("المميز يظهر أول الشريط المتحرك وأول نتائج البحث المطابقة."))}</div>
         ${featuredCount > 3 ? `<div class="meta" style="color:var(--danger,#b42318);font-weight:700;">⚠ ${esc(tPhrase("تنبيه: عندك أكثر من 3 إعلانات مميزة. يفضّل اختيار 2 أو 3 فقط حتى يبقى التمييز واضحاً."))}</div>` : ""}
