@@ -245,15 +245,25 @@
     }
 
     .top-actions { display: flex; gap: 8px; align-items: center; }
+    /* Trial: the seven top sections sit in two visible rows (4 + 3)
+       instead of one sideways-scrolling row on phones/tablets. */
     .nav-pills {
       order: 3; width: 100%;
-      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
-      padding-bottom: 2px;
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 6px; padding-bottom: 2px;
     }
-    .nav-pills::-webkit-scrollbar { display: none; }
-    @media (min-width: 1000px) { .nav-pills { order: 0; width: auto; } }
+    .nav-pills .nav-btn { grid-column: span 3; }
+    .nav-pills .nav-btn:nth-child(n+5) { grid-column: span 4; }
+    @media (min-width: 1000px) {
+      .nav-pills {
+        order: 0; width: auto; display: flex; overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .nav-pills::-webkit-scrollbar { display: none; }
+    }
     .nav-btn {
-      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; min-width: 0; white-space: nowrap;
       background: rgba(255,255,255,0.5); color: #0f3d2e;
       border: 1px solid rgba(15,61,46,0.25);
       border-radius: 999px; padding: 6px 12px; font-size: 0.88rem; font-weight: 600;
@@ -262,6 +272,14 @@
     .nav-btn:hover { background: rgba(255,255,255,0.9); }
     .nav-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .nav-btn .count { font-size: 0.75rem; opacity: 0.75; }
+    @media (max-width: 999px) {
+      .nav-pills .nav-btn {
+        gap: 3px; padding: 6px 4px; line-height: 1.25; text-align: center;
+        font-size: clamp(0.68rem, 3.4vw, 0.84rem); white-space: normal;
+      }
+      .nav-pills .nav-btn svg.lucide { width: 15px; height: 15px; }
+      .nav-pills .nav-btn .count { font-size: 0.68rem; }
+    }
 
     .btn-primary, .btn-brass, .btn-secondary, .btn-ghost {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
