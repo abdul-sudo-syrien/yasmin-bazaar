@@ -1737,7 +1737,7 @@
           </button>
           <button type="button" class="admin-nav-card" onclick="showAdminView('ads')">
             <i data-lucide="layout-grid"></i><strong>الإعلانات والملفات</strong>
-            <span>اختر قسماً، وبعدها تظهر إعلاناته وملفاته فقط للموافقة والتحكم.</span>
+            <span>اختر قسماً للتحكم بإعلاناته وملفاته المنشورة والمرفوضة، مرتّبة من الأحدث.</span>
             <span class="admin-nav-count" id="adminNavAdsCount">جارٍ التحميل…</span>
           </button>
           <button type="button" class="admin-nav-card" onclick="showAdminView('members')">
@@ -1769,8 +1769,8 @@
         </section>
 
         <section class="admin-view" id="adminViewAds" hidden>
-          <div class="admin-view-head"><h3>الإعلانات والملفات حسب القسم</h3><p>اختر قسماً أولاً، وبعدها تظهر إعلاناته وملفاته فقط حتى تتحكم بها. لا تظهر كل الأقسام معاً.</p></div>
-          <div class="hint">الإعلانات الحقيقية فقط: الإعلانات التجريبية والمحلية لا تظهر هنا ولا يمكن إدارتها من اللوحة. راجع صور كل إعلان بانتظار الموافقة بنفسك قبل قبوله؛ لا يوجد فحص صور مدفوع. الإعلان المميز يظهر أول الشريط المتحرك وأول نتائج البحث المطابقة مع شارة ⭐ مميز.</div>
+          <div class="admin-view-head"><h3>الإعلانات والملفات حسب القسم</h3><p>اختر قسماً أولاً، وبعدها تظهر إعلاناته وملفاته المنشورة والمرفوضة فقط حتى تتحكم بها، مرتّبة من الأحدث. ما ينتظر الموافقة يظهر في خيار «الموافقة على الإعلانات» فقط.</p></div>
+          <div class="hint">الإعلانات الحقيقية فقط: الإعلانات التجريبية والمحلية لا تظهر هنا ولا يمكن إدارتها من اللوحة. الإعلان المميز يظهر أول الشريط المتحرك وأول نتائج البحث المطابقة مع شارة ⭐ مميز.</div>
           <div class="admin-section-picker" id="adminSectionPicker"></div>
           <div class="admin-tools" id="adminAdsTools" hidden>
             <div class="admin-tool-field admin-tool-search">
@@ -1780,9 +1780,8 @@
             <div class="admin-tool-field">
               <label for="adminAdsStatus">الحالة</label>
               <select id="adminAdsStatus" onchange="adminAdsFilterChanged('status',this.value)">
-                <option value="all">كل الحالات</option>
-                <option value="pending">بانتظار الموافقة</option>
-                <option value="approved">ظاهر / معتمد</option>
+                <option value="all">المنشورة والمرفوضة</option>
+                <option value="approved">ظاهر / منشور</option>
                 <option value="rejected">مرفوض / مخفي</option>
               </select>
             </div>
@@ -1793,7 +1792,6 @@
                 <option value="listing">إعلانات فقط</option>
                 <option value="profile">ملفات تجارية فقط</option>
                 <option value="featured">المميزة فقط</option>
-                <option value="pendingImages">صور بانتظار الموافقة</option>
                 <option value="flagged">تحتاج مراجعة</option>
                 <option value="noOwner">ملفات بدون مالك</option>
               </select>
@@ -1807,8 +1805,7 @@
             <div class="admin-tool-field">
               <label for="adminAdsSort">الترتيب</label>
               <select id="adminAdsSort" onchange="adminAdsFilterChanged('sort',this.value)">
-                <option value="queue">الموافقة أولاً ثم الأحدث</option>
-                <option value="newest">الأحدث أولاً</option>
+                <option value="newest" selected>الأحدث أولاً</option>
                 <option value="oldest">الأقدم أولاً</option>
                 <option value="featured">المميز أولاً</option>
                 <option value="priceAsc">السعر: من الأقل</option>
@@ -8533,7 +8530,7 @@ function isFeaturedListing(item) {
     // paginated even when thousands of rows are loaded, so the page stays fast.
     const ADMIN_PAGE_SIZES = [10, 20, 50, 100];
     const ADMIN_LOAD_CAP = 10000;
-    let adminAdsState = { query: "", status: "all", kind: "all", governorate: "all", sort: "queue", page: 1, pageSize: 20 };
+    let adminAdsState = { query: "", status: "all", kind: "all", governorate: "all", sort: "newest", page: 1, pageSize: 20 };
     let adminMembersState = { query: "", sort: "group", page: 1, pageSize: 20 };
     let adminReportsState = { query: "", status: "all", sort: "openFirst", page: 1, pageSize: 20 };
     let adminDataTruncated = { listings: false, profiles: false, reports: false };
@@ -8829,8 +8826,12 @@ function isFeaturedListing(item) {
     function adminBack() {
       showAdminView(adminReturnView || "");
     }
+    function adminNeedsApproval(r) {
+      return r.status === "pending" ||
+        (r.status === "approved" && pendingDishImages(r.details).length > 0);
+    }
     function adminPendingCount() {
-      return adminListings.filter(r => r.status === "pending").length;
+      return adminListings.filter(adminNeedsApproval).length;
     }
     function renderAdminApprovals() {
       const summary = $("adminApprovalsSummary");
@@ -8864,7 +8865,7 @@ function isFeaturedListing(item) {
         .map(id => ({ id, title: id, icon: "folder" }));
       const counts = new Map();
       adminListings.forEach(r => {
-        if (r.status === "pending") counts.set(r.section, (counts.get(r.section) || 0) + 1);
+        if (adminNeedsApproval(r)) counts.set(r.section, (counts.get(r.section) || 0) + 1);
       });
       picker.innerHTML = [...SECTIONS, ...extra].map(sec => {
         const count = counts.get(sec.id) || 0;
@@ -8881,13 +8882,13 @@ function isFeaturedListing(item) {
       if (!sectionId) return;
       adminSectionFilter = sectionId;
       adminAdsState.query = "";
-      adminAdsState.status = "pending";
+      adminAdsState.status = "all";
       adminAdsState.kind = "all";
       adminAdsState.governorate = "all";
       adminAdsState.sort = "newest";
       adminAdsState.page = 1;
       setAdminControlValue("adminAdsSearch", "");
-      setAdminControlValue("adminAdsStatus", "pending");
+      setAdminControlValue("adminAdsStatus", "all");
       setAdminControlValue("adminAdsKind", "all");
       setAdminControlValue("adminAdsGovernorate", "all");
       setAdminControlValue("adminAdsSort", "newest");
@@ -8915,9 +8916,8 @@ function isFeaturedListing(item) {
             : tPhrase("لا توجد إعلانات بانتظار الموافقة") + " · 0",
           pending > 0);
         set("adminNavAdsCount",
-          fmt(adminListings.length) + (adminDataTruncated.listings ? "+" : "") + " " + tPhrase("إعلان وملف") +
-          " · " + tPhrase("بانتظار الموافقة") + " " + fmt(pending),
-          pending > 0);
+          fmt(adminListings.filter(r => r.status !== "pending").length) +
+          (adminDataTruncated.listings ? "+" : "") + " " + tPhrase("إعلان وملف"));
       }
       if (adminView === "approvals") renderAdminApprovals();
       const profiles = (typeof completeState !== "undefined" && completeState.adminProfiles) || [];
@@ -9103,7 +9103,7 @@ function isFeaturedListing(item) {
       if (el) el.value = String(value);
     }
     function resetAdminListTools() {
-      adminAdsState = { query: "", status: "all", kind: "all", governorate: "all", sort: "queue", page: 1, pageSize: 20 };
+      adminAdsState = { query: "", status: "all", kind: "all", governorate: "all", sort: "newest", page: 1, pageSize: 20 };
       adminMembersState = { query: "", sort: "group", page: 1, pageSize: 20 };
       adminReportsState = { query: "", status: "all", sort: "openFirst", page: 1, pageSize: 20 };
       adminDataTruncated = { listings: false, profiles: false, reports: false };
@@ -9111,7 +9111,7 @@ function isFeaturedListing(item) {
       setAdminControlValue("adminAdsStatus", "all");
       setAdminControlValue("adminAdsKind", "all");
       setAdminControlValue("adminAdsGovernorate", "all");
-      setAdminControlValue("adminAdsSort", "queue");
+      setAdminControlValue("adminAdsSort", "newest");
       setAdminControlValue("adminAdsPageSize", "20");
       setAdminControlValue("adminMembersSearch", "");
       setAdminControlValue("adminMemberTypeFilter", "all");
@@ -9251,18 +9251,15 @@ function isFeaturedListing(item) {
         .map(id => ({ id, title: id, icon: "folder" }));
       const counts = new Map();
       adminListings.forEach(r => {
-        const c = counts.get(r.section) || { total: 0, pending: 0 };
-        c.total++;
-        if (r.status === "pending") c.pending++;
-        counts.set(r.section, c);
+        if (r.status === "pending") return; // pending lives in the approval option only
+        counts.set(r.section, (counts.get(r.section) || 0) + 1);
       });
       box.innerHTML = [...SECTIONS, ...extra].map(sec => {
-        const c = counts.get(sec.id) || { total: 0, pending: 0 };
+        const total = counts.get(sec.id) || 0;
         const active = adminSectionFilter === sec.id;
         return `<button type="button" class="admin-section-btn${active ? " active" : ""}" data-admin-section="${esc(sec.id)}" aria-pressed="${active}">
           <i data-lucide="${esc(sec.icon || "folder")}"></i><span>${esc(tPhrase(sec.title))}</span>
-          <span class="admin-section-count">${fmt(c.total)}</span>
-          ${c.pending ? `<span class="admin-badge is-pending">${esc(tPhrase("بانتظار الموافقة"))} ${fmt(c.pending)}</span>` : ""}
+          <span class="admin-section-count">${fmt(total)}</span>
         </button>`;
       }).join("");
       box.querySelectorAll("[data-admin-section]").forEach(btn =>
@@ -9315,16 +9312,22 @@ function isFeaturedListing(item) {
           `<div class="empty">${esc(tPhrase("اختر قسماً من الأعلى حتى تظهر إعلاناته وملفاته هنا."))}</div>`;
         return;
       }
-      const sectionListings = adminListings.filter(r => r.section === adminSectionFilter);
+      if (!approvalMode && (adminAdsState.status === "pending" || adminAdsState.kind === "pendingImages")) {
+        adminAdsState.status = "all";
+        adminAdsState.kind = "all";
+        setAdminControlValue("adminAdsStatus", "all");
+        setAdminControlValue("adminAdsKind", "all");
+      }
+      const sectionListings = adminListings.filter(r => r.section === adminSectionFilter &&
+        (approvalMode || r.status !== "pending"));
       syncAdminAdsGovernorates(sectionListings);
       const isProfile = r => !!(r.details && r.details.isBusinessProfile === true);
       const filtered = sectionListings.filter(r => {
-        if (approvalMode ? r.status !== "pending" : (adminAdsState.status !== "all" && r.status !== adminAdsState.status)) return false;
+        if (approvalMode ? !adminNeedsApproval(r) : (adminAdsState.status !== "all" && r.status !== adminAdsState.status)) return false;
         if (adminAdsState.governorate !== "all" && String(r.governorate || "") !== adminAdsState.governorate) return false;
         if (adminAdsState.kind === "listing" && isProfile(r)) return false;
         if (adminAdsState.kind === "profile" && !isProfile(r)) return false;
         if (adminAdsState.kind === "featured" && r.featured !== true) return false;
-        if (adminAdsState.kind === "pendingImages" && !pendingDishImages(r.details).length) return false;
         if (adminAdsState.kind === "flagged" && !(r.details && r.details.moderation_flag)) return false;
         if (adminAdsState.kind === "noOwner" && !(isProfile(r) && !r.owner_id)) return false;
         const d = r.details || {};
@@ -9335,7 +9338,7 @@ function isFeaturedListing(item) {
           d.cuisine, d.whatsappPhone, d.moderation_flag, d.moderation_reason
         ], adminAdsState.query);
       });
-      const rank = r => r.status === "pending" ? 0 : r.status === "rejected" ? 1 : 2;
+      const rank = r => r.status === "rejected" ? 1 : 0;
       const newest = (a, b) => adminDateValue(b.created_at) - adminDateValue(a.created_at) ||
         adminTextCompare(b.id, a.id);
       const priceValue = r => Number(r.price) > 0 ? Number(r.price) : null;
@@ -9361,17 +9364,19 @@ function isFeaturedListing(item) {
           case "titleAsc": return adminTextCompare(a.title, b.title) || newest(a, b);
           case "titleDesc": return adminTextCompare(b.title, a.title) || newest(a, b);
           case "ownerAsc": return adminTextCompare(a.owner_name, b.owner_name) || newest(a, b);
-          default: return rank(a) - rank(b) || newest(a, b); // queue
+          default: return newest(a, b);
         }
       });
       const pageInfo = adminPaginate(rows, adminAdsState);
-      const pendingCount = sectionListings.filter(r => r.status === "pending").length;
+      const pendingCount = sectionListings.filter(adminNeedsApproval).length;
       const featuredCount = adminListings.filter(r => r.status === "approved" && r.featured === true
         && !(r.details && r.details.isBusinessProfile === true)).length;
       const queue = `<div class="moderation-queue">
-        <h3>${esc(tPhrase("بانتظار الموافقة"))} — ${esc(tPhrase(adminSectionTitle(adminSectionFilter)))} (${fmt(pendingCount)})</h3>
-        <div class="meta">${esc(tPhrase("راجع النص وكل الصور بنفسك قبل الموافقة. لا يوجد فحص صور مدفوع؛ موافقتك هي الحماية قبل الظهور للزوار."))}</div>
-        ${approvalMode ? `<div class="meta">${esc(tPhrase("مرتّبة من الأحدث إلى الأقدم حسب تاريخ ووقت الطلب."))}</div>` : ""}
+        <h3>${approvalMode
+          ? `${esc(tPhrase("بانتظار الموافقة"))} — ${esc(tPhrase(adminSectionTitle(adminSectionFilter)))} (${fmt(pendingCount)})`
+          : `${esc(tPhrase("التحكم"))} — ${esc(tPhrase(adminSectionTitle(adminSectionFilter)))} (${fmt(sectionListings.length)})`}</h3>
+        ${approvalMode ? `<div class="meta">${esc(tPhrase("راجع النص وكل الصور بنفسك قبل الموافقة. لا يوجد فحص صور مدفوع؛ موافقتك هي الحماية قبل الظهور للزوار."))}</div>
+        <div class="meta">${esc(tPhrase("مرتّبة من الأحدث إلى الأقدم حسب تاريخ ووقت الطلب."))}</div>` : ""}
         <div class="meta">⭐ ${esc(tPhrase("الإعلانات المميزة"))}: ${fmt(featuredCount)} — ${esc(tPhrase("المميز يظهر أول الشريط المتحرك وأول نتائج البحث المطابقة."))}</div>
         ${featuredCount > 3 ? `<div class="meta" style="color:var(--danger,#b42318);font-weight:700;">⚠ ${esc(tPhrase("تنبيه: عندك أكثر من 3 إعلانات مميزة. يفضّل اختيار 2 أو 3 فقط حتى يبقى التمييز واضحاً."))}</div>` : ""}
       </div>`;
@@ -9379,7 +9384,9 @@ function isFeaturedListing(item) {
         box.innerHTML = adminTruncatedHtml("listings") + queue +
           `<div class="empty">${esc(tPhrase(sectionListings.length
             ? "لا توجد نتائج مطابقة للبحث أو الفلاتر في هذا القسم. جرّب مسح الفلاتر."
-            : "لا توجد إعلانات أو ملفات في هذا القسم بعد."))}</div>`;
+            : approvalMode
+              ? "لا توجد إعلانات أو ملفات في هذا القسم بعد."
+              : "لا توجد إعلانات منشورة أو مرفوضة في هذا القسم بعد. ما ينتظر الموافقة يظهر في خيار الموافقة على الإعلانات."))}</div>`;
         return;
       }
       box.innerHTML = adminTruncatedHtml("listings") + queue +
@@ -9402,7 +9409,7 @@ function isFeaturedListing(item) {
         const gallery = imgs.length ? `<div class="admin-gallery">${imgs.map(i =>
           `<a href="${esc(i.image_url)}" target="_blank" rel="noopener"><img src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" /></a>`).join("")}</div>` : "";
         const pendDish = pendingDishImages(row.details);
-        const dishGallery = pendDish.length ? `<div class="meta" style="margin-top:6px">صور مرفوعة بانتظار الموافقة (${fmt(pendDish.length)}) — ما بتظهر للزوار قبل موافقتك:</div><div class="admin-gallery">${pendDish.map(x =>
+        const dishGallery = approvalMode && pendDish.length ? `<div class="meta" style="margin-top:6px">صور مرفوعة بانتظار الموافقة (${fmt(pendDish.length)}) — ما بتظهر للزوار قبل موافقتك:</div><div class="admin-gallery">${pendDish.map(x =>
           `<img src="${esc(x.pendingImage)}" alt="${esc(x.name||x.title||"")}" title="${esc(x.name||x.title||"")}" loading="lazy" decoding="async" />`).join("")}</div>` : "";
         return `<div class="admin-row">
           ${thumb}
@@ -9424,12 +9431,13 @@ function isFeaturedListing(item) {
               ${row.featured === true ? `<span class="admin-badge featured">${esc(tPhrase("⭐ مميز"))}</span>` : ""}
             </div>
             ${gallery}${dishGallery}
-            <input type="text" class="admin-reason" maxlength="300" data-admin-reason="${esc(row.id)}"
-              placeholder="${esc(tPhrase("سبب الرفض (اختياري)"))}" value="${esc(reason)}" />
+            ${approvalMode ? `<input type="text" class="admin-reason" maxlength="300" data-admin-reason="${esc(row.id)}"
+              placeholder="${esc(tPhrase("سبب الرفض (اختياري)"))}" value="${esc(reason)}" />` : ""}
             <div class="admin-row-actions">
-              ${pending || rejected ? `<button type="button" class="admin-btn active" data-admin-action="approve" data-admin-id="${esc(row.id)}">${esc(tPhrase("موافقة"))}</button>` : ""}
-              ${pendDish.length && row.status === "approved" ? `<button type="button" class="admin-btn active" data-admin-action="approveImages" data-admin-id="${esc(row.id)}">موافقة على الصور المرفوعة</button>` : ""}
-              ${pending ? `<button type="button" class="admin-btn danger" data-admin-action="reject" data-admin-id="${esc(row.id)}">${esc(tPhrase("رفض"))}</button>` : ""}
+              ${approvalMode && pending ? `<button type="button" class="admin-btn active" data-admin-action="approve" data-admin-id="${esc(row.id)}">${esc(tPhrase("موافقة"))}</button>` : ""}
+              ${approvalMode && pendDish.length && row.status === "approved" ? `<button type="button" class="admin-btn active" data-admin-action="approveImages" data-admin-id="${esc(row.id)}">موافقة على الصور المرفوعة</button>` : ""}
+              ${approvalMode && pending ? `<button type="button" class="admin-btn danger" data-admin-action="reject" data-admin-id="${esc(row.id)}">${esc(tPhrase("رفض"))}</button>` : ""}
+              ${!approvalMode && rejected ? `<button type="button" class="admin-btn active" data-admin-action="approve" data-admin-id="${esc(row.id)}">${esc(tPhrase("إظهار"))}</button>` : ""}
               ${row.status === "approved" ? `<button type="button" class="admin-btn${row.featured === true ? " active" : ""}" data-admin-action="featured" data-admin-id="${esc(row.id)}" aria-pressed="${row.featured === true}">${esc(tPhrase(row.featured === true ? "إلغاء التمييز" : "جعله مميزاً"))}</button>` : ""}
               ${bizProfile && !row.owner_id ? `<button type="button" class="admin-btn" data-admin-action="claim" data-admin-id="${esc(row.id)}">${esc(tPhrase("ربط بملكي"))}</button>` : ""}
               ${row.status === "approved" ? `<button type="button" class="admin-btn" data-admin-action="visibility" data-admin-id="${esc(row.id)}">${esc(tPhrase("إخفاء"))}</button>` : ""}
