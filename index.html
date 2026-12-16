@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f3d2e" />
-  <meta name="description" content="Symart سوق سوريا: منصة إعلانات مجانية للسيارات وقطع الغيار والعقارات والخدمات والمحلات والمتجر في المحافظات السورية الـ 14، من مدينتك إلى قريتك، مع خريطة وبحث بالمنطقة والحي والقرية." />
+  <meta name="description" content="Symart سوق سوريا: منصة إعلانات مجانية للسيارات وقطع الغيار والعقارات والخدمات والمحلات والمطاعم والمتجر في المحافظات السورية الـ 14، من مدينتك إلى قريتك، مع خريطة وبحث بالمنطقة والحي والقرية." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="author" content="Symart سوق سوريا — Symart" />
   <link rel="canonical" href="https://yasmin-bazaar-sy.github.io/" />
@@ -18,13 +18,13 @@
   <meta property="og:locale:alternate" content="de_DE" />
   <meta property="og:locale:alternate" content="fr_FR" />
   <meta property="og:title" content="Symart سوق سوريا | سوق سوريا بين يديك، من مدينتك إلى قريتك" />
-  <meta property="og:description" content="سيارات وقطع غيار وعقارات وخدمات ومحلات ومتجر في كل سوريا. انشر إعلانك مجاناً وابحث بمحافظتك ومنطقتك وحيّك وقريتك." />
+  <meta property="og:description" content="سيارات وقطع غيار وعقارات وخدمات ومحلات ومطاعم ومتجر في كل سوريا. انشر إعلانك مجاناً وابحث بمحافظتك ومنطقتك وحيّك وقريتك." />
   <meta property="og:url" content="https://yasmin-bazaar-sy.github.io/" />
   <meta property="og:image" content="https://yasmin-bazaar-sy.github.io/logo.png" />
   <meta property="og:image:alt" content="شعار Symart سوق سوريا" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Symart سوق سوريا | سوق سوريا بين يديك، من مدينتك إلى قريتك" />
-  <meta name="twitter:description" content="سيارات وقطع غيار وعقارات وخدمات ومحلات ومتجر في كل سوريا. النشر مجاني." />
+  <meta name="twitter:description" content="سيارات وقطع غيار وعقارات وخدمات ومحلات ومطاعم ومتجر في كل سوريا. النشر مجاني." />
   <meta name="twitter:image" content="https://yasmin-bazaar-sy.github.io/logo.png" />
   <meta name="twitter:image:alt" content="شعار Symart سوق سوريا" />
   <title>Symart سوق سوريا | منصة الإعلانات والخدمات</title>
@@ -41,7 +41,7 @@
         "url": "https://yasmin-bazaar-sy.github.io/",
         "name": "Symart سوق سوريا",
         "alternateName": "Symart",
-        "description": "منصة إعلانات مجانية للسيارات والعقارات والخدمات والمحلات والمتجر في سوريا.",
+        "description": "منصة إعلانات مجانية للسيارات والعقارات والخدمات والمحلات والمطاعم والمتجر في سوريا.",
         "inLanguage": ["ar", "en", "tr", "de", "fr"],
         "potentialAction": {
           "@type": "SearchAction",
@@ -885,7 +885,12 @@
     .detail-translate-row button { flex: 1; }
       .fav-btn.active { color:#c0392b; border-color:#c0392b; }
     .fav-btn svg { width:16px; height:16px; }
-  .menu-btn{order:-1}.top-actions{display:flex;gap:8px;margin-inline-start:auto}.top-actions{order:-1;margin-inline-end:auto}.brand{order:2;margin-inline-start:auto}.brand{flex-direction:row-reverse}</style>
+  .menu-btn{order:-1}.top-actions{display:flex;gap:8px;margin-inline-start:auto}.top-actions{order:-1;margin-inline-end:auto}.brand{order:2;margin-inline-start:auto}.brand{flex-direction:row-reverse}
+    .menu-editor{display:grid;gap:10px}.menu-row{display:grid;grid-template-columns:64px 1fr 90px;gap:8px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--surface)}
+    .menu-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#eee}.menu-row .fields{display:grid;gap:6px}.menu-list{display:grid;gap:8px;margin-top:8px}
+    .menu-item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px}.menu-item img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:0 0 auto}
+    .menu-item .grow{flex:1}.menu-price{font-weight:800;color:var(--primary-2);white-space:nowrap}
+    </style>
 </head>
 <body>
   <header class="topbar">
@@ -937,7 +942,7 @@
             <option value="cars">متجر سيارات</option>
             <option value="real_estate">عقارات</option>
             <option value="services">خدمات</option>
-            <option value="shops">دليل المحلات</option>
+            <option value="shops">دليل المحلات</option><option value="restaurants">مطاعم</option>
             <option value="store">متجر</option>
           </select>
           <label class="sr-only" for="heroGov">المحافظة</label>
@@ -1149,6 +1154,7 @@
             <button class="act-card" onclick="openBizModal('shop')">
               <i data-lucide="store"></i><strong id="bizSubLabel-shop">تسجيل كمتجر</strong><span>أضف محلك إلى الدليل</span>
             </button>
+            <button class="act-card" onclick="openBizModal('restaurant')"><i data-lucide="utensils"></i><strong>تسجيل كمطعم</strong><span>قائمة طعام وأسعار وتوصيل</span></button>
             <button class="act-card" onclick="openBizModal('tech')">
               <i data-lucide="hammer"></i><strong id="bizSubLabel-tech">تسجيل كفني</strong><span>اعرض خدماتك ومهنتك</span>
             </button>
@@ -1193,7 +1199,7 @@
           <button type="button" data-biz="tech" onclick="setBizType('tech')"><i data-lucide="hammer"></i> فني</button>
           <button type="button" data-biz="shop" onclick="setBizType('shop')"><i data-lucide="store"></i> متجر</button>
           <button type="button" data-biz="office" onclick="setBizType('office')"><i data-lucide="building-2"></i> مكتب عقاري</button>
-          <button type="button" data-biz="carOffice" onclick="setBizType('carOffice')"><i data-lucide="car"></i> مكتب سيارات</button>
+          <button type="button" data-biz="carOffice" onclick="setBizType('carOffice')"><i data-lucide="car"></i> مكتب سيارات</button><button type="button" data-biz="restaurant" onclick="setBizType('restaurant')"><i data-lucide="utensils"></i> مطعم</button>
         </div>
         <div class="guest-warn" id="bizConvertWarn" hidden>تنبيه: سيحل ملفك التجاري/الفني محل ملفك الشخصي، ولن يظهر الملف الشخصي بعد التحويل. إعلاناتك تبقى في «إعلاناتي».</div>
         <div class="field">
@@ -1287,7 +1293,7 @@
       <script>function chooseAuthType(t){document.getElementById('authTitle').textContent=t;document.getElementById('authTypeStep').style.display='none';var f=document.querySelector('#authModal form');if(f)f.style.display='';}</script>
         <button class="close-btn" onclick="closeModal('authModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
       </div>
-      <div id="authTypeStep" style="width:100%"><p>يلزم تسجيل الدخول أولاً لنشر إعلان.</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="document.getElementById('bizTypes').style.display='grid'">حساب تجاري</button><div id="bizTypes" style="display:none;gap:8px"><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('shop')">متجر</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('office')">مكتب عقاري</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('carOffice')">مكتب سيارات</button></div></div></div>
+      <div id="authTypeStep" style="width:100%"><p>يلزم تسجيل الدخول أولاً لنشر إعلان.</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="document.getElementById('bizTypes').style.display='grid'">حساب تجاري</button><div id="bizTypes" style="display:none;gap:8px"><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('shop')">متجر</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('office')">مكتب عقاري</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('carOffice')">مكتب سيارات</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('restaurant')">مطعم</button></div></div></div>
 
       <div class="hint">حساب بالإيميل وكلمة السر مع تأكيد بالإيميل. به تنشر وتعدّل وتحذف إعلاناتك من «حسابي». بهذا الحساب تقدر تبيع أي شيء.</div>
       <div class="admin-msg error" id="authMsg" hidden></div>
@@ -1429,7 +1435,7 @@
           <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('accountModal');openBizModal('carOffice')">مكتب سيارات</button>
           <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('accountModal');openBizModal('office')">مكتب عقاري</button>
           <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('accountModal');openBizModal('shop')">متجر</button>
-          <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('accountModal');openBizModal('tech')">فني</button>
+          <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('accountModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('accountModal');openBizModal('restaurant')">مطعم</button>
         </div>
       </div>
       <form onsubmit="saveAccountProfile(event)">
@@ -2252,6 +2258,7 @@
       { id: "real_estate", title: "عقارات", sub: "شقق ومنازل وأراضٍ ومحال للبيع والإيجار، على الخريطة", icon: "building-2" },
       { id: "services", title: "خدمات", sub: "صيانة ونقل وتقنية وحرف ومهن متنوعة", icon: "wrench" },
       { id: "shops", title: "دليل المحلات", sub: "متاجر ومعارض وأسواق محلية في كل مدينة", icon: "store" },
+      { id: "restaurants", title: "مطاعم", sub: "قوائم طعام بالصور والأسعار، توصيل واستلام وحجز", icon: "utensils" },
       { id: "store", title: "متجر", sub: "إلكترونيات وأثاث وأجهزة ومستلزمات يومية", icon: "package" }
     ];
 
@@ -2382,7 +2389,11 @@
       delivery: ["يوجد توصيل", "بدون توصيل"],
       storeCat: ["إلكترونيات", "موبايلات", "أثاث", "أجهزة منزلية", "ملابس", "ألعاب أطفال", "رياضة", "كتب", "عدد وأدوات"],
       availability: ["متاح الآن", "بالحجز المسبق"],
-      shopHours: ["يفتح يومياً", "يفتح 24 ساعة", "أيام الدوام فقط"]
+      shopHours: ["يفتح يومياً", "يفتح 24 ساعة", "أيام الدوام فقط"],
+      cuisine: ["سوري / شامي","مشاوي","شرقي","برغر وغربي","بيتزا وإيطالي","آسيوي","مأكولات بحرية","فطور","حلويات ومقهى","صحي","أخرى"],
+      deliveryMode: ["توصيل المطعم","منصة توصيل","توصيل واستلام","استلام فقط","صالة فقط"],
+      priceLevel: ["اقتصادي $","متوسط $$","فاخر $$$"],
+      seating: ["صالة عائلية","تراس خارجي","صالة وتراس","طلبات خارجية فقط"]
     };
 
     /* Services are professions (a tradesperson offering their trade),
@@ -2701,6 +2712,13 @@
         { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, advanced: true },
         { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, advanced: true }
       ],
+      restaurants: [
+        { key: "cuisine", label: "نوع المطبخ", options: OPTIONS.cuisine },
+        { key: "deliveryMode", label: "التوصيل / الاستلام", options: OPTIONS.deliveryMode },
+        { key: "priceLevel", label: "مستوى الأسعار", options: OPTIONS.priceLevel },
+        { key: "seating", label: "الجلسة", options: OPTIONS.seating, advanced: true },
+        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, advanced: true }
+      ],
       store: [
         { key: "storeCat", label: "الفئة", options: OPTIONS.storeCat },
         { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition, advanced: true },
@@ -2746,6 +2764,9 @@
       { id: 42, section: "shops", title: "قطع غيار الأمل", price: 0, gov: "حمص", area: "حمص", condition: "جديد", shopCat: "قطع سيارات", delivery: "بدون توصيل", desc: "قطع كورية ويابانية أصلية وتجارية.", phone: "963977666003", tg: "seller_sy42" },
       { id: 43, section: "shops", title: "بوتيك ياسمين للألبسة", price: 0, gov: "اللاذقية", area: "اللاذقية", condition: "جديد", shopCat: "ملابس وأحذية", delivery: "بدون توصيل", desc: "أزياء نسائية وأطفال، موديلات موسمية.", phone: "963977666004", tg: "seller_sy43" },
 
+      { id: 70, section: "restaurants", title: "مطعم الياسمين الشامي", price: 3, gov: "دمشق", area: "المزة", condition: "", cuisine: "سوري / شامي", deliveryMode: "توصيل واستلام", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة عائلية", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 8, deliveryTime: "30-45 دقيقة", desc: "مأكولات شامية ومشاوي، صالة عائلية وتوصيل داخل المنطقة.", phone: "963944111333", menuItems: [{name:"شاورما دجاج",category:"سندويش",price:3,desc:"ثوم ومخلل وبطاطا",image:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=80"},{name:"مشاوي مشكلة",category:"مشاوي",price:12,desc:"كباب وشقف مع خبز وسلطات",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80"},{name:"فتوش",category:"سلطات",price:2.5,desc:"خضار طازجة وخبز محمص",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80"}] },
+      { id: 71, section: "restaurants", title: "برغر حلب", price: 4, gov: "حلب", area: "حلب", condition: "", cuisine: "برغر وغربي", deliveryMode: "منصة توصيل", delivery: "يوجد توصيل", deliveryPlatform: "منصة توصيل محلية", priceLevel: "اقتصادي $", seating: "طلبات خارجية فقط", shopHours: "يفتح يومياً", deliveryFee: 0.5, minOrder: 5, deliveryTime: "20-35 دقيقة", desc: "برغر لحم ودجاج وبطاطا، طلب عبر منصة التوصيل أو الهاتف.", phone: "963933222444", menuItems: [{name:"برغر لحم كلاسيك",category:"برغر",price:4,desc:"جبنة وخس وصوص خاص",image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80"},{name:"بطاطا مقلية",category:"إضافات",price:1.5,desc:"بهارات خاصة",image:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80"}] },
+      { id: 72, section: "restaurants", title: "بيتزا اللاذقية", price: 6, gov: "اللاذقية", area: "اللاذقية", condition: "", cuisine: "بيتزا وإيطالي", deliveryMode: "توصيل المطعم", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة وتراس", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 10, deliveryTime: "35-50 دقيقة", desc: "بيتزا على الحطب وباستا، تراس مطل وقسم عائلي.", phone: "963988333555", menuItems: [{name:"بيتزا مارغريتا",category:"بيتزا",price:6,desc:"طماطم وموزاريلا وريحان",image:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80"},{name:"باستا ألفريدو",category:"باستا",price:7,desc:"كريمة ودجاج وفطر",image:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&q=80"}] },
       { id: 7, section: "store", title: "لابتوب 16GB RAM / 512GB SSD بحالة نظيفة", price: 410, gov: "طرطوس", area: "طرطوس", condition: "بيع خاص • لا ضمان", storeCat: "إلكترونيات", desc: "مناسب للدراسة والعمل المكتبي والبرمجة، بطارية جيدة.", phone: "963999888999", tg: "seller_sy7" },
       { id: 50, section: "store", title: "سامسونج Galaxy A54 مع العلبة", price: 260, gov: "دمشق", area: "المزة", condition: "مستعمل", storeCat: "موبايلات", desc: "ذاكرة 128GB، بطارية 92%.", phone: "963999888001", tg: "seller_sy50" },
       { id: 51, section: "store", title: "طقم كنب 7 مقاعد", price: 550, gov: "حلب", area: "حلب", condition: "مستعمل", storeCat: "أثاث", desc: "قماش مخمل، نظيف جداً.", phone: "963999888002", tg: "seller_sy51" },
@@ -2753,7 +2774,7 @@
     ];
 
     
-    const SEED_BY_ID={"1": "1549317661-bd32c8ce0db2", "2": "1621007947382-bb3c3994e3fb", "3": "1533473359331-0135ef1b58bf", "21": "1549317661-bd32c8ce0db2", "22": "1618843479313-40f8afb4b4d8", "60": "1486262715619-67b85e0b08d3", "61": "1486262715619-67b85e0b08d3", "62": "1449965408869-eaa3f722e40d", "4": "1522708323590-d24dbb6b0267", "8": "1522708323590-d24dbb6b0267", "9": "1497366216548-37526070297c", "10": "1600585154340-be6161a56a0c", "11": "1500382017468-9049fed747ef", "12": "1600607687939-ce8a6c25118c", "13": "1512917774080-9991f1c4c750", "14": "1441986300917-64674bd600d8", "15": "1502672260266-1c1ef2d93688", "16": "1600596542815-ffad4c1539a9", "17": "1564013799919-ab600027ffc6", "18": "1570129477492-45c003edd2be", "19": "1500076656116-558758c991c1", "20": "1580587771525-78b9dba3b914", "5": "1509391366360-2e959784a276", "30": "1585704032915-c3400ca199e7", "31": "1600518464441-9306b8f1b4b1", "32": "1498050108023-c5249f4df085", "33": "1509228468518-180dd4864904", "6": "1556911220-bff31c812dba", "40": "1587854692152-cbe660dbde88", "41": "1542838132-92c53300491e", "42": "1486262715619-67b85e0b08d3", "43": "1445205170230-053b83016050", "7": "1496181133206-80ce9b88a853", "50": "1592750475338-74cb14b21085", "51": "1555041469-a586c61ea9bc", "52": "1571175443880-49e1d25b2bc5"};
+    const SEED_BY_ID={"1": "1549317661-bd32c8ce0db2", "2": "1621007947382-bb3c3994e3fb", "3": "1533473359331-0135ef1b58bf", "21": "1549317661-bd32c8ce0db2", "22": "1618843479313-40f8afb4b4d8", "60": "1486262715619-67b85e0b08d3", "61": "1486262715619-67b85e0b08d3", "62": "1449965408869-eaa3f722e40d", "4": "1522708323590-d24dbb6b0267", "8": "1522708323590-d24dbb6b0267", "9": "1497366216548-37526070297c", "10": "1600585154340-be6161a56a0c", "11": "1500382017468-9049fed747ef", "12": "1600607687939-ce8a6c25118c", "13": "1512917774080-9991f1c4c750", "14": "1441986300917-64674bd600d8", "15": "1502672260266-1c1ef2d93688", "16": "1600596542815-ffad4c1539a9", "17": "1564013799919-ab600027ffc6", "18": "1570129477492-45c003edd2be", "19": "1500076656116-558758c991c1", "20": "1580587771525-78b9dba3b914", "5": "1509391366360-2e959784a276", "30": "1585704032915-c3400ca199e7", "31": "1600518464441-9306b8f1b4b1", "32": "1498050108023-c5249f4df085", "33": "1509228468518-180dd4864904", "6": "1556911220-bff31c812dba", "40": "1587854692152-cbe660dbde88", "41": "1542838132-92c53300491e", "42": "1486262715619-67b85e0b08d3", "43": "1445205170230-053b83016050", "7": "1496181133206-80ce9b88a853", "50": "1592750475338-74cb14b21085", "51": "1555041469-a586c61ea9bc", "52": "1571175443880-49e1d25b2bc5", "70": "1517248135467-4c7edcad34c4", "71": "1568901346375-23c9450c58cd", "72": "1513104890138-7c749659a591"};
     BASE_LISTINGS.forEach(l=>{l.isDemo=true;const u=SEED_BY_ID[l.id];if(u)l.images=[{image_url:'https://images.unsplash.com/photo-'+u+'?w=800&q=80',is_main:true}];});
     // Seeds without stored coords get their approximate area centre.
     BASE_LISTINGS.forEach(l => {
@@ -2849,8 +2870,8 @@
        sections, max 12. Duplicated once for a seamless loop; the copy is
        aria-hidden and not tabbable. Pauses on hover/touch/focus (CSS);
        prefers-reduced-motion shows a static scrollable row (CSS). */
-    function listingExpired(x){const d=(x&&x.details)||{};if(d.isBusinessProfile||x.section==="services"||x.section==="shops"||x.offerType==="إيجار"||d.offerType==="إيجار")return false;const until=d.activeUntil?Date.parse(d.activeUntil):(x.createdAt||x.created_at?Date.parse(x.createdAt||x.created_at)+30*864e5:0);return until&&Date.now()>until;}
-function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
+    function listingExpired(x){const d=(x&&x.details)||{};if(d.isBusinessProfile||x.section==="services"||x.section==="shops"||x.section==="restaurants"||x.offerType==="إيجار"||d.offerType==="إيجار")return false;const until=d.activeUntil?Date.parse(d.activeUntil):(x.createdAt||x.created_at?Date.parse(x.createdAt||x.created_at)+30*864e5:0);return until&&Date.now()>until;}
+function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.section==="restaurants"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
 function isFeaturedListing(item) {
       return !!item && item.featured === true;
     }
@@ -3816,12 +3837,23 @@ function isFeaturedListing(item) {
       const c = coordOf(item.gov, item.area);
       return c ? { lat: c[0], lng: c[1], exact: false } : null;
     }
+    function sanitizeMenuItems(v){if(!Array.isArray(v))return[];return v.slice(0,40).map(x=>({name:String(x&&x.name||"").replace(/[<>]/g,"").trim().slice(0,80),category:String(x&&x.category||"أصناف").replace(/[<>]/g,"").trim().slice(0,40)||"أصناف",price:Math.max(0,Number(x&&x.price)||0),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,160),image:(()=>{const u=String(x&&x.image||"");return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<180000?u:safeImageUrl(u);})()})).filter(x=>x.name&&x.price>0);}
+    function menuHtml(item){const items=sanitizeMenuItems(item.menuItems);if(!items.length)return"";const cats=[...new Set(items.map(x=>x.category))];return `<div style="margin-top:14px"><strong>قائمة الطعام</strong>${cats.map(c=>`<h4 style="margin:12px 0 6px">${esc(c)}</h4><div class="menu-list">${items.filter(x=>x.category===c).map(x=>`<div class="menu-item">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">`:`<span class="no-img" style="width:72px;height:72px"><i data-lucide="utensils"></i></span>`}<div class="grow"><strong data-no-i18n>${esc(x.name)}</strong>${x.desc?`<div class="meta" data-no-i18n>${esc(x.desc)}</div>`:""}</div><span class="menu-price">$${fmt(x.price)}</span></div>`).join("")}</div>`).join("")}</div>`;}
+    function deliveryHtml(item){if(item.section!=="restaurants")return"";const bits=[item.deliveryMode,item.deliveryTime?("وقت التوصيل: "+item.deliveryTime):"",item.deliveryFee!=null&&item.deliveryFee!==""?("أجرة التوصيل: $"+fmt(item.deliveryFee)):"",item.minOrder?("الحد الأدنى: $"+fmt(item.minOrder)):"",item.deliveryPlatform?("منصة التوصيل: "+item.deliveryPlatform):""].filter(Boolean);const url=/^https?:\/\//i.test(item.deliveryPlatformUrl||"")?item.deliveryPlatformUrl:"";return bits.length||url?`<div style="margin-top:12px"><strong>التوصيل والطلب</strong><div class="badges" style="margin-top:6px">${bits.map(b=>`<span class="badge badge-neutral">${esc(b)}</span>`).join("")}</div>${url?`<a class="btn-primary" style="margin-top:8px" href="${esc(url)}" target="_blank" rel="noopener">اطلب عبر منصة التوصيل</a>`:""}</div>`:"";}
+    function menuRowHtml(prefix,x){x=x||{};return `<div class="menu-row" data-menu-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label></div><div class="fields"><input class="mi-name" maxlength="80" placeholder="اسم الصنف *" value="${esc(x.name||"")}"><input class="mi-cat" maxlength="40" placeholder="القسم: مشاوي / سندويش..." value="${esc(x.category||"")}"><input class="mi-desc" maxlength="160" placeholder="وصف قصير (اختياري)" value="${esc(x.desc||"")}"></div><div class="fields"><input class="mi-price" type="number" min="0" step="0.25" placeholder="السعر $" value="${x.price||""}"><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.menu-row').remove()">حذف</button></div></div>`;}
+    function menuEditorHtml(prefix,items){return `<div class="field"><label>قائمة الطعام (صنف واحد على الأقل: الاسم والسعر، والصورة صغيرة بجانب كل صنف)</label><div class="menu-editor" id="${prefix}MenuRows">${(items&&items.length?items:[{}]).map(x=>menuRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addMenuRow('${prefix}')">+ إضافة صنف</button></div>`;}
+    function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40)b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));icons();}
+    function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value})));}
+    function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);hid.value=c.toDataURL("image/jpeg",0.72);img.src=hid.value;img.hidden=false;URL.revokeObjectURL(url);};im.src=url;}
+    function restaurantFieldsHtml(p){return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${menuEditorHtml(p)}`;}
+    function collectRestaurant(p){const menuItems=collectMenu(p);return{cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
     function typeLabel(item) {
       if (isPart(item)) return ["قطعة غيار", item.partCat, item.partCondition, [item.make, item.model].filter(Boolean).join(" ")].filter(Boolean).join(" • ");
       if (item.section === "cars") return [item.vehicleType && item.vehicleType !== "سيارة" ? item.vehicleType : "", [item.make, item.model].filter(Boolean).join(" "), item.year, item.body].filter(Boolean).join(" • ");
       if (item.section === "real_estate") return [propGroupOf(item), item.offerType, propTypeLabel(item.propType)].filter(Boolean).join(" • ");
       if (item.section === "services") return [itemProfessionGroup(item), itemProfessionLabel(item), item.serviceMode, item.availability].filter(Boolean).join(" • ");
       if (item.section === "shops") return [item.shopCat, item.delivery, item.shopHours].filter(Boolean).join(" • ");
+      if (item.section === "restaurants") return [item.cuisine,item.deliveryMode,item.priceLevel,item.seating].filter(Boolean).join(" • ");
       if (item.section === "store") return [item.storeCat, item.delivery].filter(Boolean).join(" • ");
       return "";
     }
@@ -3911,7 +3943,7 @@ function isFeaturedListing(item) {
 
       const q = normalizeDigits($("filterQuery").value).trim().toLowerCase();
       if (q) {
-        const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, item.storeCat, canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, isPart(item) ? "قطعة غيار قطع غيار" : ""];
+        const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, item.storeCat, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, isPart(item) ? "قطعة غيار قطع غيار" : ""];
         const hay = rawFields.filter(Boolean).concat(rawFields.filter(Boolean).map(v => tPhrase(String(v)))).join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -4005,6 +4037,7 @@ function isFeaturedListing(item) {
     function priceLabel(item) {
       if (isBusinessProfile(item)) return `<span>حسب الاتفاق</span>`;
       if (item.section === "shops") return `<span>دليل محلات</span>`;
+      if (item.section === "restaurants" && item.price > 0) return `<span>تبدأ من $${fmt(item.price)}</span>`;
       if (!(item.price > 0)) return item.section === "services" ? `<span>حسب الاتفاق</span>` : `<span>السعر حسب الاتفاق</span>`;
       let suffix = "";
       if (item.offerType === "إيجار") suffix = " <small>/ شهرياً</small>";
@@ -4086,7 +4119,7 @@ function isFeaturedListing(item) {
       const total = listings.filter(l => l.section === secId
         && (secId !== "cars" || carKindOf(l) === state.carKind)
         && (secId !== "real_estate" || propGroupOf(l) === state.reGroup)).length;
-      const unit = secId === "shops" ? "محل" : secId === "real_estate" ? "عقار" : secId === "store" ? "منتج" : secId === "services" ? "خدمة"
+      const unit = secId === "restaurants" ? "مطعم" : secId === "shops" ? "محل" : secId === "real_estate" ? "عقار" : secId === "store" ? "منتج" : secId === "services" ? "خدمة"
         : (secId === "cars" && state.carKind === "part") ? "قطعة" : "سيارة";
       if (secId === "cars") renderCarKindTabs();
       if (secId === "real_estate") renderReHierarchy();
@@ -4115,6 +4148,8 @@ function isFeaturedListing(item) {
           reBoolLabel(item, "seaView", "إطلالة بحرية"), reBoolLabel(item, "parking", "موقف سيارة"));
         if (item.section === "services") specs.push(itemProfessionLabel(item), item.serviceMode, item.availability);
         if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
+      if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
+        if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
         if (item.section === "store") specs.push(item.storeCat, item.delivery);
         const specHtml = specs.filter(Boolean).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
         const condClass = String(item.condition).includes("لا ضمان") ? "badge-warn" : "badge-ok";
@@ -5220,7 +5255,7 @@ function isFeaturedListing(item) {
     function accountTypeLabel(type) {
       return {
         private: "تسجيل حساب", technician: "فني", carOffice: "مكتب سيارات",
-        realEstateOffice: "مكتب عقاري", store: "متجر"
+        realEstateOffice: "مكتب عقاري", store: "متجر", restaurant: "مطعم"
       }[type] || "تسجيل حساب";
     }
     function refreshAccountIdentity() {
@@ -5286,7 +5321,7 @@ function isFeaturedListing(item) {
       if (!box) return;
       const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone&&normalizePhone(row.details.whatsappPhone)!==normalizePhone($("accountPhone").value||""))$("accountWhatsappPhone").value=row.details.whatsappPhone; syncAccountWhatsapp();
       const p = memberProfile || {};
-      const isBiz = !!row || ["technician", "carOffice", "realEstateOffice", "store"].includes(p.account_type);
+      const isBiz = !!row || ["technician", "carOffice", "realEstateOffice", "store", "restaurant"].includes(p.account_type);
       box.hidden = !isBiz;
       accountImages = []; accountRemovedImages = [];
       if (!isBiz) {
@@ -5581,7 +5616,7 @@ function isFeaturedListing(item) {
 
     function hasBusinessProfile() {
       if (memberProfile && (memberProfile.business_listing_id ||
-        ["technician", "carOffice", "realEstateOffice", "store"].includes(memberProfile.account_type))) return true;
+        ["technician", "carOffice", "realEstateOffice", "store", "restaurant"].includes(memberProfile.account_type))) return true;
       if (!adminSession || !adminSession.userId) return false;
       const uid = String(adminSession.userId);
       return (accountListings || []).some(r => r && r.details && r.details.isBusinessProfile === true) ||
@@ -5590,10 +5625,10 @@ function isFeaturedListing(item) {
     // Business/technician replaces personal: once an account has a
     // business profile there is no personal profile entry any more.
     function businessAccountType() {
-      const bizTypes = ["technician", "carOffice", "realEstateOffice", "store"];
+      const bizTypes = ["technician", "carOffice", "realEstateOffice", "store", "restaurant"];
       if (memberProfile && bizTypes.includes(memberProfile.account_type))
         return memberProfile.account_type;
-      const map = { tech: "technician", shop: "store", office: "realEstateOffice", carOffice: "carOffice" };
+      const map = { tech: "technician", shop: "store", office: "realEstateOffice", carOffice: "carOffice", restaurant: "restaurant" };
       try {
         const row = (typeof accountBusinessRow === "function") ? accountBusinessRow() : null;
         if (row) return map[(row.details || {}).bizType] ||
@@ -5750,6 +5785,11 @@ function isFeaturedListing(item) {
         { label: "نوع المحل", leaves: OPTIONS.shopCat.map(v => ({ label: v, f: { shopCat: v } })) },
         { label: "التوصيل", leaves: OPTIONS.delivery.map(v => ({ label: v, f: { delivery: v } })) }
       ],
+      restaurants: () => [
+        { label: "نوع المطبخ", leaves: OPTIONS.cuisine.map(v => ({ label: v, f: { cuisine: v } })) },
+        { label: "التوصيل", leaves: OPTIONS.deliveryMode.map(v => ({ label: v, f: { deliveryMode: v } })) },
+        { label: "الأسعار", leaves: OPTIONS.priceLevel.map(v => ({ label: v, f: { priceLevel: v } })) }
+      ],
       store: () => [
         { label: "الفئة", leaves: OPTIONS.storeCat.map(v => ({ label: v, f: { storeCat: v } })) },
         { label: "الحالة", leaves: OPTIONS.condition.map(v => ({ label: v, f: { condition: v } })) }
@@ -5877,7 +5917,8 @@ function isFeaturedListing(item) {
       tech: { title: "تسجيل كفني", nameLabel: "اسمك أو اسم ورشتك", section: "services" },
       shop: { title: "تسجيل كمتجر", nameLabel: "اسم المتجر", section: "shops" },
       office: { title: "تسجيل كمكتب عقاري", nameLabel: "اسم المكتب العقاري", section: "shops" },
-      carOffice: { title: "تسجيل كمكتب سيارات", nameLabel: "اسم مكتب السيارات", section: "shops" }
+      carOffice: { title: "تسجيل كمكتب سيارات", nameLabel: "اسم مكتب السيارات", section: "shops" },
+      restaurant: { title: "تسجيل كمطعم", nameLabel: "اسم المطعم", section: "restaurants" }
     };
     let bizType = "tech";
     let bizMap=null,bizMarker=null,bizPin=null,bizPinManual=false;
@@ -5937,7 +5978,7 @@ function isFeaturedListing(item) {
       $("bizTitle").textContent = isConvertingToBusiness()
         ? ({ tech: "تحويل إلى تجاري — فني", shop: "تحويل إلى تجاري — متجر",
              office: "تحويل إلى تجاري — مكتب عقاري",
-             carOffice: "تحويل إلى تجاري — مكتب سيارات" }[type] || t.title)
+             carOffice: "تحويل إلى تجاري — مكتب سيارات", restaurant: "تحويل إلى تجاري — مطعم" }[type] || t.title)
         : t.title;
       $("bizNameLabel").textContent = t.nameLabel;
       document.querySelectorAll("[data-biz]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.biz === type)));
@@ -5946,6 +5987,8 @@ function isFeaturedListing(item) {
         extra = `${selectField("bizProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onBizProfessionGroupChange()")}${selectField("bizCat", "مهنتك", PROFESSION_GROUPS[0].professions, "", "onBizProfessionChange()")}<div id="bizProfessionTypeWrap">${selectField("bizProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة الخدمة (يمكن اختيار أكثر من واحدة)</label><div id="bizModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="bizModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
           <div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
           <textarea id="bizServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>`;
+      } else if (type === "restaurant") {
+        extra = restaurantFieldsHtml("biz");
       } else if (type === "shop") {
         extra = `<div class="row-2">${selectField("bizCat", "نوع المتجر", OPTIONS.shopCat.filter(c => c !== "مكاتب عقارية" && c !== "معارض ومكاتب سيارات"))}${selectField("bizMode", "التوصيل", OPTIONS.delivery)}</div>`;
       } else if (type === "carOffice") {
@@ -5959,8 +6002,8 @@ function isFeaturedListing(item) {
       $("bizSubmit").textContent = isConvertingToBusiness()
         ? ({ tech: "تحويل إلى ملف فني", shop: "تحويل إلى ملف متجر",
              office: "تحويل إلى ملف مكتب عقاري",
-             carOffice: "تحويل إلى ملف مكتب سيارات" }[type])
-        : `إنشاء ملف ${type === "tech" ? "فني" : type === "shop" ? "متجر" : type === "carOffice" ? "مكتب سيارات" : "مكتب عقاري"}`;
+             carOffice: "تحويل إلى ملف مكتب سيارات", restaurant: "تحويل إلى ملف مطعم" }[type])
+        : `إنشاء ملف ${type === "tech" ? "فني" : type === "shop" ? "متجر" : type === "carOffice" ? "مكتب سيارات" : type === "restaurant" ? "مطعم" : "مكتب عقاري"}`;
     }
 
     // A business profile is a listings row flagged isBusinessProfile, so
@@ -5970,7 +6013,7 @@ function isFeaturedListing(item) {
     function businessProfileRow(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
-       "servicesOffered", "shopCat", "delivery", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
+       "servicesOffered", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
        "moderation_flag", "moderation_reason","village","lat","lng","locExact"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
@@ -5981,7 +6024,7 @@ function isFeaturedListing(item) {
         section: item.section,
         title: item.title,
         description: item.desc || null,
-        price: 0,
+        price: item.price || 0,
         currency: "USD",
         governorate: item.gov || null,
         city: item.area || null,
@@ -6090,6 +6133,7 @@ function isFeaturedListing(item) {
         servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value)
       });
       if (bizType === "shop") Object.assign(item, { shopCat: $("bizCat").value, delivery: mode });
+      if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); if (!item.menuItems.length) { formMsg("bizMsg", "أضف صنفاً واحداً على الأقل في قائمة الطعام مع السعر."); return; } }
       if (bizType === "office" || bizType === "carOffice") {
         const license = ($("bizLicense")?.value || "").trim().slice(0, 30);
         Object.assign(item, {
@@ -6102,7 +6146,7 @@ function isFeaturedListing(item) {
       if (bizMod.blocked.length) { formMsg("bizMsg", tPhrase(moderationBlockedMessage())); return; }
       if (bizMod.flagged.length) item.moderation_flag = bizMod.flagged.join(", ");
       appendImageFlags(item, bizImages);
-      const accountType = { tech: "technician", shop: "store", office: "realEstateOffice", carOffice: "carOffice" }[bizType];
+      const accountType = { tech: "technician", shop: "store", office: "realEstateOffice", carOffice: "carOffice", restaurant: "restaurant" }[bizType];
       const profile = {
         account_type: accountType,
         display_name: name,
@@ -6167,7 +6211,7 @@ function isFeaturedListing(item) {
         menuGo(t.section, bizType === "tech" ? { professionGroup: item.professionGroup, serviceCat: item.serviceCat, professionType: item.professionType }
           : bizType === "office" ? { shopCat: "مكاتب عقارية" }
           : bizType === "carOffice" ? { shopCat: "معارض ومكاتب سيارات" }
-          : { shopCat: item.shopCat });
+          : bizType === "restaurant" ? { cuisine: item.cuisine } : { shopCat: item.shopCat });
         alert(tPhrase(item.status === "pending"
           ? "تم استلام ملفك التجاري وهو بانتظار موافقة المشرف. لن يظهر للزوار قبل الموافقة، وتقدر تشوف حالته من ملفي."
           : wasConverting
@@ -6412,18 +6456,18 @@ function isFeaturedListing(item) {
         cars: "مثال: كيا سيراتو 2019 بحالة ممتازة",
         real_estate: "مثال: شقة 120 م² للبيع في دمشق",
         services: "مثال: صيانة وتركيب منظومة طاقة شمسية",
-        shops: "مثال: متجر الأمل للأدوات المنزلية",
+        shops: "مثال: متجر الأمل للأدوات المنزلية", restaurants: "مثال: مطعم الياسمين الشامي",
         store: "مثال: هاتف سامسونج بحالة ممتازة"
       };
       $("pubTitle").placeholder = titleExamples[sec] || "اكتب عنواناً مناسباً للإعلان";
       // Shops are a directory (no price); condition has no filter for
       // shops/services, so neither field is asked there.
-      $("pubPriceWrap").classList.toggle("hidden", sec === "shops");
+      $("pubPriceWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants");
       // Services are a person's trade, not a product: the fee is optional.
-      $("pubPrice").required = sec !== "shops" && sec !== "services";
+      $("pubPrice").required = sec !== "shops" && sec !== "restaurants" && sec !== "services";
       $("pubPriceLabel").textContent = sec === "services" ? "أجرة/سعر الخدمة (اختياري)" : "السعر (USD)";
-      $("pubConditionWrap").classList.toggle("hidden", sec === "shops" || sec === "services");
-      $("pubStatusWrap").classList.toggle("hidden", sec === "shops" || sec === "services" || (sec==="real_estate" && state.pubReOffer==="إيجار"));
+      $("pubConditionWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services");
+      $("pubStatusWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || (sec==="real_estate" && state.pubReOffer==="إيجار"));
       const carBox = $("publishCarFields");
       carBox.classList.toggle("hidden", sec !== "cars");
       if (sec === "cars") {
@@ -6507,6 +6551,8 @@ function isFeaturedListing(item) {
       } else if (sec === "shops") {
         extra.innerHTML = `<div class="row-2">${selectField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}</div>
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubShopHours", "ساعات العمل", OPTIONS.shopHours)}</div>`;
+      } else if (sec === "restaurants") {
+        extra.innerHTML = restaurantFieldsHtml("pub");
       } else if (sec === "store") {
         extra.innerHTML = selectField("pubStoreCat", "الفئة", OPTIONS.storeCat) +
           `<div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubStoreDelivery", "التوصيل", OPTIONS.delivery)}</div>`;
@@ -6649,6 +6695,10 @@ function isFeaturedListing(item) {
       } else if (v.section === "shops") {
         if (empty(v.shopCat)) miss("pubShopCat", "نوع المحل");
         if (empty(v.delivery)) miss("pubDelivery", "التوصيل");
+      } else if (v.section === "restaurants") {
+        if (empty(v.cuisine)) miss("pubCuisine", "نوع المطبخ");
+        if (empty(v.deliveryMode)) miss("pubDeliveryMode", "التوصيل / الاستلام");
+        if (!v.menuCount) miss("pubMenuRows", "قائمة الطعام (صنف وسعر على الأقل)");
       } else if (v.section === "store") {
         if (empty(v.storeCat)) miss("pubStoreCat", "الفئة");
       }
@@ -6833,7 +6883,7 @@ function isFeaturedListing(item) {
         deedType: fv("pubDeedType"), shares: fv("pubShares"),
         rooms: fv("pubRooms"), size: fv("pubSize"), floor: fv("pubFloor"), frontage: fv("pubFrontage"), baths: fv("pubBaths"), buildingYear: fv("pubBuildingYear"),
         professionGroup: fv("pubProfessionGroup"), serviceCat: fv("pubServiceCat"), professionType: fv("pubProfessionType"), serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "),
-        shopCat: fv("pubShopCat"), delivery: fv("pubDelivery"),
+        shopCat: fv("pubShopCat"), delivery: fv("pubDelivery"), cuisine: fv("pubCuisine"), deliveryMode: fv("pubDeliveryMode"), menuCount: sec==="restaurants" ? collectMenu("pub").length : 1,
         storeCat: fv("pubStoreCat"),
         phoneRaw, videoRaw: $("pubVideo").value.trim(), villageProblem,
         locExactChoice: !!document.querySelector('input[name="pubLocExact"]:checked') &&
@@ -6864,7 +6914,7 @@ function isFeaturedListing(item) {
         village,
         title,
         price: Math.max(0, Number(normalizeDigits($("pubPrice").value) || 0)),
-        condition: (sec === "shops" || sec === "services") ? "" : $("pubCondition").value,
+        condition: (sec === "shops" || sec === "restaurants" || sec === "services") ? "" : $("pubCondition").value,
         desc: $("pubDesc").value.trim().slice(0, 600),
         seller: String((memberProfile && memberProfile.display_name) ||
           (state.user && state.user.name) || "مستخدم Symart سوق سوريا"),
@@ -6943,12 +6993,14 @@ function isFeaturedListing(item) {
         Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), availability: OPTIONS.availability.includes(val("pubAvailability")) ? val("pubAvailability") : undefined });
       } else if (sec === "shops") {
         Object.assign(item, { shopCat: val("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
+      } else if (sec === "restaurants") {
+        Object.assign(item, collectRestaurant("pub"));
       } else if (sec === "store") {
         item.storeCat = val("pubStoreCat");
         item.delivery = OPTIONS.delivery.includes(val("pubStoreDelivery")) ? val("pubStoreDelivery") : undefined;
       }
 
-      if(sec!=="services"&&sec!=="shops"&&!(sec==="real_estate"&&val("pubOfferType")==="إيجار")) item.listingStatus=val("pubListingStatus")||"متوفر";
+      if(sec!=="services"&&sec!=="shops"&&sec!=="restaurants"&&!(sec==="real_estate"&&val("pubOfferType")==="إيجار")) item.listingStatus=val("pubListingStatus")||"متوفر";
       const pubMod = moderationCheck([item.title, item.desc, item.seller, item.servicesOffered]);
       if (pubMod.blocked.length) {
         setPubStatus("error", tPhrase(moderationBlockedMessage()));
@@ -7017,7 +7069,7 @@ function isFeaturedListing(item) {
     const SUPABASE_URL = "https://akfqmuyuqwibtkqazntj.supabase.co";
     const SUPABASE_KEY = "sb_publishable_Ov8sYKn-QR9o0_Veh0i1Xw_MdgYhxBF";
     const SUPABASE_BUCKET = "listing-images";
-    const ALLOWED_SECTIONS = ["cars", "real_estate", "services", "shops", "store"];
+    const ALLOWED_SECTIONS = ["cars", "real_estate", "services", "shops", "restaurants", "store"];
     const MAX_PUB_IMAGES = 8;
     const MAX_IMAGE_BYTES = 8 * 1024 * 1024;      // largest original file accepted for selection
     const MAX_IMAGE_DIM = 1600;                    // stored images: max width/height (medium size)
@@ -7170,11 +7222,16 @@ function isFeaturedListing(item) {
         professionType: row.section === "services" ? (canonicalProfessionType(d.serviceCat, d.professionType, d.professionGroup) || undefined) : undefined,
         professionGroup: row.section === "services" ? canonicalProfessionGroup(d.professionGroup, d.serviceCat, d.professionType) : undefined,
         isBusinessProfile: d.isBusinessProfile === true,
-        bizType: ["tech", "shop", "office", "carOffice"].includes(d.bizType) ? d.bizType : undefined,
+        bizType: ["tech", "shop", "office", "carOffice", "restaurant"].includes(d.bizType) ? d.bizType : undefined,
         servicesOffered: sanitizeServicesOffered(d.servicesOffered),
         availability: OPTIONS.availability.includes(d.availability) ? d.availability : undefined, listingStatus: d.listingStatus,
         shopHours: OPTIONS.shopHours.includes(d.shopHours) ? d.shopHours : undefined,
         delivery: OPTIONS.delivery.includes(d.delivery) ? d.delivery : undefined,
+        cuisine: OPTIONS.cuisine.includes(d.cuisine) ? d.cuisine : undefined, deliveryMode: OPTIONS.deliveryMode.includes(d.deliveryMode) ? d.deliveryMode : undefined,
+        priceLevel: OPTIONS.priceLevel.includes(d.priceLevel) ? d.priceLevel : undefined, seating: OPTIONS.seating.includes(d.seating) ? d.seating : undefined,
+        deliveryFee: numInRange(d.deliveryFee,0,1000), minOrder: numInRange(d.minOrder,0,10000),
+        deliveryTime: String(d.deliveryTime||"").replace(/[<>]/g,"").slice(0,40), deliveryPlatform: String(d.deliveryPlatform||"").replace(/[<>]/g,"").slice(0,60),
+        deliveryPlatformUrl: /^https?:\/\//i.test(d.deliveryPlatformUrl||"") ? String(d.deliveryPlatformUrl).slice(0,300) : "", menuItems: sanitizeMenuItems(d.menuItems),
         village: String(d.village || "").replace(/[<>]/g, "").trim().slice(0, 60),
         address: cleanAddress(d.address || ""),
         district: (() => {
@@ -7696,7 +7753,7 @@ function isFeaturedListing(item) {
           const d = row.details || {};
           await adminPatchListing(id, { owner_id: adminSession.userId });
           row.owner_id = adminSession.userId;
-          const accountType = { tech: "technician", shop: "store", office: "realEstateOffice", carOffice: "carOffice" }[d.bizType] ||
+          const accountType = { tech: "technician", shop: "store", office: "realEstateOffice", carOffice: "carOffice", restaurant: "restaurant" }[d.bizType] ||
             (row.section === "services" ? "technician" : "store");
           const claimProfile = Object.assign({}, memberProfile || {}, {
             id: adminSession.userId,
@@ -7873,6 +7930,8 @@ function isFeaturedListing(item) {
         reBoolLabel(item, "water", "ماء متوفر"), reBoolLabel(item, "electricity", "كهرباء متوفرة"));
       if (item.section === "services") specs.push(itemProfessionGroup(item), itemProfessionLabel(item), item.serviceMode, item.availability);
       if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
+      if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
+        if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
       if (item.section === "store") specs.push(item.storeCat, item.delivery);
       return specs.filter(Boolean);
     }
@@ -8076,7 +8135,7 @@ function isFeaturedListing(item) {
         ${offered.length
           ? `<strong>الخدمات التي يقدمها</strong><ul data-no-i18n style="margin:6px 0 10px;padding-inline-start:20px;">${offered.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
           : ""}
-        ${contact ? `<div class="detail-actions">${contact}</div>` : ""}
+        ${deliveryHtml(bizItem)}${menuHtml(bizItem)}${contact ? `<div class="detail-actions">${contact}</div>` : ""}
         ${biz ? shareRowHtml(bizItem) : ""}<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>
         ${ownListings.length
           ? `<div style="display:grid;gap:8px;margin-top:8px;">${ownListings.map(l => {
@@ -8221,7 +8280,7 @@ function isFeaturedListing(item) {
         <div class="badges">${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
         ${sellerLine}
         ${(callBtn||waBtn)?`<div style="margin-top:10px"><strong>للتواصل</strong><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${callBtn}${waBtn}</div></div>`:""}
-        ${offeredHtml}
+        ${offeredHtml}${deliveryHtml(item)}${menuHtml(item)}
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
         <div class="detail-translate-row"><button type="button" class="btn-secondary" id="detailTranslateBtn" onclick="translateDetail()"><i data-lucide="languages"></i> ${detailTranslated ? "عرض الأصل" : "ترجمة الإعلان"}</button></div>
         ${videoHtml(item)}
@@ -8471,7 +8530,7 @@ function isFeaturedListing(item) {
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "kind", "vehicleType", "partCat", "partCondition", "make", "model", "year", "mileage", "gear", "fuel", "body", "drive", "doors", "seats", "color", "power", "engine",
          "offerType", "propGroup", "propType", "deedType", "shares", "rooms", "floor", "frontage", "size", "sizeUnit", "furnished", "pool", "baths", "buildingYear", "heating", "balcony", "elevator", "parking", "garden", "seaView", "roadAccess", "water", "electricity", "lat", "lng", "locExact",
-         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "storeCat", "village", "district", "emailVerified", "moderation_flag"]
+         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems", "storeCat", "village", "district", "emailVerified", "moderation_flag"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         try {
         await sbFetch("/rest/v1/listings", {
@@ -9331,7 +9390,7 @@ function isFeaturedListing(item) {
         pubProfessionGroup: item.professionGroup, pubServiceMode: item.serviceMode,
         pubAvailability: item.availability, pubListingStatus: item.listingStatus || (item.details&&item.details.listingStatus) || "متوفر", pubShopCat: item.shopCat,
         pubDelivery: item.delivery, pubShopHours: item.shopHours,
-        pubStoreCat: item.storeCat, pubStoreDelivery: item.delivery };
+        pubStoreCat: item.storeCat, pubStoreDelivery: item.delivery, pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: item.priceLevel, pubSeating: item.seating, pubShopHours: item.shopHours, pubDeliveryFee: item.deliveryFee, pubMinOrder: item.minOrder, pubDeliveryTime: item.deliveryTime, pubDeliveryPlatform: item.deliveryPlatform, pubDeliveryPlatformUrl: item.deliveryPlatformUrl };
       Object.entries(map).forEach(([k, v]) => setFieldValue(k, v));
       if (row.section === "cars") {
         setFieldValue("carMake", item.make); populateCarModels();
@@ -9353,6 +9412,7 @@ function isFeaturedListing(item) {
         setFieldValue("pubServicesOffered",
           Array.isArray(item.servicesOffered) ? item.servicesOffered.join("، ") : "");
       }
+      if (row.section === "restaurants" && $("pubMenuRows")) $("pubMenuRows").innerHTML = (sanitizeMenuItems(item.menuItems).length ? sanitizeMenuItems(item.menuItems) : [{}]).map(x=>menuRowHtml("pub",x)).join("");
       pubImages = (Array.isArray(row.listing_images) ? row.listing_images : [])
         .filter(i => i && safeImageUrl(i.image_url))
         .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
@@ -9384,7 +9444,7 @@ function isFeaturedListing(item) {
        "size","sizeUnit","furnished","pool","baths","buildingYear","heating","balcony","elevator",
        "parking","garden","seaView","roadAccess","water","electricity","lat","lng","locExact",
        "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","availability", "listingStatus",
-       "shopCat","delivery","shopHours","storeCat","village","whatsappPhone","district","emailVerified","moderation_flag"]
+       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","storeCat","village","whatsappPhone","district","emailVerified","moderation_flag"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return details;
     }
