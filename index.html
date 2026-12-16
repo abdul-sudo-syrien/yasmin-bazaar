@@ -537,6 +537,8 @@
       border: 5px solid transparent; border-top-color: #fff;
     }
     .pp-pin.rent { background: var(--brass); }
+    .pp-pin.restaurant { width:38px;height:38px;padding:7px;border-radius:999px;display:flex;align-items:center;justify-content:center; }
+    .pp-pin.restaurant svg { width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
     .pp-pin.approx { border-style: dashed; opacity: 0.88; }
     .pp-pin.exact { box-shadow: 0 0 0 3px rgba(184,134,43,0.45), 0 2px 6px rgba(0,0,0,0.25); }
     .view-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -4238,6 +4240,9 @@ function isFeaturedListing(item) {
     // switches to the business/project name; at zoom 12+ the project
     // name always shows. Other sections show the price only.
     function mapMarkerLabel(item, zoom = 12) {
+      if (item && item.section === "restaurants")
+        return { text: item.title || "مطعم", noI18n: true, restaurant: true,
+          html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2"/><path d="M8 2v20"/><path d="M20 15V2a5 5 0 0 0-3 5v6a2 2 0 0 0 2 2h1Zm0 0v7"/></svg>' };
       if (!item || item.section !== "services")
         return { text: shortPrice(item), noI18n: false };
       const profession = canonicalProfession(item.serviceCat);
@@ -4781,14 +4786,14 @@ function isFeaturedListing(item) {
       });
 
       plan.individuals.forEach(({ item, coord: c }) => {
-        const cls = `pp-pin${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
         const markerLabel = mapMarkerLabel(item, zoom);
-        const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}"${markerLabel.noI18n ? " data-no-i18n" : ""}>${esc(markerLabel.text)}</div>` });
+        const cls = `pp-pin${markerLabel.restaurant ? " restaurant" : ""}${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
+        const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}"${markerLabel.noI18n ? " data-no-i18n" : ""} role="img" aria-label="${esc(markerLabel.text)}">${markerLabel.html || esc(markerLabel.text)}</div>` });
         const cover = coverImage(item);
         const marker = L.marker([c.lat, c.lng], { icon, title: markerLabel.text, keyboard: true })
           .bindPopup(`${cover ? `<img class="popup-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" />` : ""}
             <div class="popup-title" data-no-i18n>${esc(item.title)}</div>
-            <div>${priceLabel(item)}</div>
+            ${item.section === "restaurants" ? "" : `<div>${priceLabel(item)}</div>`}
             <div class="meta">${esc(typeLabel(item))}</div>
             <div class="meta">${esc(locationLabel(item))} • ${c.exact ? "الموقع الدقيق" : "موقع تقريبي"}</div>
             <button class="btn-primary btn-sm" style="margin-top:6px;" onclick="openDetail('${esc(item.id)}')">عرض الإعلان</button>`)
