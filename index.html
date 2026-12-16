@@ -435,6 +435,27 @@
     .re-type-chips .chip { font-size: 0.78rem; padding: 5px 10px; }
     .re-offer-tabs { max-width: 420px; margin-bottom: 0; }
     .re-hierarchy.pub .kind-tabs { max-width: none; }
+    /* Store funnel: condition -> category -> subcategory -> precise
+       filters isolated per subcategory, revealed one step at a time. */
+    .store-funnel { margin:0 0 8px; display:grid; gap:8px; }
+    .store-funnel[hidden] { display:none; }
+    .store-cond { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:620px; }
+    .store-cond button { min-height:48px; border:1px solid var(--line); border-radius:14px; background:var(--surface); font:inherit; font-size:1rem; font-weight:800; cursor:pointer; }
+    .store-cond button.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
+    .store-cond .n,.store-cat .n,.store-pill .n { font-size:.78em; font-weight:700; opacity:.75; }
+    .store-cats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+    @media (min-width:760px){ .store-cats{grid-template-columns:repeat(8,1fr);} }
+    .store-cat { min-height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:7px 3px; border:1px solid var(--line); border-radius:14px; background:var(--surface); font:inherit; font-size:.8rem; font-weight:800; line-height:1.25; cursor:pointer; text-align:center; }
+    .store-cat svg { width:22px; height:22px; }
+    .store-cat.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
+    .store-step-label { font-size:.82rem; font-weight:800; margin-bottom:5px; }
+    .store-pills { display:flex; flex-wrap:wrap; gap:5px; }
+    .store-pill { min-height:36px; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; }
+    .store-pill.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
+    .store-pill .swatch { width:18px; height:18px; flex:0 0 auto; border-radius:999px; border:1px solid var(--line); }
+    .store-pill.active .swatch { border-color:var(--surface); }
+    .pub-store { display:grid; gap:12px; }
+    .pub-store .store-cond,.pub-store .store-cats { max-width:none; }
     .field-invalid { outline: 2px solid #d92d20; outline-offset: 2px; border-radius: 12px; }
     .section-layout { display: block; }
     /* willhaben-style: search + sort always visible, other filters as chips */
@@ -1323,6 +1344,7 @@
       </div>
 
       <div class="re-hierarchy hidden" id="reHierarchy"></div>
+      <div class="store-funnel" id="storeFunnel" hidden></div>
 
       <div class="filter-chips-wrap" id="filterPanel">
         <div class="search-sort-block">
@@ -2928,7 +2950,8 @@
       serviceMode: ["زيارة منزلية","في المحل / المكتب","عن بُعد","في الورشة","خدمة على الطريق / عند السيارة","عند الزبون","بين المحافظات"],
       shopCat: ["منزليات وأدوات", "ملابس وأحذية", "مواد غذائية", "صيدليات", "موبايلات وإلكترونيات", "مطاعم وحلويات", "مواد بناء", "قطع سيارات", "مكتبات وقرطاسية", "ذهب ومجوهرات", "مكاتب عقارية", "معارض ومكاتب سيارات"],
       delivery: ["يوجد توصيل", "بدون توصيل"],
-      storeCat: ["إلكترونيات", "موبايلات", "أثاث", "أجهزة منزلية", "ملابس", "ألعاب أطفال", "رياضة", "كتب", "عدد وأدوات"],
+      storeCat: ["إلكترونيات", "منزل وأثاث", "ملابس وأزياء", "أم وطفل", "رياضة وهوايات", "عدة ومعدات", "حيوانات ومستلزمات", "أخرى"],
+      storeWarranty: ["يوجد ضمان", "بدون ضمان", "ما أعرف"],
       availability: ["متاح الآن", "بالحجز المسبق"],
       shopHours: ["يفتح يومياً", "يفتح 24 ساعة", "أيام الدوام فقط"],
       cuisine: ["سوري / شامي","شاورما","فلافل","مشاوي","شرقي","برغر وغربي","بيتزا وإيطالي","آسيوي","مأكولات بحرية","فطور","حلويات ومقهى","صحي","أخرى"],
@@ -3194,6 +3217,309 @@
     const isPart = item => !!item && item.section === "cars" && item.kind === "part";
     const carKindOf = item => isPart(item) ? "part" : "car";
 
+
+    /* ===== Store funnel taxonomy (المتجر فقط — no cars/vehicles here;
+       سيارات وقطع غيار stay in متجر سيارات, never duplicated) =====
+       Layer 1 condition (الكل/جديد/مستعمل) -> Layer 2 main category
+       (icon + short name, demand order) -> Layer 3 subcategory (tap)
+       -> Layer 4 precise filters isolated per subcategory, cascading
+       one step at a time (brand -> model, type -> size/capacity...).
+       Publish uses this same taxonomy with tap choices only — no
+       free-text classification; every list ends with أخرى / ما أعرف. */
+    const STORE_CATEGORIES = [
+      { id: "إلكترونيات", icon: "smartphone", subs: ["موبايلات", "تابلت", "لابتوبات", "كمبيوترات مكتبية", "تلفزيونات", "صوتيات", "كاميرات", "ألعاب فيديو", "ساعات ذكية وسماعات", "ملحقات وإكسسوارات"] },
+      { id: "منزل وأثاث", icon: "sofa", subs: ["أجهزة منزلية", "كنب وصالونات", "غرف نوم", "طاولات وكراسي", "مطبخ وحمام", "ديكور وإضاءة", "سجاد وستائر", "حديقة وخارجي"] },
+      { id: "ملابس وأزياء", icon: "shirt", subs: ["ملابس رجالية", "ملابس نسائية", "أحذية", "حقائب", "ساعات وإكسسوارات", "أزياء تقليدية"] },
+      { id: "أم وطفل", icon: "baby", subs: ["عربات وكراسي", "ألعاب أطفال", "ملابس أطفال", "مستلزمات رضّع", "غرف أطفال", "مدرسة وحقائب"] },
+      { id: "رياضة وهوايات", icon: "dumbbell", subs: ["دراجات", "أجهزة لياقة", "تخييم وصيد", "رياضات كرة", "آلات موسيقية", "كتب ومقتنيات"] },
+      { id: "عدة ومعدات", icon: "wrench", subs: ["عدد كهربائية", "عدد يدوية", "مولدات وبطاريات وطاقة شمسية", "مواد بناء ودهانات", "سباكة وكهرباء", "معدات مهنية وزراعية"] },
+      { id: "حيوانات ومستلزمات", icon: "paw-print", subs: ["طعام ومستلزمات", "أقفاص وأحواض", "عناية وإكسسوارات", "حيوانات أليفة"] },
+      { id: "أخرى", icon: "package", subs: ["منتجات متنوعة", "أغذية ومؤونة", "صحة وجمال", "أخرى"] }
+    ];
+    const STORE_LEGACY_CAT = {
+      "موبايلات": ["إلكترونيات", "موبايلات"], "إلكترونيات": ["إلكترونيات", ""],
+      "أثاث": ["منزل وأثاث", "كنب وصالونات"], "أجهزة منزلية": ["منزل وأثاث", "أجهزة منزلية"],
+      "ملابس": ["ملابس وأزياء", ""], "ألعاب أطفال": ["أم وطفل", "ألعاب أطفال"],
+      "رياضة": ["رياضة وهوايات", ""], "كتب": ["رياضة وهوايات", "كتب ومقتنيات"],
+      "عدد وأدوات": ["عدة ومعدات", ""]
+    };
+    const canonicalStoreCat = item => {
+      const c = typeof item === "string" ? item : (item && item.storeCat);
+      if (OPTIONS.storeCat.includes(c)) return c;
+      return (STORE_LEGACY_CAT[c] || ["أخرى"])[0];
+    };
+    const canonicalStoreSub = item => {
+      if (!item || typeof item === "string") return "";
+      const cat = canonicalStoreCat(item);
+      const subs = (STORE_CATEGORIES.find(c => c.id === cat) || {}).subs || [];
+      if (subs.includes(item.storeSub)) return item.storeSub;
+      return (STORE_LEGACY_CAT[item.storeCat] || ["", ""])[1] || "";
+    };
+    const canonicalStoreCondition = item => {
+      const c = typeof item === "string" ? item : (item && item.condition);
+      return c === "جديد" ? "جديد" : (c ? "مستعمل" : "");
+    };
+    const storeSubsOf = cat => (STORE_CATEGORIES.find(c => c.id === cat) || {}).subs || [];
+    const STORE_COLORS = { "أسود":"#111", "أبيض":"#fff", "رمادي":"#8a8f98", "فضي":"#c0c4cc", "ذهبي":"#c9a227", "أحمر":"#c62828", "أزرق":"#1565c0", "أخضر":"#2e7d32", "أصفر":"#f9a825", "برتقالي":"#ef6c00", "وردي":"#ec407a", "بنفسجي":"#7b1fa2", "بني":"#6d4c41", "بيج":"#d7c4a5", "عنابي":"#7f1d2d", "متعدد الألوان":"linear-gradient(45deg,#c62828,#f9a825,#2e7d32,#1565c0)" };
+    const STORE_COLOR_OPTS = Object.keys(STORE_COLORS);
+    const STORE_PHONE_BRANDS = ["سامسونج", "آيفون", "شاومي", "هواوي", "أوبو", "فيفو", "ريلمي", "إنفينيكس", "تكنو", "هونر", "نوكيا", "وان بلس", "غوغل بكسل"];
+    const STORE_MODELS = {
+      "سامسونج": ["Galaxy S24", "Galaxy S23", "Galaxy S22", "Galaxy S21", "Galaxy A55", "Galaxy A54", "Galaxy A35", "Galaxy A25", "Galaxy A15", "Galaxy Note", "Galaxy Z Flip", "Galaxy Z Fold", "Galaxy Tab"],
+      "آيفون": ["iPhone 16", "iPhone 15", "iPhone 14", "iPhone 13", "iPhone 12", "iPhone 11", "iPhone X / XS / XR", "iPhone SE", "iPad", "MacBook Air", "MacBook Pro", "iMac"],
+      "شاومي": ["Redmi Note 13", "Redmi Note 12", "Redmi 13", "Redmi 12", "Xiaomi 14", "Xiaomi 13", "Poco X6", "Poco M6", "Pad"],
+      "هواوي": ["P60", "P50", "Mate 60", "Nova 12", "Nova 11", "Y Series", "MatePad"],
+      "أوبو": ["Reno 12", "Reno 11", "A Series", "Find Series"], "فيفو": ["V30", "V29", "Y Series", "X Series"],
+      "ريلمي": ["Realme 12", "Realme 11", "C Series", "GT Series"], "إنفينيكس": ["Hot Series", "Note Series", "Zero Series", "Smart Series"],
+      "تكنو": ["Spark Series", "Camon Series", "Pova Series", "Phantom Series"], "هونر": ["Magic Series", "Honor X Series", "Honor 200", "Honor 90"],
+      "نوكيا": ["G Series", "C Series", "X Series"], "وان بلس": ["OnePlus 12", "OnePlus 11", "Nord Series"],
+      "غوغل بكسل": ["Pixel 8", "Pixel 7", "Pixel 6", "Pixel A Series"],
+      "لينوفو": ["IdeaPad", "ThinkPad", "Legion", "Yoga", "Tab"], "HP": ["Pavilion", "Envy", "EliteBook", "ProBook", "Omen", "Victus"],
+      "ديل": ["Inspiron", "Latitude", "XPS", "Alienware", "Precision"], "أسوس": ["VivoBook", "ZenBook", "TUF", "ROG", "ExpertBook"],
+      "MSI": ["Modern", "Prestige", "Katana", "Stealth"], "أيسر": ["Aspire", "Swift", "Nitro", "Predator"],
+      "LG": ["Gram", "UltraPC"], "سامسونج لابتوب": ["Galaxy Book"], "مايكروسوفت": ["Surface"]
+    };
+    const SF = (key, label, options, extra) => Object.assign({ key, label, options: options || [] }, extra || {});
+    // Precise filters for ONE subcategory only (isolated, no mixing).
+    function storePreciseDefs(cat, sub, condition) {
+      const brand = list => SF("storeBrand", "الماركة", list);
+      const color = () => SF("storeColor", "اللون", STORE_COLOR_OPTS, { color: true });
+      const genericBrand = ["صناعة محلية", "مستورد", "بدون ماركة"];
+      let defs = [];
+      switch (sub) {
+        case "موبايلات":
+          defs = [brand(STORE_PHONE_BRANDS),
+            SF("storeModel", "الموديل", [], { optionsBy: STORE_MODELS, dependsOn: "storeBrand" }),
+            SF("storeCapacity", "الذاكرة", ["32GB", "64GB", "128GB", "256GB", "512GB", "1TB"]),
+            color()]; break;
+        case "تابلت":
+          defs = [brand(["سامسونج", "آيفون", "شاومي", "هواوي", "لينوفو", "هونر"]),
+            SF("storeModel", "الموديل", [], { optionsBy: STORE_MODELS, dependsOn: "storeBrand" }),
+            SF("storeCapacity", "الذاكرة", ["32GB", "64GB", "128GB", "256GB", "512GB"]),
+            SF("storeSize", "حجم الشاشة", ["7-8 بوصة", "9-10 بوصة", "11 بوصة", "12 بوصة فأكثر"])]; break;
+        case "لابتوبات":
+          defs = [brand(["لينوفو", "HP", "ديل", "أسوس", "MSI", "أيسر", "آيفون", "LG", "مايكروسوفت"]),
+            SF("storeModel", "السلسلة / الموديل", [], { optionsBy: STORE_MODELS, dependsOn: "storeBrand" }),
+            SF("storeSpec", "الرام", ["4GB", "8GB", "16GB", "32GB", "64GB"]),
+            SF("storeCapacity", "التخزين", ["256GB SSD", "512GB SSD", "1TB SSD", "2TB SSD", "HDD"]),
+            SF("storeSize", "حجم الشاشة", ["13 بوصة", "14 بوصة", "15.6 بوصة", "16 بوصة", "17 بوصة"])]; break;
+        case "كمبيوترات مكتبية":
+          defs = [SF("storeType", "النوع", ["تجميعة ألعاب", "مكتبي", "محطة عمل", "الكل في واحد", "ميني PC", "قطع وملحقات"]),
+            SF("storeSpec", "المعالج", ["Core i3 / Ryzen 3", "Core i5 / Ryzen 5", "Core i7 / Ryzen 7", "Core i9 / Ryzen 9", "أقدم"]),
+            SF("storeCapacity", "الرام والتخزين", ["8GB / 256GB", "16GB / 512GB", "32GB / 1TB", "أعلى"])]; break;
+        case "تلفزيونات":
+          defs = [brand(["سامسونج", "LG", "سوني", "TCL", "هايسنس", "شاومي", "توشيبا"]),
+            SF("storeSize", "حجم الشاشة", ["32 بوصة", "40-43 بوصة", "50 بوصة", "55 بوصة", "65 بوصة", "75 بوصة فأكثر"]),
+            SF("storeSpec", "الدقة والنوع", ["HD", "Full HD", "4K", "8K", "OLED / QLED", "سمارت", "عادي"])]; break;
+        case "صوتيات":
+          defs = [SF("storeType", "النوع", ["سماعات رأس", "سماعات أذن", "سبيكر بلوتوث", "نظام صوتي منزلي", "ميكروفون", "راديو"]),
+            brand(["سوني", "JBL", "بوز", "سامسونج", "شاومي", "أنكر", ...genericBrand]),
+            SF("storeSpec", "الاتصال", ["بلوتوث", "سلكي", "بلوتوث وسلكي"])]; break;
+        case "كاميرات":
+          defs = [brand(["كانون", "نيكون", "سوني", "فوجي فيلم", "غوبرو", "DJI"]),
+            SF("storeType", "النوع", ["DSLR", "ميرورليس", "أكشن", "درون", "كاميرا مراقبة", "عدسات وملحقات"])]; break;
+        case "ألعاب فيديو":
+          defs = [SF("storeSpec", "المنصة", ["PlayStation 5", "PlayStation 4", "Xbox Series", "Xbox One", "Nintendo Switch", "PC"]),
+            SF("storeType", "النوع", ["جهاز", "يد تحكم", "لعبة", "ملحقات"]),
+            SF("storeCapacity", "السعة", ["500GB", "1TB", "2TB", "لا تنطبق"])]; break;
+        case "ساعات ذكية وسماعات":
+          defs = [SF("storeType", "النوع", ["ساعة ذكية", "سوار رياضي", "سماعات أذن", "سماعات رأس"]),
+            brand(["سامسونج", "آيفون", "شاومي", "هواوي", "هونر", "أمازفيت", ...genericBrand])]; break;
+        case "ملحقات وإكسسوارات":
+          defs = [SF("storeType", "النوع", ["شاحن وكابل", "باور بانك", "كفر وحماية شاشة", "حامل وقاعدة", "بطارية", "ذاكرة وتخزين", "راوتر وشبكات"]),
+            SF("storeSpec", "التوافق", ["سامسونج", "آيفون", "شاومي", "عام / كل الأنواع"])]; break;
+        case "أجهزة منزلية":
+          defs = [SF("storeType", "نوع الجهاز", ["براد", "فريزر", "غسالة", "نشافة", "جلاية صحون", "مكيف", "فرن وغاز", "سخان ماء", "مكنسة", "خلاط ومحضرة", "مايكروويف", "مدفأة"]),
+            SF("storeCapacity", "السعة / الحجم", [], { dependsOn: "storeType", optionsBy: {
+              "براد": ["أقل من 12 قدم", "12-16 قدم", "18 قدم", "20 قدم", "22 قدم فأكثر"],
+              "فريزر": ["أقل من 200 لتر", "200-300 لتر", "300-400 لتر", "أكثر من 400 لتر"],
+              "غسالة": ["5-6 كغ", "7 كغ", "8 كغ", "9 كغ", "10 كغ فأكثر", "حوضين"],
+              "نشافة": ["7 كغ", "8 كغ", "9 كغ فأكثر"], "جلاية صحون": ["صغيرة", "متوسطة", "كبيرة"],
+              "مكيف": ["1 طن", "1.5 طن", "2 طن", "2.5 طن فأكثر", "صحراوي"],
+              "فرن وغاز": ["4 عيون", "5 عيون", "6 عيون", "فرن كهربائي"],
+              "سخان ماء": ["30 لتر", "50 لتر", "80 لتر", "100 لتر فأكثر", "فوري"],
+              "مكنسة": ["كهربائية", "لاسلكية", "روبوت"], "خلاط ومحضرة": ["خلاط", "محضرة طعام", "عصارة", "قهوة"],
+              "مايكروويف": ["20 لتر", "25 لتر", "30 لتر فأكثر"], "مدفأة": ["كهربائية", "غاز", "مازوت", "حطب"]
+            } }),
+            brand(["سامسونج", "LG", "بوش", "سيمنس", "هيتاشي", "توشيبا", "شارب", "هاير", "ميديا", "غري", "الحافظ", "رامكو", ...genericBrand])]; break;
+        case "كنب وصالونات":
+          defs = [SF("storeType", "النوع", ["طقم كنب", "كنبة مفردة", "زاوية / L", "كراسي صالون", "طاولة وسط"]),
+            SF("storeSize", "عدد المقاعد", ["1", "2", "3", "5", "7", "9 فأكثر"]),
+            SF("storeMaterial", "الخامة", ["قماش", "مخمل", "جلد", "جلد صناعي", "خشب"]),
+            color()]; break;
+        case "غرف نوم":
+          defs = [SF("storeType", "النوع", ["غرفة كاملة", "تخت", "خزانة", "تسريحة", "كومودينو", "فرشة"]),
+            SF("storeSize", "المقاس", ["مفرد", "مفرد ونصف", "مزدوج", "كينغ"]),
+            SF("storeMaterial", "الخامة", ["خشب طبيعي", "MDF", "معدن", "قماش"])]; break;
+        case "طاولات وكراسي":
+          defs = [SF("storeType", "النوع", ["طاولة سفرة", "مكتب", "كراسي", "طاولة قهوة", "رفوف وخزائن"]),
+            SF("storeSize", "المقاس / العدد", ["صغير", "متوسط", "كبير", "4 كراسي", "6 كراسي", "8 كراسي فأكثر"]),
+            SF("storeMaterial", "الخامة", ["خشب", "معدن", "زجاج", "بلاستيك"])]; break;
+        case "مطبخ وحمام":
+          defs = [SF("storeType", "النوع", ["خزائن مطبخ", "أدوات مطبخ", "أواني وطناجر", "مغاسل وحنفيات", "مرايا وحمام", "تنظيم وتخزين"]),
+            SF("storeMaterial", "الخامة", ["ستانلس", "خشب", "بلاستيك", "زجاج", "سيراميك"])]; break;
+        case "ديكور وإضاءة":
+          defs = [SF("storeType", "النوع", ["إضاءة وثريات", "لوحات ومرايا", "تحف ومزهريات", "ساعات حائط", "نباتات صناعية"]),
+            color()]; break;
+        case "سجاد وستائر":
+          defs = [SF("storeType", "النوع", ["سجاد", "موكيت", "ستائر", "بطانيات ولحف", "مفارش"]),
+            SF("storeSize", "المقاس", ["صغير", "متوسط", "كبير", "حسب الطلب"]),
+            color()]; break;
+        case "حديقة وخارجي":
+          defs = [SF("storeType", "النوع", ["أثاث خارجي", "شوايات", "أصص ونباتات", "مظلات وخيم", "أدوات حديقة"]),
+            SF("storeMaterial", "الخامة", ["خشب", "معدن", "بلاستيك", "راتان"])]; break;
+        case "ملابس رجالية": case "ملابس نسائية":
+          defs = [SF("storeType", "النوع", sub === "ملابس رجالية"
+              ? ["قمصان وتيشيرت", "بناطيل وجينز", "جاكيتات ومعاطف", "بدلات", "رياضي", "داخلي ونوم"]
+              : ["فساتين", "بلوزات وقمصان", "بناطيل وتنانير", "جاكيتات ومعاطف", "عبايات وحجاب", "رياضي", "داخلي ونوم"]),
+            SF("storeSize", "المقاس", ["XS", "S", "M", "L", "XL", "XXL", "3XL فأكثر", "مقاس واحد"]),
+            color(),
+            brand(["زارا", "H&M", "أديداس", "نايكي", "بوما", ...genericBrand])]; break;
+        case "أحذية":
+          defs = [SF("storeGender", "لمن؟", ["رجالي", "نسائي", "أطفال", "للجميع"]),
+            SF("storeType", "النوع", ["رياضي", "رسمي / كلاسيك", "كاجوال", "بوت", "صندل وشبشب", "كعب"]),
+            SF("storeSize", "المقاس", [], { dependsOn: "storeGender", optionsBy: {
+              "رجالي": ["40", "41", "42", "43", "44", "45", "46 فأكثر"],
+              "نسائي": ["36", "37", "38", "39", "40", "41", "42 فأكثر"],
+              "أطفال": ["20-25", "26-30", "31-35", "36 فأكثر"],
+              "للجميع": ["36-39", "40-42", "43-45", "46 فأكثر"] } }),
+            color(),
+            brand(["نايكي", "أديداس", "بوما", "نيو بالانس", "سكتشرز", ...genericBrand])]; break;
+        case "حقائب":
+          defs = [SF("storeGender", "لمن؟", ["نسائي", "رجالي", "للجميع"]),
+            SF("storeType", "النوع", ["يد", "ظهر", "كتف", "سفر", "محفظة"]),
+            SF("storeSize", "الحجم", ["صغيرة", "متوسطة", "كبيرة"]),
+            color()]; break;
+        case "ساعات وإكسسوارات":
+          defs = [SF("storeType", "النوع", ["ساعات يد", "نظارات", "مجوهرات وإكسسوارات", "أحزمة وقبعات", "عطور"]),
+            brand(genericBrand), color()]; break;
+        case "أزياء تقليدية":
+          defs = [SF("storeGender", "لمن؟", ["رجالي", "نسائي", "أطفال"]),
+            SF("storeType", "النوع", ["عباية", "جلابية / دشداشة", "ثوب مطرز", "حجاب وشالات"]),
+            SF("storeSize", "المقاس", ["S", "M", "L", "XL", "XXL", "مقاس واحد"])]; break;
+        case "عربات وكراسي":
+          defs = [SF("storeType", "النوع", ["عربة أطفال", "كرسي سيارة", "كرسي طعام", "مشاية", "سرير أطفال"]),
+            SF("storeAge", "العمر", ["0-6 أشهر", "6-12 شهر", "1-2 سنة", "2-4 سنوات"]),
+            brand(["شيكو", "جوي", "ماكسي كوزي", ...genericBrand])]; break;
+        case "ألعاب أطفال":
+          defs = [SF("storeAge", "العمر", ["0-2 سنة", "3-5 سنوات", "6-8 سنوات", "9-12 سنة", "12 سنة فأكثر"]),
+            SF("storeType", "النوع", ["تعليمية", "دمى وشخصيات", "سيارات ومركبات لعب", "بناء وتركيب", "خارجية ورياضية", "إلكترونية"]),
+            brand(["ليغو", "فيشر برايس", "هاسبرو", "ماتيل", ...genericBrand])]; break;
+        case "ملابس أطفال":
+          defs = [SF("storeGender", "لمن؟", ["أولاد", "بنات", "رضّع"]),
+            SF("storeAge", "العمر / المقاس", ["0-6 أشهر", "6-12 شهر", "1-2 سنة", "3-5 سنوات", "6-9 سنوات", "10-14 سنة"]),
+            SF("storeType", "النوع", ["أطقم", "فساتين", "بناطيل", "جاكيتات", "أحذية أطفال"]),
+            color()]; break;
+        case "مستلزمات رضّع":
+          defs = [SF("storeType", "النوع", ["رضاعات وحلمات", "شفاطات حليب", "حفاضات ومناديل", "عناية واستحمام", "أغطية وملابس داخلية"]),
+            SF("storeAge", "العمر", ["حديث ولادة", "0-6 أشهر", "6-12 شهر", "سنة فأكثر"])]; break;
+        case "غرف أطفال":
+          defs = [SF("storeType", "النوع", ["تخت أطفال", "خزانة", "مكتب دراسة", "غرفة كاملة", "ديكور"]),
+            SF("storeAge", "العمر", ["رضّع", "3-6 سنوات", "7-12 سنة", "مراهقين"])]; break;
+        case "مدرسة وحقائب":
+          defs = [SF("storeType", "النوع", ["حقائب مدرسية", "قرطاسية", "أدوات رسم", "زي مدرسي", "علب طعام ومطرات"]),
+            SF("storeAge", "المرحلة", ["روضة", "ابتدائي", "إعدادي", "ثانوي"])]; break;
+        case "دراجات":
+          defs = [SF("storeType", "النوع", ["جبلية", "مدينة", "طريق / سباق", "أطفال", "كهربائية", "قابلة للطي"]),
+            SF("storeSize", "مقاس العجل", ["12-16 بوصة", "20 بوصة", "24 بوصة", "26 بوصة", "27.5 بوصة", "29 بوصة"]),
+            SF("storeSpec", "السرعات", ["سرعة واحدة", "7 سرعات", "21 سرعة", "أكثر"]),
+            brand(["تريك", "جاينت", "سكوت", ...genericBrand])]; break;
+        case "أجهزة لياقة":
+          defs = [SF("storeType", "النوع", ["جهاز مشي", "دراجة ثابتة", "أوزان ودمبل", "بنش وتمارين", "أجهزة منزلية صغيرة"]),
+            SF("storeCapacity", "الوزن / الحمولة", ["حتى 20 كغ", "20-50 كغ", "50-100 كغ", "أكثر من 100 كغ", "لا تنطبق"]),
+            brand(genericBrand)]; break;
+        case "تخييم وصيد":
+          defs = [SF("storeType", "النوع", ["خيم", "حقائب نوم", "أدوات صيد سمك", "شوايات وطبخ خارجي", "إضاءة وبطاريات"]),
+            SF("storeSize", "الحجم / السعة", ["شخص", "شخصان", "3-4 أشخاص", "5 أشخاص فأكثر", "لا تنطبق"])]; break;
+        case "رياضات كرة":
+          defs = [SF("storeSpec", "الرياضة", ["كرة قدم", "كرة سلة", "تنس", "تنس طاولة", "سباحة", "فنون قتالية"]),
+            SF("storeType", "النوع", ["كرات", "ملابس وأحذية رياضية", "مضارب وأدوات", "حماية وإكسسوارات"]),
+            SF("storeSize", "المقاس", ["صغير", "متوسط", "كبير", "لا ينطبق"])]; break;
+        case "آلات موسيقية":
+          defs = [SF("storeType", "النوع", ["عود", "غيتار", "بيانو وكيبورد", "كمان", "إيقاع وطبلة", "ناي وآلات نفخ", "معدات صوت"]),
+            brand(["ياماها", "كاسيو", "رولاند", ...genericBrand])]; break;
+        case "كتب ومقتنيات":
+          defs = [SF("storeType", "النوع", ["روايات وأدب", "تعليمية وجامعية", "دينية", "أطفال", "مقتنيات وتحف", "عملات وطوابع"]),
+            SF("storeSpec", "اللغة", ["عربي", "إنكليزي", "أخرى", "لا تنطبق"])]; break;
+        case "عدد كهربائية":
+          defs = [SF("storeType", "النوع", ["مثقاب / دريل", "صاروخ قص", "منشار", "مفك كهربائي", "آلة لحام", "ضاغط هواء", "خلاط بناء"]),
+            brand(["بوش", "ماكيتا", "ديوالت", "ميتسو", "توتال", "إنكو", ...genericBrand]),
+            SF("storeSpec", "الطاقة", ["كهرباء سلكي", "بطارية 12V", "بطارية 18V", "بطارية 20V فأكثر", "بنزين"])]; break;
+        case "عدد يدوية":
+          defs = [SF("storeType", "النوع", ["مفاتيح وطقم عدة", "مفكات", "كماشات وقص", "مطارق وقياس", "صناديق عدة"]),
+            brand(["ستانلي", "توتال", "إنكو", ...genericBrand])]; break;
+        case "مولدات وبطاريات وطاقة شمسية":
+          defs = [SF("storeType", "النوع", ["مولد كهرباء", "بطارية", "إنفرتر", "ألواح شمسية", "منظم شحن", "منظومة كاملة"]),
+            SF("storeCapacity", "القدرة / السعة", [], { dependsOn: "storeType", optionsBy: {
+              "مولد كهرباء": ["أقل من 2KVA", "2-3KVA", "5KVA", "7KVA فأكثر"],
+              "بطارية": ["100Ah", "150Ah", "200Ah", "ليثيوم", "جل"],
+              "إنفرتر": ["1000W", "2000W", "3000W", "5000W فأكثر"],
+              "ألواح شمسية": ["أقل من 300W", "300-450W", "450-550W", "أكثر من 550W"],
+              "منظم شحن": ["20A", "30A", "50A", "60A فأكثر"], "منظومة كاملة": ["صغيرة", "متوسطة", "كبيرة"] } }),
+            brand(genericBrand)]; break;
+        case "مواد بناء ودهانات":
+          defs = [SF("storeType", "النوع", ["دهانات", "إسمنت ومواد عزل", "بلاط وسيراميك", "أبواب ونوافذ", "حديد وألمنيوم", "خشب"]),
+            SF("storeSize", "الوحدة / المقاس", ["بالقطعة", "بالمتر", "بالكيلو", "بالطن", "حسب الطلب"])]; break;
+        case "سباكة وكهرباء":
+          defs = [SF("storeType", "النوع", ["أنابيب ووصلات", "حنفيات وخلاطات", "كابلات وأسلاك", "قواطع ولوحات", "إنارة وكشافات", "سخانات ومضخات"]),
+            SF("storeSize", "المقاس", ["صغير", "متوسط", "كبير", "حسب الطلب"])]; break;
+        case "معدات مهنية وزراعية":
+          defs = [SF("storeType", "النوع", ["معدات ورش", "معدات مطاعم ومخابز", "معدات زراعية", "مضخات مياه", "رافعات وسلالم"]),
+            SF("storeSpec", "الطاقة", ["كهرباء", "بنزين", "ديزل", "يدوي"])]; break;
+        case "طعام ومستلزمات":
+          defs = [SF("storeSpec", "الحيوان", ["قطط", "كلاب", "طيور", "أسماك", "قوارض وأرانب"]),
+            SF("storeType", "النوع", ["طعام جاف", "طعام رطب", "رمل وفضلات", "مكافآت وفيتامينات"]),
+            SF("storeCapacity", "الوزن", ["أقل من 1 كغ", "1-3 كغ", "3-10 كغ", "أكثر من 10 كغ"])]; break;
+        case "أقفاص وأحواض":
+          defs = [SF("storeSpec", "الحيوان", ["طيور", "أسماك", "قطط وكلاب", "قوارض وأرانب"]),
+            SF("storeSize", "الحجم", ["صغير", "متوسط", "كبير"])]; break;
+        case "عناية وإكسسوارات":
+          defs = [SF("storeSpec", "الحيوان", ["قطط", "كلاب", "طيور", "أسماك", "أخرى"]),
+            SF("storeType", "النوع", ["أطواق وحبال", "شامبو وعناية", "ألعاب", "أسرّة وبيوت", "أوعية طعام"])]; break;
+        case "حيوانات أليفة":
+          defs = [SF("storeSpec", "الحيوان", ["قطط", "كلاب", "طيور", "أسماك", "أرانب وقوارض"]),
+            SF("storeAge", "العمر", ["صغير", "بالغ"]),
+            SF("storeGender", "الجنس", ["ذكر", "أنثى", "زوج"])]; break;
+        case "أغذية ومؤونة":
+          defs = [SF("storeType", "النوع", ["زيت وزيتون", "عسل ومربى", "مكسرات وفواكه مجففة", "بهارات وقهوة", "حلويات", "منتجات بلدية"]),
+            SF("storeCapacity", "الوزن", ["أقل من 1 كغ", "1-5 كغ", "5-10 كغ", "أكثر من 10 كغ"])]; break;
+        case "صحة وجمال":
+          defs = [SF("storeType", "النوع", ["عناية بالبشرة", "عناية بالشعر", "عطور", "مكياج", "أجهزة عناية", "منتجات طبيعية"]),
+            brand(genericBrand),
+            SF("storeSize", "الحجم", ["صغير", "متوسط", "كبير"])]; break;
+        default:
+          defs = [SF("storeType", "النوع", ["منتج عام", "قطع وإكسسوارات", "مجموعة / طقم"]),
+            brand(genericBrand)];
+      }
+      // Used grade only when «مستعمل» is chosen, and only for durable
+      // goods (phones example); warranty for electrical/durable subs.
+      const durable = ["إلكترونيات", "عدة ومعدات"].includes(cat) ||
+        ["أجهزة منزلية", "دراجات", "أجهزة لياقة", "آلات موسيقية"].includes(sub);
+      if (condition === "مستعمل" && durable)
+        defs.push(SF("storeGrade", "درجة الاستعمال", ["ممتازة", "جيدة جداً", "جيدة", "مقبولة", "تحتاج صيانة"]));
+      if (durable)
+        defs.push(SF("storeWarranty", "الضمان", ["يوجد ضمان", "بدون ضمان"]));
+      return defs;
+    }
+    const STORE_PRECISE_KEYS = ["storeBrand", "storeModel", "storeType", "storeGender", "storeAge", "storeSize", "storeCapacity", "storeSpec", "storeMaterial", "storeColor", "storeGrade", "storeWarranty"];
+    const storeUnspecified = v => !v || v === "ما أعرف" || v === "غير محدد";
+    function storeValueMatches(item, key, value) {
+      const iv = item[key];
+      if (storeUnspecified(value)) return storeUnspecified(iv);
+      return String(iv ?? "") === value;
+    }
+    function storeOptionsFor(def, values, publish) {
+      let opts = def.options || [];
+      if (def.optionsBy) {
+        const parent = (values || {})[def.dependsOn];
+        // Search: skipping the parent (الكل) still opens every child
+        // option. Publish: ما أعرف/أخرى parent -> child is ما أعرف/أخرى.
+        opts = def.optionsBy[parent] ||
+          (publish ? [] : Object.values(def.optionsBy).flat());
+      }
+      const tail = publish ? ["أخرى", "ما أعرف"] : ["أخرى", "غير محدد"];
+      return [...new Set([...opts, ...tail])];
+    }
+
     /* Filters ordered the way a searcher thinks, asking himself:
        وين؟ (الموقع/العنوان first, always) → شو عم دوّر؟ (نوع المركبة /
        نوع القطعة / نوع المطعم / الفئة / المهنة…) → التفاصيل اللي بتحدد
@@ -3208,7 +3534,7 @@
       services: 5,    // الموقع، المجموعة، المهنة، النوع، طريقة الخدمة، التوفر، السعر (أخيراً)
       shops: 3,       // لا سعر بالمحلات: الموقع، نوع المحل، ساعات العمل، التوصيل
       restaurants: 3, // الموقع، نوع المطعم، التوصيل/الاستلام، مستوى الأسعار، السعر، الجلسة، الساعات
-      store: 2        // الموقع، الفئة، الحالة، السعر، التوصيل
+      store: 0        // قمع المتجر فوق، ثم الموقع، السعر، التوصيل
     };
     const SECTION_FILTERS = {
       cars: [
@@ -3277,8 +3603,6 @@
         { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true }
       ],
       store: [
-        { key: "storeCat", label: "الفئة", options: OPTIONS.storeCat, multi: true },
-        { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition, multi: true },
         { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true }
       ]
     };
@@ -3324,10 +3648,10 @@
       { id: 70, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"خصم على المشاوي",desc:"على طلبات الصالة والتوصيل",discountPercent:20,code:"SYMART20",active:true}], title: "مطعم الياسمين الشامي", price: 3, gov: "دمشق", area: "المزة", condition: "", cuisine: "سوري / شامي", deliveryMode: "توصيل واستلام", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة عائلية", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 8, deliveryTime: "30-45 دقيقة", desc: "مأكولات شامية ومشاوي، صالة عائلية وتوصيل داخل المنطقة.", phone: "963944111333", menuItems: [{name:"شاورما دجاج",category:"سندويش",price:3,desc:"ثوم ومخلل وبطاطا",image:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=80"},{name:"مشاوي مشكلة",category:"مشاوي",price:12,desc:"كباب وشقف مع خبز وسلطات",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80"},{name:"فتوش",category:"سلطات",price:2.5,desc:"خضار طازجة وخبز محمص",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80"}] },
       { id: 71, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"توصيل مجاني",desc:"للطلبات فوق 10$",discountPercent:0,code:"FREEDELIVERY",active:true}], title: "برغر حلب", price: 4, gov: "حلب", area: "حلب", condition: "", cuisine: "برغر وغربي", deliveryMode: "منصة توصيل", delivery: "يوجد توصيل", deliveryPlatform: "منصة توصيل محلية", priceLevel: "اقتصادي $", seating: "طلبات خارجية فقط", shopHours: "يفتح يومياً", deliveryFee: 0.5, minOrder: 5, deliveryTime: "20-35 دقيقة", desc: "برغر لحم ودجاج وبطاطا، طلب عبر منصة التوصيل أو الهاتف.", phone: "963933222444", menuItems: [{name:"برغر لحم كلاسيك",category:"برغر",price:4,desc:"جبنة وخس وصوص خاص",image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80"},{name:"بطاطا مقلية",category:"إضافات",price:1.5,desc:"بهارات خاصة",image:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80"}] },
       { id: 72, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"بيتزا ثانية بنصف السعر",desc:"كل يوم ثلاثاء",discountPercent:50,code:"PIZZA50",active:true}], title: "بيتزا اللاذقية", price: 6, gov: "اللاذقية", area: "اللاذقية", condition: "", cuisine: "بيتزا وإيطالي", deliveryMode: "توصيل المطعم", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة وتراس", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 10, deliveryTime: "35-50 دقيقة", desc: "بيتزا على الحطب وباستا، تراس مطل وقسم عائلي.", phone: "963988333555", menuItems: [{name:"بيتزا مارغريتا",category:"بيتزا",price:6,desc:"طماطم وموزاريلا وريحان",image:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80"},{name:"باستا ألفريدو",category:"باستا",price:7,desc:"كريمة ودجاج وفطر",image:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&q=80"}] },
-      { id: 7, section: "store", title: "لابتوب 16GB RAM / 512GB SSD بحالة نظيفة", price: 410, gov: "طرطوس", area: "طرطوس", condition: "بيع خاص • لا ضمان", storeCat: "إلكترونيات", desc: "مناسب للدراسة والعمل المكتبي والبرمجة، بطارية جيدة.", phone: "963999888999", tg: "seller_sy7" },
-      { id: 50, section: "store", title: "سامسونج Galaxy A54 مع العلبة", price: 260, gov: "دمشق", area: "المزة", condition: "مستعمل", storeCat: "موبايلات", desc: "ذاكرة 128GB، بطارية 92%.", phone: "963999888001", tg: "seller_sy50" },
-      { id: 51, section: "store", title: "طقم كنب 7 مقاعد", price: 550, gov: "حلب", area: "حلب", condition: "مستعمل", storeCat: "أثاث", desc: "قماش مخمل، نظيف جداً.", phone: "963999888002", tg: "seller_sy51" },
-      { id: 52, section: "store", title: "براد 18 قدم جديد بالكرتونة", price: 480, gov: "حمص", area: "حمص", condition: "جديد", storeCat: "أجهزة منزلية", desc: "كفالة وكيل سنتين.", phone: "963999888003", tg: "seller_sy52" }
+      { id: 7, section: "store", title: "لابتوب 16GB RAM / 512GB SSD بحالة نظيفة", price: 410, gov: "طرطوس", area: "طرطوس", condition: "بيع خاص • لا ضمان", storeCat: "إلكترونيات", storeSub: "لابتوبات", storeBrand: "لينوفو", storeModel: "IdeaPad", storeSpec: "16GB", storeCapacity: "512GB SSD", storeSize: "15.6 بوصة", storeGrade: "جيدة جداً", storeWarranty: "بدون ضمان", desc: "مناسب للدراسة والعمل المكتبي والبرمجة، بطارية جيدة.", phone: "963999888999", tg: "seller_sy7" },
+      { id: 50, section: "store", title: "سامسونج Galaxy A54 مع العلبة", price: 260, gov: "دمشق", area: "المزة", condition: "مستعمل", storeCat: "إلكترونيات", storeSub: "موبايلات", storeBrand: "سامسونج", storeModel: "Galaxy A54", storeCapacity: "128GB", storeGrade: "جيدة جداً", storeWarranty: "بدون ضمان", desc: "ذاكرة 128GB، بطارية 92%.", phone: "963999888001", tg: "seller_sy50" },
+      { id: 51, section: "store", title: "طقم كنب 7 مقاعد", price: 550, gov: "حلب", area: "حلب", condition: "مستعمل", storeCat: "منزل وأثاث", storeSub: "كنب وصالونات", storeType: "طقم كنب", storeSize: "7", storeMaterial: "مخمل", desc: "قماش مخمل، نظيف جداً.", phone: "963999888002", tg: "seller_sy51" },
+      { id: 52, section: "store", title: "براد 18 قدم جديد بالكرتونة", price: 480, gov: "حمص", area: "حمص", condition: "جديد", storeCat: "منزل وأثاث", storeSub: "أجهزة منزلية", storeType: "براد", storeCapacity: "18 قدم", storeBrand: "الحافظ", storeWarranty: "يوجد ضمان", desc: "كفالة وكيل سنتين.", phone: "963999888003", tg: "seller_sy52" }
     ];
 
     
@@ -3349,6 +3673,8 @@
       carKind: "car",
       pubCarKind: "car",
       reGroup: "سكني", reTypes: [], reOffer: "",
+      store: { condition: "", cat: "", sub: "", values: {}, touched: [] },
+      pubStore: { condition: "", cat: "", sub: "", values: {}, delivery: "" },
       pubReGroup: "سكني", pubReType: "شقة", pubReOffer: "بيع",
       user: JSON.parse(localStorage.getItem("shamel_user") || "null"),
       pin: null,
@@ -3613,6 +3939,7 @@ function isFeaturedListing(item) {
       syncViewToggle();
       $("carKindTabs").classList.toggle("hidden", sectionId !== "cars");
       $("reHierarchy").classList.toggle("hidden", sectionId !== "real_estate");
+      if (sectionId === "store") resetStoreFunnel();
       renderCarKindTabs();
       if (sectionId === "real_estate") renderReHierarchy();
       renderTopNav();
@@ -3706,6 +4033,115 @@ function isFeaturedListing(item) {
         });
         show("deedType", !rent);
       }
+    }
+
+
+    /* Store funnel UI: condition (big) -> category (icon) ->
+       subcategory (tap, appears immediately) -> precise filters of
+       that subcategory only, revealed one step at a time. Counts are
+       facet-style (each level ignores itself and everything below). */
+    function resetStoreFunnel() {
+      state.store = { condition: "", cat: "", sub: "", values: {}, touched: [] };
+    }
+    // One scan per funnel level (not per option) so counts stay fast
+    // as the store grows: tally the base set once, read counts off it.
+    function storeTally(exclude, keyFn) {
+      const tally = new Map(); let total = 0;
+      listings.forEach(l => {
+        if (l.section !== "store" || !matches(l, exclude)) return;
+        total++;
+        const k = keyFn(l);
+        tally.set(k, (tally.get(k) || 0) + 1);
+      });
+      return { tally, total };
+    }
+    function storeClearBelow(key) {
+      const defs = storePreciseDefs(state.store.cat, state.store.sub, state.store.condition);
+      const idx = defs.findIndex(d => d.key === key);
+      defs.slice(idx + 1).forEach(d => {
+        delete state.store.values[d.key];
+        state.store.touched = state.store.touched.filter(k => k !== d.key);
+      });
+    }
+    function setStoreCondition(v) {
+      state.store.condition = ["جديد", "مستعمل"].includes(v) ? v : "";
+      if (state.store.condition !== "مستعمل") {
+        delete state.store.values.storeGrade;
+        state.store.touched = state.store.touched.filter(k => k !== "storeGrade");
+      }
+      renderListings();
+    }
+    function setStoreCat(v) {
+      const next = state.store.cat === v ? "" : v;
+      state.store.cat = OPTIONS.storeCat.includes(next) ? next : "";
+      state.store.sub = ""; state.store.values = {}; state.store.touched = [];
+      renderListings();
+    }
+    function setStoreSub(v) {
+      state.store.sub = storeSubsOf(state.store.cat).includes(v) && state.store.sub !== v ? v : "";
+      state.store.values = {}; state.store.touched = [];
+      renderListings();
+    }
+    function setStorePrecise(key, value) {
+      if (!STORE_PRECISE_KEYS.includes(key)) return;
+      storeClearBelow(key);
+      if (value) state.store.values[key] = value; else delete state.store.values[key];
+      if (!state.store.touched.includes(key)) state.store.touched.push(key);
+      renderListings();
+    }
+    function renderStoreFunnel() {
+      const box = $("storeFunnel");
+      if (!box) return;
+      const on = state.currentSection === "store";
+      box.hidden = !on;
+      if (!on) { box.innerHTML = ""; return; }
+      const st = state.store;
+      const condTally = storeTally(["storeCondition", "storeGrade"],
+        l => canonicalStoreCondition(l));
+      const condBtn = (v, label) => {
+        const n = v ? (condTally.tally.get(v) || 0) : condTally.total;
+        return `<button type="button" class="${st.condition === v ? "active" : ""}" aria-pressed="${st.condition === v}" onclick="setStoreCondition('${v}')">${label} <span class="n">(${n})</span></button>`;
+      };
+      const catTally = storeTally(["storeCat", "storeSub", ...STORE_PRECISE_KEYS],
+        l => canonicalStoreCat(l));
+      const catBtn = c => {
+        const n = catTally.tally.get(c.id) || 0;
+        return `<button type="button" class="store-cat ${st.cat === c.id ? "active" : ""}" aria-pressed="${st.cat === c.id}" data-v="${esc(c.id)}" onclick="setStoreCat(this.dataset.v)"><i data-lucide="${c.icon}"></i><span>${esc(c.id)}</span><span class="n">(${n})</span></button>`;
+      };
+      let html = `<div class="store-cond" role="group" aria-label="حالة المنتج">${condBtn("", "الكل")}${condBtn("جديد", "جديد")}${condBtn("مستعمل", "مستعمل")}</div>`
+        + `<div class="store-cats" role="group" aria-label="فئات المتجر">${STORE_CATEGORIES.map(catBtn).join("")}</div>`;
+      if (st.cat) {
+        const subTally = storeTally(["storeSub", ...STORE_PRECISE_KEYS],
+          l => canonicalStoreSub(l));
+        const subPill = sub => {
+          const n = subTally.tally.get(sub) || 0;
+          return `<button type="button" class="store-pill ${st.sub === sub ? "active" : ""}" aria-pressed="${st.sub === sub}" data-v="${esc(sub)}" onclick="setStoreSub(this.dataset.v)">${esc(sub)} <span class="n">(${n})</span></button>`;
+        };
+        html += `<div><div class="store-step-label">اختر القسم الفرعي</div><div class="store-pills">${storeSubsOf(st.cat).map(subPill).join("")}</div></div>`;
+      }
+      if (st.cat && st.sub) {
+        const defs = storePreciseDefs(st.cat, st.sub, st.condition);
+        defs.forEach((def, i) => {
+          if (i > 0 && !st.touched.includes(defs[i - 1].key)) return;
+          const downstream = defs.slice(i).map(d => d.key);
+          const t = storeTally(downstream,
+            l => storeUnspecified(l[def.key]) ? "غير محدد" : String(l[def.key]));
+          const pill = (value, label) => {
+            const n = value ? (t.tally.get(value) || 0) : t.total;
+            const active = value ? st.values[def.key] === value
+              : st.touched.includes(def.key) && !st.values[def.key];
+            const sw = def.color && STORE_COLORS[value]
+              ? `<span class="swatch" style="background:${esc(STORE_COLORS[value])}"></span>` : "";
+            return `<button type="button" class="store-pill ${active ? "active" : ""}" aria-pressed="${active}" data-k="${def.key}" data-v="${esc(value)}" onclick="setStorePrecise(this.dataset.k,this.dataset.v)">${sw}${esc(label)} <span class="n">(${n})</span></button>`;
+          };
+          html += `<div><div class="store-step-label">${esc(def.label)}</div><div class="store-pills">`
+            + pill("", "الكل")
+            + storeOptionsFor(def, st.values, false).map(v => pill(v, v)).join("")
+            + `</div></div>`;
+        });
+      }
+      box.innerHTML = html;
+      icons();
     }
 
     function syncViewToggle() {
@@ -4483,6 +4919,19 @@ function isFeaturedListing(item) {
         state.reTypes.forEach(t => add(t, () => setReType(t)));
         if (state.reOffer) add(state.reOffer, () => setReOffer(""));
       }
+      if (state.currentSection === "store") {
+        const st = state.store;
+        if (st.condition) add(st.condition, () => setStoreCondition(""));
+        if (st.cat) add(st.cat, () => setStoreCat(st.cat));
+        if (st.sub) add(st.sub, () => setStoreSub(st.sub));
+        const defs = storePreciseDefs(st.cat, st.sub, st.condition);
+        defs.forEach(def => {
+          const v = st.values[def.key];
+          if (v) add(["storeSize", "storeCapacity", "storeAge"].includes(def.key)
+            ? `${def.label}: ${v}` : v,
+            () => setStorePrecise(def.key, ""));
+        });
+      }
       const defs = (state.currentSection === "cars" && state.carKind === "part")
         ? SECTION_FILTERS.carsParts : (SECTION_FILTERS[state.currentSection] || []);
       const priceAfterKey = (state.currentSection === "cars" && state.carKind === "part")
@@ -4745,6 +5194,7 @@ function isFeaturedListing(item) {
       state.radiusKm = 5;
       if (map) syncMapControls();
       state.reGroup = "سكني"; state.reTypes = []; state.reOffer = "";
+      resetStoreFunnel();
       renderDynamicFilters(state.currentSection);
       closeFilterChips();
       renderListings();
@@ -4936,7 +5386,7 @@ function isFeaturedListing(item) {
       if (item.section === "services") return [itemProfessionGroup(item), itemProfessionLabel(item), item.serviceMode, item.availability].filter(Boolean).join(" • ");
       if (item.section === "shops") return [item.shopCat, item.delivery, item.shopHours].filter(Boolean).join(" • ");
       if (item.section === "restaurants") return [item.cuisine,item.deliveryMode,item.priceLevel,item.seating].filter(Boolean).join(" • ");
-      if (item.section === "store") return [item.storeCat, item.delivery].filter(Boolean).join(" • ");
+      if (item.section === "store") return [canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.delivery].filter(Boolean).join(" • ");
       return "";
     }
 
@@ -5029,6 +5479,19 @@ function isFeaturedListing(item) {
         if (!exclude.has("reType") && state.reTypes.length && !state.reTypes.includes(canonicalPropType(item.propType))) return false;
         if (!exclude.has("reOffer") && state.reOffer && item.offerType !== state.reOffer) return false;
       }
+      if (item.section === "store") {
+        const st = state.store;
+        if (!exclude.has("storeCondition") && st.condition &&
+            canonicalStoreCondition(item) !== st.condition) return false;
+        if (!exclude.has("storeCat") && st.cat &&
+            canonicalStoreCat(item) !== st.cat) return false;
+        if (!exclude.has("storeSub") && st.sub &&
+            canonicalStoreSub(item) !== st.sub) return false;
+        for (const [k, v] of Object.entries(st.values)) {
+          if (exclude.has(k) || !v) continue;
+          if (!storeValueMatches(item, k, v)) return false;
+        }
+      }
 
       // Radius around the chosen city must not zero parent facet counts.
       const useRadius = radiusActive() &&
@@ -5041,7 +5504,7 @@ function isFeaturedListing(item) {
       const qRaw = normalizeDigits($("filterQuery").value).trim().toLowerCase();
       const q = item.section === "restaurants" ? restaurantSearchTerm(qRaw) : qRaw;
       if (q) {
-        const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, item.storeCat, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, isPart(item) ? "قطعة غيار قطع غيار" : ""];
+        const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.storeType, item.storeGender, item.storeAge, item.storeSize, item.storeCapacity, item.storeSpec, item.storeMaterial, item.storeColor, item.storeGrade, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, isPart(item) ? "قطعة غيار قطع غيار" : ""];
         let hay = rawFields.filter(Boolean).concat(rawFields.filter(Boolean).map(v => tPhrase(String(v)))).join(" ").toLowerCase();
         if (item.section === "restaurants") hay = normalizeAr(hay);
         if (!hay.includes(q)) return false;
@@ -5278,6 +5741,7 @@ function isFeaturedListing(item) {
         : (secId === "cars" && state.carKind === "part") ? "قطعة" : "سيارة";
       if (secId === "cars") renderCarKindTabs();
       if (secId === "real_estate") renderReHierarchy();
+      renderStoreFunnel();
       $("resultsCount").textContent = `${filtered.length} ${unit} متوفر`;
       $("resultsMeta").textContent = filtered.length ? `عرض ${(listingsPage-1)*listingsPerPage+1}–${Math.min(filtered.length,listingsPage*listingsPerPage)} من ${filtered.length}` : `عرض 0 من أصل ${total}`;
 
@@ -5307,7 +5771,7 @@ function isFeaturedListing(item) {
         if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
       if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
         if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
-        if (item.section === "store") specs.push(item.storeCat, item.delivery);
+        if (item.section === "store") specs.push(canonicalStoreSub(item) || canonicalStoreCat(item), item.storeBrand, item.storeModel, item.storeType, item.storeCapacity, item.storeSize, item.storeColor, item.storeGrade ? "درجة الاستعمال: " + item.storeGrade : "", item.storeWarranty, item.delivery);
         const specHtml = specs.filter(Boolean).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
         const condClass = String(item.condition).includes("لا ضمان") ? "badge-warn" : "badge-ok";
         const distBadge = dist != null ? `<span class="badge badge-dist">${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}</span>` : "";
@@ -7014,10 +7478,10 @@ function isFeaturedListing(item) {
         { label: "التوصيل", leaves: OPTIONS.deliveryMode.map(v => ({ label: v, f: { deliveryMode: v } })) },
         { label: "الأسعار", leaves: OPTIONS.priceLevel.map(v => ({ label: v, f: { priceLevel: v } })) }
       ],
-      store: () => [
-        { label: "الفئة", leaves: OPTIONS.storeCat.map(v => ({ label: v, f: { storeCat: v } })) },
-        { label: "الحالة", leaves: OPTIONS.condition.map(v => ({ label: v, f: { condition: v } })) }
-      ]
+      store: () => STORE_CATEGORIES.map(c => ({
+        label: c.id, base: { storeCat: c.id },
+        leaves: c.subs.map(v => ({ label: v, f: { storeCat: c.id, storeSub: v } }))
+      }))
     };
 
     function menuLoc() { return { gov: $("menuGov").value, area: $("menuArea").value }; }
@@ -7032,7 +7496,9 @@ function isFeaturedListing(item) {
           : k === "propType" ? canonicalPropType(l.propType) === v
           : k === "professionGroup" ? itemProfessionGroup(l) === v
           : k === "serviceCat" ? canonicalProfession(l.serviceCat) === v
-          : k === "professionType" ? itemProfessionType(l) === v : l[k] === v)).length;
+          : k === "professionType" ? itemProfessionType(l) === v
+          : k === "storeCat" ? canonicalStoreCat(l) === v
+          : k === "storeSub" ? canonicalStoreSub(l) === v : l[k] === v)).length;
     }
 
     function leafBtn(section, label, f, isAll) {
@@ -7114,6 +7580,10 @@ function isFeaturedListing(item) {
         state.reTypes = f.propType ? [f.propType] : []; state.reOffer = f.offerType || "";
         renderDynamicFilters(section);
       }
+      if (section === "store" && f.storeCat) {
+        state.store.cat = OPTIONS.storeCat.includes(f.storeCat) ? f.storeCat : "";
+        state.store.sub = storeSubsOf(state.store.cat).includes(f.storeSub) ? f.storeSub : "";
+      }
       $("filterQuery").value = "";
       $("filterGov").value = loc.gov;
       populateDistrictSelect("filterGov", "filterDistrict", true);
@@ -7136,7 +7606,7 @@ function isFeaturedListing(item) {
         if (typeEl) typeEl.value = f.professionType || "";
       }
       Object.entries(f).forEach(([k, v]) => {
-        if (["kind", "propGroup", "propType", "offerType", "professionGroup", "serviceCat", "professionType", "make", "model"].includes(k)) return;
+        if (["kind", "propGroup", "propType", "offerType", "professionGroup", "serviceCat", "professionType", "make", "model", "storeCat", "storeSub"].includes(k)) return;
         if (setMultiFilterValue(k, v)) return; // tick the pill (menu leaf = one choice)
         const el = $(`f_${k}`); if (el) el.value = v;
       });
@@ -7487,6 +7957,7 @@ function isFeaturedListing(item) {
 
     function handlePublishClick() {
       resetEditingState();
+      resetPubStore();
       ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); const biz=accountBusinessRow();
         // Restaurants never publish ads: edit the restaurant profile
         // (offers + menu inside it), or register as a restaurant.
@@ -7696,6 +8167,75 @@ function isFeaturedListing(item) {
       if (lbl) lbl.textContent = land ? "المساحة" : "المساحة م²";
     }
 
+
+    /* Publish store funnel: same taxonomy as search, stacked tap
+       choices only (no free-text classification). Each precise group
+       appears after the previous choice; أخرى / ما أعرف always offered. */
+    function resetPubStore() {
+      state.pubStore = { condition: "", cat: "", sub: "", values: {}, delivery: "" };
+    }
+    function setPubStoreCondition(v) {
+      state.pubStore.condition = ["جديد", "مستعمل"].includes(v) ? v : "";
+      if (state.pubStore.condition !== "مستعمل") delete state.pubStore.values.storeGrade;
+      const sel = $("pubCondition"); if (sel) sel.value = state.pubStore.condition;
+      renderPubStore();
+    }
+    function setPubStoreCat(v) {
+      state.pubStore.cat = OPTIONS.storeCat.includes(v) ? v : "";
+      state.pubStore.sub = ""; state.pubStore.values = {};
+      renderPubStore();
+    }
+    function setPubStoreSub(v) {
+      state.pubStore.sub = storeSubsOf(state.pubStore.cat).includes(v) ? v : "";
+      state.pubStore.values = {};
+      renderPubStore();
+    }
+    function setPubStorePrecise(key, value) {
+      if (!STORE_PRECISE_KEYS.includes(key)) return;
+      const defs = storePreciseDefs(state.pubStore.cat, state.pubStore.sub, state.pubStore.condition);
+      const idx = defs.findIndex(d => d.key === key);
+      defs.slice(idx + 1).forEach(d => delete state.pubStore.values[d.key]);
+      state.pubStore.values[key] = value;
+      renderPubStore();
+    }
+    function setPubStoreDelivery(v) {
+      state.pubStore.delivery = OPTIONS.delivery.includes(v) ? v : "";
+      renderPubStore();
+    }
+    function renderPubStore() {
+      const box = $("pubStoreFunnel");
+      if (!box) return;
+      const st = state.pubStore;
+      const condBtn = v => `<button type="button" class="${st.condition === v ? "active" : ""}" aria-pressed="${st.condition === v}" onclick="setPubStoreCondition('${v}')">${v}</button>`;
+      const catBtn = c => `<button type="button" class="store-cat ${st.cat === c.id ? "active" : ""}" aria-pressed="${st.cat === c.id}" data-v="${esc(c.id)}" onclick="setPubStoreCat(this.dataset.v)"><i data-lucide="${c.icon}"></i><span>${esc(c.id)}</span></button>`;
+      let html = `<div class="field" id="pubStoreCondition"><label>حالة المنتج</label>`
+        + `<div class="store-cond" style="grid-template-columns:repeat(2,1fr)">${condBtn("جديد")}${condBtn("مستعمل")}</div></div>`
+        + `<div class="field" id="pubStoreCat"><label>الفئة</label><div class="store-cats">${STORE_CATEGORIES.map(catBtn).join("")}</div></div>`;
+      if (st.cat) {
+        html += `<div class="field" id="pubStoreSub"><label>القسم الفرعي</label><div class="store-pills">`
+          + storeSubsOf(st.cat).map(sub => `<button type="button" class="store-pill ${st.sub === sub ? "active" : ""}" aria-pressed="${st.sub === sub}" data-v="${esc(sub)}" onclick="setPubStoreSub(this.dataset.v)">${esc(sub)}</button>`).join("")
+          + `</div></div>`;
+      }
+      if (st.cat && st.sub) {
+        const defs = storePreciseDefs(st.cat, st.sub, st.condition);
+        defs.forEach((def, i) => {
+          if (i > 0 && !st.values[defs[i - 1].key]) return;
+          const pill = v => {
+            const sw = def.color && STORE_COLORS[v]
+              ? `<span class="swatch" style="background:${esc(STORE_COLORS[v])}"></span>` : "";
+            return `<button type="button" class="store-pill ${st.values[def.key] === v ? "active" : ""}" aria-pressed="${st.values[def.key] === v}" data-k="${def.key}" data-v="${esc(v)}" onclick="setPubStorePrecise(this.dataset.k,this.dataset.v)">${sw}${esc(v)}</button>`;
+          };
+          html += `<div class="field" id="pubStore_${def.key}"><label>${esc(def.label)}</label><div class="store-pills">`
+            + storeOptionsFor(def, st.values, true).map(pill).join("") + `</div></div>`;
+        });
+      }
+      html += `<div class="field" id="pubStoreDelivery"><label>التوصيل</label><div class="store-pills">`
+        + OPTIONS.delivery.map(v => `<button type="button" class="store-pill ${st.delivery === v ? "active" : ""}" aria-pressed="${st.delivery === v}" data-v="${esc(v)}" onclick="setPubStoreDelivery(this.dataset.v)">${esc(v)}</button>`).join("")
+        + `</div></div>`;
+      box.innerHTML = html;
+      icons();
+    }
+
     function renderPublishFields() {
       const sec = $("pubSection").value;
       if (pubMap) { pubMap.remove(); pubMap = null; pubMapMarker = null; }
@@ -7713,7 +8253,7 @@ function isFeaturedListing(item) {
       // Services are a person's trade, not a product: the fee is optional.
       $("pubPrice").required = sec !== "shops" && sec !== "restaurants" && sec !== "services";
       $("pubPriceLabel").textContent = sec === "services" ? "أجرة/سعر الخدمة (اختياري)" : "السعر (USD)";
-      $("pubConditionWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services");
+      $("pubConditionWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || sec === "store");
       $("pubStatusWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || (sec==="real_estate" && state.pubReOffer==="إيجار"));
       const carBox = $("publishCarFields");
       carBox.classList.toggle("hidden", sec !== "cars");
@@ -7801,8 +8341,8 @@ function isFeaturedListing(item) {
       } else if (sec === "restaurants") {
         extra.innerHTML = `<div class="empty">المطاعم ما بتنشر إعلانات. العروض وقائمة الطعام بينحطوا داخل ملف المطعم من «تعديل ملف المطعم».</div>`;
       } else if (sec === "store") {
-        extra.innerHTML = selectField("pubStoreCat", "الفئة", OPTIONS.storeCat) +
-          `<div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubStoreDelivery", "التوصيل", OPTIONS.delivery)}</div>`;
+        extra.innerHTML = `<div class="pub-store" id="pubStoreFunnel"></div>`;
+        renderPubStore();
       } else {
         extra.innerHTML = "";
       }
@@ -7947,7 +8487,17 @@ function isFeaturedListing(item) {
         if (empty(v.deliveryMode)) miss("pubDeliveryMode", "التوصيل / الاستلام");
         if (!v.menuCount) miss("pubMenuRows", "قائمة الطعام (صنف وسعر على الأقل)");
       } else if (v.section === "store") {
-        if (empty(v.storeCat)) miss("pubStoreCat", "الفئة");
+        if (!["جديد", "مستعمل"].includes(v.condition)) miss("pubStoreCondition", "حالة المنتج");
+        if (!OPTIONS.storeCat.includes(v.storeCat)) miss("pubStoreCat", "الفئة");
+        else if (!storeSubsOf(v.storeCat).includes(v.storeSub)) miss("pubStoreSub", "القسم الفرعي");
+        else {
+          const vals = v.storeValues || {};
+          storePreciseDefs(v.storeCat, v.storeSub, v.condition).forEach(def => {
+            if (!storeOptionsFor(def, vals, true).includes(vals[def.key]))
+              miss("pubStore_" + def.key, def.label);
+          });
+        }
+        if (!OPTIONS.delivery.includes(v.storeDelivery)) miss("pubStoreDelivery", "التوصيل");
       }
       // Optional phone/video: empty is fine, a wrong value must be named.
       if (!empty(v.phoneRaw)) {
@@ -8124,7 +8674,8 @@ function isFeaturedListing(item) {
       const fv = id => { const el = $(id); return el ? el.value : ""; };
       const problems = publishProblemsFromValues({
         section: sec, gov: pubGov, district: $("pubDistrict").value, area: pubArea,
-        title, price: fv("pubPrice"), condition: fv("pubCondition"),
+        title, price: fv("pubPrice"),
+        condition: sec === "store" ? state.pubStore.condition : fv("pubCondition"),
         carKind: state.pubCarKind, vehicleType: fv("carVehicleType"), make: fv("carMake"), model: fv("carModel"),
         modelCustom: fv("carModelCustom"), partCat: fv("partCat"),
         partCondition: fv("partCondition"), year: fv("carYear"),
@@ -8134,7 +8685,8 @@ function isFeaturedListing(item) {
         rooms: fv("pubRooms"), size: fv("pubSize"), floor: fv("pubFloor"), frontage: fv("pubFrontage"), baths: fv("pubBaths"), buildingYear: fv("pubBuildingYear"),
         professionGroup: fv("pubProfessionGroup"), serviceCat: fv("pubServiceCat"), professionType: fv("pubProfessionType"), serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "),
         shopCat: fv("pubShopCat"), delivery: fv("pubDelivery"), cuisine: fv("pubCuisine"), deliveryMode: fv("pubDeliveryMode"), menuCount: sec==="restaurants" ? collectMenu("pub").length : 1,
-        storeCat: fv("pubStoreCat"),
+        storeCat: state.pubStore.cat, storeSub: state.pubStore.sub,
+        storeValues: state.pubStore.values, storeDelivery: state.pubStore.delivery,
         phoneRaw, videoRaw: $("pubVideo").value.trim(), villageProblem,
         locExactChoice: !!document.querySelector('input[name="pubLocExact"]:checked') &&
           document.querySelector('input[name="pubLocExact"]:checked').value === "exact",
@@ -8164,7 +8716,8 @@ function isFeaturedListing(item) {
         village,
         title,
         price: Math.max(0, Number(normalizeDigits($("pubPrice").value) || 0)),
-        condition: (sec === "shops" || sec === "restaurants" || sec === "services") ? "" : $("pubCondition").value,
+        condition: (sec === "shops" || sec === "restaurants" || sec === "services") ? ""
+          : sec === "store" ? state.pubStore.condition : $("pubCondition").value,
         desc: $("pubDesc").value.trim().slice(0, 600),
         seller: String((memberProfile && memberProfile.display_name) ||
           (state.user && state.user.name) || "مستخدم Symart سوق سوريا"),
@@ -8246,8 +8799,12 @@ function isFeaturedListing(item) {
       } else if (sec === "restaurants") {
         Object.assign(item, collectRestaurant("pub"));
       } else if (sec === "store") {
-        item.storeCat = val("pubStoreCat");
-        item.delivery = OPTIONS.delivery.includes(val("pubStoreDelivery")) ? val("pubStoreDelivery") : undefined;
+        item.storeCat = state.pubStore.cat;
+        item.storeSub = state.pubStore.sub;
+        STORE_PRECISE_KEYS.forEach(k => {
+          if (state.pubStore.values[k]) item[k] = state.pubStore.values[k];
+        });
+        item.delivery = OPTIONS.delivery.includes(state.pubStore.delivery) ? state.pubStore.delivery : undefined;
       }
 
       if(sec!=="services"&&sec!=="shops"&&sec!=="restaurants"&&!(sec==="real_estate"&&val("pubOfferType")==="إيجار")) item.listingStatus=val("pubListingStatus")||"متوفر";
@@ -8303,6 +8860,7 @@ function isFeaturedListing(item) {
       populateDistrictSelect("pubGov", "pubDistrict", false);
       populateAreaSelect("pubGov", "pubArea", false, "pubDistrict");
       state.pubCarKind = "car";
+      resetPubStore();
       renderPublishFields();
       togglePubContactMethods();
       renderTopNav();
@@ -9353,7 +9911,9 @@ function isFeaturedListing(item) {
           r.title, r.description, r.owner_name, r.owner_phone, r.governorate, r.city,
           r.price, r.status, adminSectionTitle(r.section), d.address, d.district,
           d.village, d.bizType, d.serviceCat, d.profession, d.professionType,
-          d.cuisine, d.whatsappPhone, d.moderation_flag, d.moderation_reason
+          d.cuisine, d.storeCat, d.storeSub, d.storeBrand, d.storeModel, d.storeType,
+          d.storeSize, d.storeCapacity, d.storeSpec, d.storeColor, d.storeGrade,
+          d.whatsappPhone, d.moderation_flag, d.moderation_reason
         ], adminAdsState.query);
       });
       const rank = r => r.status === "rejected" ? 1 : 0;
@@ -9675,7 +10235,7 @@ function isFeaturedListing(item) {
       if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
       if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
         if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
-      if (item.section === "store") specs.push(item.storeCat, item.delivery);
+      if (item.section === "store") specs.push(canonicalStoreSub(item) || canonicalStoreCat(item), item.storeBrand, item.storeModel, item.storeType, item.storeCapacity, item.storeSize, item.storeColor, item.storeGrade ? "درجة الاستعمال: " + item.storeGrade : "", item.storeWarranty, item.delivery);
       return specs.filter(Boolean);
     }
 
@@ -10277,7 +10837,7 @@ function isFeaturedListing(item) {
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "kind", "vehicleType", "partCat", "partCondition", "make", "model", "year", "mileage", "gear", "fuel", "body", "drive", "doors", "seats", "color", "power", "engine",
          "offerType", "propGroup", "propType", "deedType", "shares", "rooms", "floor", "frontage", "size", "sizeUnit", "furnished", "pool", "baths", "buildingYear", "heating", "balcony", "elevator", "parking", "garden", "seaView", "roadAccess", "water", "electricity", "lat", "lng", "locExact",
-         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "storeCat", "village", "district", "emailVerified", "moderation_flag"]
+         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "district", "emailVerified", "moderation_flag"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         try {
         await sbFetch("/rest/v1/listings", {
@@ -11293,6 +11853,15 @@ function isFeaturedListing(item) {
       $("pubSubmitBtn").textContent = tPhrase("حفظ التعديل وإرساله للموافقة");
       setFieldValue("pubSection", row.section);
       state.pubCarKind = item.kind === "part" ? "part" : "car";
+      if (row.section === "store") {
+        state.pubStore = {
+          condition: canonicalStoreCondition(item),
+          cat: canonicalStoreCat(item), sub: canonicalStoreSub(item),
+          values: Object.fromEntries(STORE_PRECISE_KEYS
+            .filter(k => item[k]).map(k => [k, item[k]])),
+          delivery: item.delivery || ""
+        };
+      }
       if (row.section === "real_estate") {
         state.pubReGroup = item.propGroup || state.pubReGroup;
         state.pubReType = item.propType || state.pubReType;
@@ -11333,7 +11902,7 @@ function isFeaturedListing(item) {
         pubProfessionGroup: item.professionGroup, pubServiceMode: item.serviceMode,
         pubAvailability: item.availability, pubListingStatus: item.listingStatus || (item.details&&item.details.listingStatus) || "متوفر", pubShopCat: item.shopCat,
         pubDelivery: item.delivery, pubShopHours: item.shopHours,
-        pubStoreCat: item.storeCat, pubStoreDelivery: item.delivery, pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: item.priceLevel, pubSeating: item.seating, pubShopHours: item.shopHours, pubDeliveryFee: item.deliveryFee, pubMinOrder: item.minOrder, pubDeliveryTime: item.deliveryTime, pubDeliveryPlatform: item.deliveryPlatform, pubDeliveryPlatformUrl: item.deliveryPlatformUrl };
+pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: item.priceLevel, pubSeating: item.seating, pubShopHours: item.shopHours, pubDeliveryFee: item.deliveryFee, pubMinOrder: item.minOrder, pubDeliveryTime: item.deliveryTime, pubDeliveryPlatform: item.deliveryPlatform, pubDeliveryPlatformUrl: item.deliveryPlatformUrl };
       Object.entries(map).forEach(([k, v]) => setFieldValue(k, v));
       if (row.section === "cars") {
         setFieldValue("carMake", item.make); populateCarModels();
@@ -11387,7 +11956,7 @@ function isFeaturedListing(item) {
        "size","sizeUnit","furnished","pool","baths","buildingYear","heating","balcony","elevator",
        "parking","garden","seaView","roadAccess","water","electricity","lat","lng","locExact",
        "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","availability", "listingStatus",
-       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","storeCat","village","whatsappPhone","district","emailVerified","moderation_flag"]
+       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty","village","whatsappPhone","district","emailVerified","moderation_flag"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return details;
     }
