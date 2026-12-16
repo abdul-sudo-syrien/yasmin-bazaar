@@ -1773,6 +1773,16 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="restaurantPreviewModal" role="dialog" aria-modal="true" aria-labelledby="restaurantPreviewTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="restaurantPreviewTitle">معاينة صفحة مطعمك</h2>
+        <button class="close-btn" onclick="closeModal('restaurantPreviewModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+      <div id="restaurantPreviewContent"></div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
     <div class="modal">
       <div class="modal-head">
@@ -3977,19 +3987,129 @@ function isFeaturedListing(item) {
       const c = coordOf(item.gov, item.area);
       return c ? { lat: c[0], lng: c[1], exact: false } : null;
     }
-    function sanitizeMenuItems(v){if(!Array.isArray(v))return[];return v.slice(0,40).map(x=>({name:String(x&&x.name||"").replace(/[<>]/g,"").trim().slice(0,80),category:String(x&&x.category||"أصناف").replace(/[<>]/g,"").trim().slice(0,40)||"أصناف",price:Math.max(0,Number(x&&x.price)||0),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,160),image:(()=>{const u=String(x&&x.image||"");return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<180000?u:safeImageUrl(u);})()})).filter(x=>x.name&&x.price>0);}
-    function sanitizeRestaurantOffers(v){if(!Array.isArray(v))return[];const cleanDate=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||""))?String(x):"";return v.slice(0,12).map(x=>({title:String(x&&x.title||"").replace(/[<>]/g,"").trim().slice(0,90),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,220),discountPercent:Math.min(95,Math.max(0,Number(x&&x.discountPercent)||0)),code:String(x&&x.code||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,30),validFrom:cleanDate(x&&x.validFrom),validUntil:cleanDate(x&&x.validUntil),active:x&&x.active!==false,image:(()=>{const u=String(x&&x.image||"");return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<180000?u:safeImageUrl(u);})()})).filter(x=>x.title);}
+    function cleanDishImage(u){u=String(u||"");return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<180000?u:safeImageUrl(u);}
+    // Uploaded photos (data URLs, not from the site) need admin approval:
+    // they live in pendingImage and only move to image on approval.
+    // Suggested/site photos (http) are public immediately.
+    function splitDishImage(x){let image=cleanDishImage(x&&x.image),pending=cleanDishImage(x&&x.pendingImage);
+      if(image.startsWith("data:")&&(x&&x.imageStatus)!=="approved"){if(!pending)pending=image;image="";}
+      if(pending&&!pending.startsWith("data:"))pending="";
+      return {image,pendingImage:pending,imageStatus:pending?"pending":(image?"approved":"")};}
+    function sanitizeMenuItems(v){if(!Array.isArray(v))return[];return v.slice(0,40).map(x=>Object.assign({name:String(x&&x.name||"").replace(/[<>]/g,"").trim().slice(0,80),category:String(x&&x.category||"أصناف").replace(/[<>]/g,"").trim().slice(0,40)||"أصناف",price:Math.max(0,Number(x&&x.price)||0),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,160)},splitDishImage(x))).filter(x=>x.name&&x.price>0);}
+    function sanitizeRestaurantOffers(v){if(!Array.isArray(v))return[];const cleanDate=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||""))?String(x):"";return v.slice(0,12).map(x=>Object.assign({title:String(x&&x.title||"").replace(/[<>]/g,"").trim().slice(0,90),desc:String(x&&x.desc||"").replace(/[<>]/g,"").trim().slice(0,220),discountPercent:Math.min(95,Math.max(0,Number(x&&x.discountPercent)||0)),code:String(x&&x.code||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,30),validFrom:cleanDate(x&&x.validFrom),validUntil:cleanDate(x&&x.validUntil),active:x&&x.active!==false},splitDishImage(x))).filter(x=>x.title);}
+    function pendingDishImages(details){const d=details||{};return [...sanitizeMenuItems(d.menuItems),...sanitizeRestaurantOffers(d.restaurantOffers)].filter(x=>x.pendingImage);}
+    function approveDishImages(details){const d=Object.assign({},details||{});const fix=list=>list.map(x=>x.pendingImage?Object.assign({},x,{image:x.pendingImage,pendingImage:"",imageStatus:"approved"}):x);d.menuItems=fix(sanitizeMenuItems(d.menuItems));d.restaurantOffers=fix(sanitizeRestaurantOffers(d.restaurantOffers));return d;}
     function activeRestaurantOffers(item){const today=new Date().toISOString().slice(0,10);return sanitizeRestaurantOffers(item&&item.restaurantOffers).filter(o=>o.active&&(!o.validFrom||o.validFrom<=today)&&(!o.validUntil||o.validUntil>=today));}
     // Offers are intentionally rendered ONLY from openProfile(): never on
     // cards, search results, map popups, moving strip, or ad detail.
     function restaurantOffersHtml(item){if(!item||item.section!=="restaurants"||!isBusinessProfile(item))return"";const offers=activeRestaurantOffers(item);if(!offers.length)return"";return `<div style="margin-top:14px"><strong>عروض المطعم</strong><div class="offer-list">${offers.map(o=>`<div class="offer-card">${o.image?`<img src="${esc(o.image)}" alt="${esc(o.title)}" loading="lazy">`:`<span class="no-img" style="width:76px;height:76px"><i data-lucide="badge-percent"></i></span>`}<div class="grow"><strong data-no-i18n>${esc(o.title)}</strong>${o.desc?`<div class="meta" data-no-i18n>${esc(o.desc)}</div>`:""}${o.code?`<span class="offer-code" dir="ltr">${esc(o.code)}</span>`:""}${o.validUntil?`<div class="meta">صالح حتى ${esc(o.validUntil)}</div>`:""}</div>${o.discountPercent?`<span class="offer-discount">-${fmt(o.discountPercent)}%</span>`:""}</div>`).join("")}</div></div>`;}
-    function offerRowHtml(prefix,x){x=x||{};return `<div class="menu-row offer-row" data-offer-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label></div><div class="fields"><input class="of-title" maxlength="90" placeholder="عنوان العرض: خصم 20% على المشاوي" value="${esc(x.title||"")}"><input class="of-desc" maxlength="220" placeholder="تفاصيل العرض (اختياري)" value="${esc(x.desc||"")}"><div class="row-2"><input class="of-code" maxlength="30" dir="ltr" placeholder="كود الخصم (اختياري)" value="${esc(x.code||"")}"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" class="of-active" style="width:auto" ${x.active===false?"":"checked"}> العرض مفعّل</label></div></div><div class="fields"><input class="of-discount" type="number" min="0" max="95" step="1" placeholder="الخصم %" value="${x.discountPercent||""}"><label class="meta">من<input class="of-from" type="date" value="${esc(x.validFrom||"")}"></label><label class="meta">حتى<input class="of-until" type="date" value="${esc(x.validUntil||"")}"></label><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.offer-row').remove()">حذف</button></div></div>`;}
+    function offerRowHtml(prefix,x){x=Object.assign({},x||{},splitDishImage(x||{}));return `<div class="menu-row offer-row" data-offer-row="${prefix}"><div><img src="${esc(x.pendingImage||x.image||"")}" alt="" ${(x.pendingImage||x.image)?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><input type="hidden" class="mi-pending-image" value="${esc(x.pendingImage||"")}"><input type="hidden" class="mi-image-status" value="${esc(x.imageStatus||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة من عندي<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label><div class="mi-img-note">${x.pendingImage?"صورتك بانتظار موافقة المشرف":""}</div></div><div class="fields"><input class="of-title" maxlength="90" placeholder="عنوان العرض: خصم 20% على المشاوي" value="${esc(x.title||"")}"><input class="of-desc" maxlength="220" placeholder="تفاصيل العرض (اختياري)" value="${esc(x.desc||"")}"><div class="row-2"><input class="of-code" maxlength="30" dir="ltr" placeholder="كود الخصم (اختياري)" value="${esc(x.code||"")}"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" class="of-active" style="width:auto" ${x.active===false?"":"checked"}> العرض مفعّل</label></div></div><div class="fields"><input class="of-discount" type="number" min="0" max="95" step="1" placeholder="الخصم %" value="${x.discountPercent||""}"><label class="meta">من<input class="of-from" type="date" value="${esc(x.validFrom||"")}"></label><label class="meta">حتى<input class="of-until" type="date" value="${esc(x.validUntil||"")}"></label><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.offer-row').remove()">حذف</button></div></div>`;}
     function offersEditorHtml(prefix,offers){return `<div class="field"><label>عروض وخصومات المطعم (اختياري — تظهر داخل ملف المطعم فقط، وليست إعلانات)</label><div class="menu-editor" id="${prefix}OfferRows">${(offers&&offers.length?offers:[{}]).map(x=>offerRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addOfferRow('${prefix}')">+ إضافة عرض</button><div class="hint">اترك العنوان فارغاً إذا ما عندك عرض. العرض المنتهي أو غير المفعّل ما بيظهر للزوار.</div></div>`;}
     function addOfferRow(prefix){const b=$(prefix+"OfferRows");if(b&&b.children.length<12)b.insertAdjacentHTML("beforeend",offerRowHtml(prefix,{}));icons();}
-    function collectRestaurantOffers(prefix){return sanitizeRestaurantOffers([...document.querySelectorAll('[data-offer-row="'+prefix+'"]')].map(r=>({title:r.querySelector(".of-title").value,desc:r.querySelector(".of-desc").value,discountPercent:Number(normalizeDigits(r.querySelector(".of-discount").value)||0),code:r.querySelector(".of-code").value,validFrom:r.querySelector(".of-from").value,validUntil:r.querySelector(".of-until").value,active:r.querySelector(".of-active").checked,image:r.querySelector(".mi-image").value})));}
+    function collectRestaurantOffers(prefix){return sanitizeRestaurantOffers([...document.querySelectorAll('[data-offer-row="'+prefix+'"]')].map(r=>({title:r.querySelector(".of-title").value,desc:r.querySelector(".of-desc").value,discountPercent:Number(normalizeDigits(r.querySelector(".of-discount").value)||0),code:r.querySelector(".of-code").value,validFrom:r.querySelector(".of-from").value,validUntil:r.querySelector(".of-until").value,active:r.querySelector(".of-active").checked,image:r.querySelector(".mi-image").value,pendingImage:r.querySelector(".mi-pending-image")?.value||"",imageStatus:r.querySelector(".mi-image-status")?.value||""})));}
     function restaurantOffersProblem(prefix){return [...document.querySelectorAll('[data-offer-row="'+prefix+'"]')].some(r=>!r.querySelector(".of-title").value.trim()&&(r.querySelector(".of-desc").value.trim()||r.querySelector(".of-code").value.trim()||r.querySelector(".of-discount").value.trim()));}
     function menuHtml(item){if(!item||item.section!=="restaurants"||!isBusinessProfile(item))return"";const items=sanitizeMenuItems(item.menuItems);if(!items.length)return"";const cats=[...new Set(items.map(x=>x.category))];const slug=c=>encodeURIComponent(c);return `<section class="menu-brochure" aria-label="قائمة الطعام"><div class="brochure-cover"><small>MENU • قائمة الطعام</small><h3 data-no-i18n>${esc(item.title||"")}</h3><p data-no-i18n>${esc(item.cuisine||"")}${item.shopHours?" • "+esc(item.shopHours):""}</p></div><nav class="brochure-tabs">${cats.map(c=>`<a href="#menu-${slug(c)}" data-no-i18n>${esc(c)}</a>`).join("")}</nav><div class="brochure-pages">${cats.map(c=>`<div class="brochure-page" id="menu-${slug(c)}"><h4 data-no-i18n>${esc(c)}</h4>${items.filter(x=>x.category===c).map(x=>`<div class="brochure-item">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">`:`<span class="no-img" style="width:58px;height:58px;border-radius:50%"><i data-lucide="utensils"></i></span>`}<div class="grow"><div class="brochure-line"><strong data-no-i18n>${esc(x.name)}</strong><span class="brochure-dots"></span><span class="brochure-price">$${fmt(x.price)}</span></div>${x.desc?`<div class="meta" data-no-i18n>${esc(x.desc)}</div>`:""}</div></div>`).join("")}</div>`).join("")}</div><div class="brochure-foot">الأسعار بالدولار • للطلب تواصل مع المطعم مباشرة</div></section>`;}
     function deliveryHtml(item){if(item.section!=="restaurants")return"";const bits=[item.deliveryMode,item.deliveryTime?("وقت التوصيل: "+item.deliveryTime):"",item.deliveryFee!=null&&item.deliveryFee!==""?("أجرة التوصيل: $"+fmt(item.deliveryFee)):"",item.minOrder?("الحد الأدنى: $"+fmt(item.minOrder)):"",item.deliveryPlatform?("منصة التوصيل: "+item.deliveryPlatform):""].filter(Boolean);const url=/^https?:\/\//i.test(item.deliveryPlatformUrl||"")?item.deliveryPlatformUrl:"";return bits.length||url?`<div style="margin-top:12px"><strong>التوصيل والطلب</strong><div class="badges" style="margin-top:6px">${bits.map(b=>`<span class="badge badge-neutral">${esc(b)}</span>`).join("")}</div>${url?`<a class="btn-primary" style="margin-top:8px" href="${esc(url)}" target="_blank" rel="noopener">اطلب عبر منصة التوصيل</a>`:""}</div>`:"";}
+
+    /* Restaurant setup flow: 1) profile details saved -> sent for admin
+       approval (status pending, hidden from visitors). 2) Owner lands on
+       this preview of their page and adds menu items/offers immediately,
+       without waiting for approval; saving the menu never changes the
+       profile status. Uploaded photos stay pendingImage until an admin
+       approves them; suggested site photos show at once. */
+    let restaurantPreviewItem = null;
+    function restaurantItemFromRow(row){
+      const d=(row&&row.details)||{};
+      return Object.assign({},d,{id:row.id,section:"restaurants",isBusinessProfile:true,bizType:"restaurant",
+        title:row.title,desc:row.description||"",gov:row.governorate,area:row.city,
+        phone:row.owner_phone||"",seller:row.owner_name||row.title,status:row.status,
+        price:row.price||0,owner_id:row.owner_id||null,
+        images:Array.isArray(row.listing_images)?row.listing_images:[]});
+    }
+    function openRestaurantPreview(item,msg){
+      if(!item)return;
+      item=Object.assign({section:"restaurants",isBusinessProfile:true,bizType:"restaurant",menuItems:[],restaurantOffers:[]},item);
+      item.menuItems=sanitizeMenuItems(item.menuItems);
+      item.restaurantOffers=sanitizeRestaurantOffers(item.restaurantOffers);
+      restaurantPreviewItem=item;
+      const pending=item.status!=="approved";
+      const imgs=(item.images||[]).filter(i=>i&&(safeImageUrl(i.image_url)||String(i.image_url||"").startsWith("blob:")));
+      const cover=imgs.find(i=>i.is_main)||imgs[0];
+      const pendCount=pendingDishImages(item).length;
+      $("restaurantPreviewContent").innerHTML=`
+        <div class="hint" style="margin-bottom:10px">${pending
+          ? "تم إرسال ملف مطعمك لموافقة المشرف، ولن يظهر للزوار قبل الموافقة. هي معاينة صفحتك كما ستظهر — فيك تضيف قائمة الطعام والعروض هلأ بلا انتظار الموافقة."
+          : "هي معاينة صفحتك كما يراها الزوار. فيك تعدّل قائمة الطعام والعروض من هون."}</div>
+        ${cover?`<img class="detail-gallery-main" src="${esc(cover.image_url)}" alt="${esc(item.title||"")}">`
+          :`<div class="detail-no-img"><i data-lucide="utensils"></i>صور المطعم بتظهر هون</div>`}
+        <h3 data-no-i18n style="margin:10px 0 6px;">${esc(item.title||"")}</h3>
+        <div class="badges"><span class="badge badge-part">مطعم</span>${item.cuisine?`<span class="badge badge-neutral" data-no-i18n>${esc(item.cuisine)}</span>`:""}<span class="badge ${pending?"badge-reserved":"badge-avail"}">${pending?"بانتظار موافقة المشرف":"ظاهر للزوار"}</span></div>
+        <div class="meta loc" style="margin:8px 0;"><i data-lucide="map-pin"></i> ${esc(locationLabel(item,false))}</div>
+        ${item.address?`<div class="meta"><strong>العنوان:</strong> <span data-no-i18n>${esc(cleanAddress(item.address))}</span></div>`:""}
+        ${item.desc?`<p data-no-i18n style="white-space:pre-wrap;">${esc(item.desc)}</p>`:""}
+        ${restaurantOffersHtml(item)}${deliveryHtml(item)}
+        ${menuHtml(item)||`<section class="menu-brochure" aria-label="قائمة الطعام"><div class="brochure-cover"><small>MENU • قائمة الطعام</small><h3 data-no-i18n>${esc(item.title||"")}</h3><p>هنا بتظهر قائمة الطعام — أضف الأصناف تحت</p></div></section>`}
+        <hr style="margin:16px 0;border:0;border-top:1px solid #e5e0d5">
+        <h3 style="margin:0 0 6px;">أضف قائمة الطعام والعروض</h3>
+        <div class="hint" style="margin-bottom:8px">حفظ القائمة ما بيحتاج موافقة وبيضل ملفك على حالته. أي صورة بترفعها من عندك تحتاج موافقة المشرف قبل ما تظهر للزوار؛ الصورة المقترحة من الموقع بتظهر فوراً.${pendCount?` عندك ${fmt(pendCount)} صورة بانتظار الموافقة.`:""}</div>
+        ${offersEditorHtml("preview",item.restaurantOffers)}
+        ${menuEditorHtml("preview",item.menuItems)}
+        <div class="pub-status" id="restaurantPreviewMsg" role="status"></div>
+        <button type="button" class="btn-primary" style="width:100%;margin-top:10px" onclick="saveRestaurantMenuPreview(this)">حفظ القائمة والعروض</button>
+        <button type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="closeModal('restaurantPreviewModal');openAccountPanel()">تعديل بيانات المطعم</button>`;
+      if(msg){const m=$("restaurantPreviewMsg");if(m){m.textContent=msg;m.className="pub-status ok";}}
+      $("restaurantPreviewModal").classList.add("open");
+      icons();
+    }
+    async function openOwnRestaurantPreview(){
+      if(!adminSession){openMemberLogin();return;}
+      await loadAccountListings().catch(()=>{});
+      const row=accountBusinessRow();
+      if(row&&(row.section==="restaurants"||(row.details||{}).bizType==="restaurant")){
+        closeModal("accountModal");closeModal("myListingsModal");
+        openRestaurantPreview(restaurantItemFromRow(row));return;
+      }
+      openBizModal("restaurant");
+    }
+    async function saveRestaurantMenuPreview(btn){
+      const item=restaurantPreviewItem;
+      const msg=$("restaurantPreviewMsg");
+      const say=(t,ok)=>{if(msg){msg.textContent=t;msg.className="pub-status"+(ok?" ok":"");}};
+      if(!item||!item.id){say("احفظ ملف المطعم أولاً.");return;}
+      if(!adminSession||!adminSession.userId){say("أكّد إيميلك وادخل بحسابك أولاً، وبعدها بتضيف القائمة من معاينة صفحتك.");return;}
+      if(restaurantOffersProblem("preview")){say("اكتب عنواناً لكل عرض، أو احذف العرض الفارغ.");return;}
+      const menuItems=collectMenu("preview");
+      const restaurantOffers=collectRestaurantOffers("preview");
+      const mod=moderationCheck([menuItems.map(x=>x.name+" "+x.desc).join(" "),
+        restaurantOffers.map(x=>x.title+" "+x.desc).join(" ")]);
+      if(mod.blocked.length){say(tPhrase(moderationBlockedMessage()));return;}
+      if(btn)btn.disabled=true;
+      try{
+        await ensureAdminSession();
+        // Merge into the current row details; status is deliberately
+        // untouched, so menu saving never waits for / resets approval.
+        let details={},status=item.status;
+        try{
+          const rows=await adminFetch("/rest/v1/listings?id=eq."+encodeURIComponent(item.id)+
+            "&select=details,status",{headers:sbAuthHeaders()});
+          if(Array.isArray(rows)&&rows[0]){details=rows[0].details||{};status=rows[0].status;}
+        }catch(e){/* fall back to local copy */}
+        details=Object.assign({},details,{isBusinessProfile:true,bizType:"restaurant",menuItems,restaurantOffers});
+        const price=menuItems.length?Math.min(...menuItems.map(x=>x.price)):0;
+        await adminFetch("/rest/v1/listings?id=eq."+encodeURIComponent(item.id),{
+          method:"PATCH",headers:sbAuthHeaders({"Content-Type":"application/json",Prefer:"return=minimal"}),
+          body:JSON.stringify({details,price})});
+        item.menuItems=menuItems;item.restaurantOffers=restaurantOffers;item.price=price;item.status=status;
+        const row=accountListings.find(r=>String(r.id)===String(item.id));
+        if(row){row.details=details;row.price=price;}
+        const live=listings.find(l=>String(l.id)===String(item.id));
+        if(live){live.menuItems=menuItems;live.restaurantOffers=restaurantOffers;live.price=price;}
+        const pend=pendingDishImages(details).length;
+        openRestaurantPreview(item,"تم حفظ القائمة والعروض."+(status!=="approved"?" بتظهر للزوار بعد موافقة المشرف على ملف المطعم.":"")+(pend?` ${fmt(pend)} صورة من عندك بانتظار موافقة المشرف وما بتظهر للزوار قبلها.`:""));
+        if(state.currentSection==="restaurants")renderListings(false);
+      }catch(err){say(adminErrorMessage(err));}
+      finally{if(btn)btn.disabled=false;}
+    }
     // Dish suggestions grouped by family: typing a name offers close dishes
     // (e.g. شاورما دجاج / لحم / عربي) with a suggested photo; the owner can
     // keep the suggested photo or upload their own instead.
@@ -4007,18 +4127,18 @@ function isFeaturedListing(item) {
     function normDish(t){return String(t||"").toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();}
     function dishMatches(q){const n=normDish(q);if(n.length<2)return[];const alias={pizza:"بيتزا",burger:"برغر",shawarma:"شاورما",pasta:"باستا"};const key=alias[n]||n;return DISH_SUGGESTIONS.map((d,i)=>({d,i,score:normDish(d.name).startsWith(key)?0:normDish(d.name).includes(key)?1:normDish(d.cat).includes(key)?2:9})).filter(x=>x.score<9).sort((a,b)=>a.score-b.score||a.i-b.i).slice(0,8);}
     function similarDishes(name){const d=DISH_SUGGESTIONS.find(x=>x.name===name);if(!d)return[];const fam=DISH_GROUPS.find(g=>g.cat===d.cat);if(!fam)return[];const all=fam.items.map(([n])=>n).filter(n=>n!==name);const head=name.split(" ")[0];const close=all.filter(n=>n.includes(head));return (close.length?close:all).slice(0,5);}
-    function menuRowHtml(prefix,x){x=x||{};return `<div class="menu-row" data-menu-row="${prefix}"><div><img src="${esc(x.image||"")}" alt="" ${x.image?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة من عندي<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label><div class="mi-img-note"></div></div><div class="fields"><div class="mi-name-wrap"><input class="mi-name" maxlength="80" placeholder="اكتب اسم الصنف واختر اقتراحاً *" autocomplete="off" value="${esc(x.name||"")}" oninput="onDishNameInput(this)" onfocus="onDishNameInput(this)" onblur="setTimeout(()=>hideDishSuggest(this),180)"><div class="mi-suggest" hidden></div></div><input class="mi-cat" maxlength="40" placeholder="القسم: مشاوي / سندويش..." value="${esc(x.category||"")}"><input class="mi-desc" maxlength="160" placeholder="وصف قصير (اختياري)" value="${esc(x.desc||"")}"><div class="mi-similar"></div></div><div class="fields"><input class="mi-price" type="number" min="0" step="0.25" placeholder="السعر $" value="${x.price||""}"><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.menu-row').remove()">حذف</button></div></div>`;}
+    function menuRowHtml(prefix,x){x=Object.assign({},x||{},splitDishImage(x||{}));return `<div class="menu-row" data-menu-row="${prefix}" ${x.pendingImage?'data-own-image="1"':""}><div><img src="${esc(x.pendingImage||x.image||"")}" alt="" ${(x.pendingImage||x.image)?"":"hidden"}><input type="hidden" class="mi-image" value="${esc(x.image||"")}"><input type="hidden" class="mi-pending-image" value="${esc(x.pendingImage||"")}"><input type="hidden" class="mi-image-status" value="${esc(x.imageStatus||"")}"><label class="btn-secondary btn-sm" style="margin-top:6px">صورة من عندي<input type="file" accept="image/*" hidden onchange="onMenuImage(this)"></label><div class="mi-img-note">${x.pendingImage?"صورتك بانتظار موافقة المشرف":""}</div></div><div class="fields"><div class="mi-name-wrap"><input class="mi-name" maxlength="80" placeholder="اكتب اسم الصنف واختر اقتراحاً *" autocomplete="off" value="${esc(x.name||"")}" oninput="onDishNameInput(this)" onfocus="onDishNameInput(this)" onblur="setTimeout(()=>hideDishSuggest(this),180)"><div class="mi-suggest" hidden></div></div><input class="mi-cat" maxlength="40" placeholder="القسم: مشاوي / سندويش..." value="${esc(x.category||"")}"><input class="mi-desc" maxlength="160" placeholder="وصف قصير (اختياري)" value="${esc(x.desc||"")}"><div class="mi-similar"></div></div><div class="fields"><input class="mi-price" type="number" min="0" step="0.25" placeholder="السعر $" value="${x.price||""}"><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.menu-row').remove()">حذف</button></div></div>`;}
     function hideDishSuggest(input){const box=input.closest(".mi-name-wrap")?.querySelector(".mi-suggest");if(box)box.hidden=true;}
     function onDishNameInput(input){const box=input.closest(".mi-name-wrap").querySelector(".mi-suggest");const m=dishMatches(input.value);if(!m.length){box.hidden=true;box.innerHTML="";return;}box.innerHTML=m.map(({d,i})=>`<button type="button" onmousedown="event.preventDefault();pickDish(this,${i})"><img src="${esc(d.img)}" alt="" loading="lazy"><span><strong data-no-i18n>${esc(d.name)}</strong><small data-no-i18n>${esc(d.cat)} • ${esc(d.desc)}</small></span></button>`).join("");box.hidden=false;}
-    function pickDish(btn,idx){const d=DISH_SUGGESTIONS[idx];if(!d)return;const row=btn.closest(".menu-row");row.querySelector(".mi-name").value=d.name;row.querySelector(".mi-cat").value=d.cat;const desc=row.querySelector(".mi-desc");if(!desc.value.trim())desc.value=d.desc;const hid=row.querySelector(".mi-image"),img=row.querySelector("img"),note=row.querySelector(".mi-img-note");if(row.dataset.ownImage!=="1"){hid.value=d.img;img.src=d.img;img.hidden=false;if(note)note.textContent="صورة مقترحة — أو ارفع صورتك";}hideDishSuggest(row.querySelector(".mi-name"));showSimilarDishes(row,d.name);row.querySelector(".mi-price").focus();}
+    function pickDish(btn,idx){const d=DISH_SUGGESTIONS[idx];if(!d)return;const row=btn.closest(".menu-row");row.querySelector(".mi-name").value=d.name;row.querySelector(".mi-cat").value=d.cat;const desc=row.querySelector(".mi-desc");if(!desc.value.trim())desc.value=d.desc;const hid=row.querySelector(".mi-image"),img=row.querySelector("img"),note=row.querySelector(".mi-img-note");if(row.dataset.ownImage!=="1"){hid.value=d.img;const st=row.querySelector(".mi-image-status");if(st)st.value="approved";img.src=d.img;img.hidden=false;if(note)note.textContent="صورة مقترحة — أو ارفع صورتك";}hideDishSuggest(row.querySelector(".mi-name"));showSimilarDishes(row,d.name);row.querySelector(".mi-price").focus();}
     function showSimilarDishes(row,name){const box=row.querySelector(".mi-similar");const sim=similarDishes(name);box.innerHTML=sim.length?`<span>أصناف قريبة، اضغط للإضافة:</span>`+sim.map(n=>`<button type="button" onclick="addSimilarDish(this,'${esc(n)}')">+ ${esc(n)}</button>`).join(""):"";}
     function addSimilarDish(btn,name){const row=btn.closest(".menu-row"),prefix=row.dataset.menuRow,box=$(prefix+"MenuRows");if(!box||box.children.length>=40)return;const d=DISH_SUGGESTIONS.find(x=>x.name===name);box.insertAdjacentHTML("beforeend",menuRowHtml(prefix,d?{name:d.name,category:d.cat,desc:d.desc,image:d.img}:{}));const nr=box.lastElementChild;if(d){nr.querySelector(".mi-img-note").textContent="صورة مقترحة — أو ارفع صورتك";showSimilarDishes(nr,d.name);nr.querySelector(".mi-price").focus();}icons();}
     function sortMenuRows(prefix){const box=$(prefix+"MenuRows");if(!box)return;[...box.children].sort((a,b)=>(a.querySelector(".mi-cat").value||"").localeCompare(b.querySelector(".mi-cat").value||"","ar")||(a.querySelector(".mi-name").value||"").localeCompare(b.querySelector(".mi-name").value||"","ar")).forEach(r=>box.appendChild(r));}
-    function menuEditorHtml(prefix,items){return `<div class="field"><label>قائمة الطعام (صنف واحد على الأقل: الاسم والسعر، والصورة صغيرة بجانب كل صنف)</label><div class="hint" style="margin-bottom:8px">اكتب أول حروف الصنف واختر من الاقتراحات: بينحط القسم والوصف وصورة مقترحة، وفيك تبدّلها بصورة من عندك. الأصناف القريبة بتطلع تحت كل صنف لإضافتها بسرعة.</div><div class="menu-editor" id="${prefix}MenuRows">${(items&&items.length?items:[{}]).map(x=>menuRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addMenuRow('${prefix}')">+ إضافة صنف</button> <button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="sortMenuRows('${prefix}')">رتّب الأصناف المتقاربة مع بعض</button></div>`;}
+    function menuEditorHtml(prefix,items){return `<div class="field"><label>قائمة الطعام (الاسم والسعر لكل صنف، والصورة صغيرة بجانب كل صنف — فيك تضيف الأصناف بعد إرسال الملف، بلا انتظار الموافقة)</label><div class="hint" style="margin-bottom:8px">اكتب أول حروف الصنف واختر من الاقتراحات: بينحط القسم والوصف وصورة مقترحة، وفيك تبدّلها بصورة من عندك (صورتك تحتاج موافقة المشرف قبل ما تظهر للزوار، أما الصورة المقترحة فتظهر فوراً). الأصناف القريبة بتطلع تحت كل صنف لإضافتها بسرعة.</div><div class="menu-editor" id="${prefix}MenuRows">${(items&&items.length?items:[{}]).map(x=>menuRowHtml(prefix,x)).join("")}</div><button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="addMenuRow('${prefix}')">+ إضافة صنف</button> <button type="button" class="btn-secondary btn-sm" style="margin-top:8px" onclick="sortMenuRows('${prefix}')">رتّب الأصناف المتقاربة مع بعض</button></div>`;}
     function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40){b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));b.lastElementChild.querySelector(".mi-name").focus();}icons();}
-    function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value})));}
-    function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);hid.value=c.toDataURL("image/jpeg",0.72);img.src=hid.value;img.hidden=false;row.dataset.ownImage="1";const note=row.querySelector(".mi-img-note");if(note)note.textContent="صورتك الخاصة";URL.revokeObjectURL(url);};im.src=url;}
-    function restaurantFieldsHtml(p,item){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${offersEditorHtml(p,item.restaurantOffers)}${menuEditorHtml(p,item.menuItems)}`;}
+    function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value,pendingImage:r.querySelector(".mi-pending-image")?.value||"",imageStatus:r.querySelector(".mi-image-status")?.value||""})));}
+    function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const pend=row.querySelector(".mi-pending-image");const st=row.querySelector(".mi-image-status");if(st)st.value="pending";if(pend)pend.value=c.toDataURL("image/jpeg",0.72);img.src=pend?pend.value:"";img.hidden=false;row.dataset.ownImage="1";const note=row.querySelector(".mi-img-note");if(note)note.textContent="صورتك بانتظار موافقة المشرف — لن تظهر للزوار قبل الموافقة";URL.revokeObjectURL(url);};im.src=url;}
+    function restaurantFieldsHtml(p,item,profileOnly){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${profileOnly?`<div class="hint" style="margin-top:8px">الخطوة 1: املأ بيانات المطعم واحفظ — بيروح الملف لموافقة المشرف. الخطوة 2: بعد الحفظ بتفتح معاينة صفحتك، ومنها بتضيف قائمة الطعام والعروض فوراً بلا انتظار الموافقة.</div>`:offersEditorHtml(p,item.restaurantOffers)+menuEditorHtml(p,item.menuItems)}`;}
     function collectRestaurant(p){const menuItems=collectMenu(p);return{restaurantOffers:collectRestaurantOffers(p),cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
     function typeLabel(item) {
       if (isPart(item)) return ["قطعة غيار", item.partCat, item.partCondition, [item.make, item.model].filter(Boolean).join(" ")].filter(Boolean).join(" • ");
@@ -5154,9 +5274,11 @@ function isFeaturedListing(item) {
           item.emailVerified = !!adminSession.emailConfirmed;
           const listingId = await createOrUpdateBusinessProfile(item);
           await upsertProfile(Object.assign({}, profile, { business_listing_id: listingId }));
+          item.id=listingId;
           if (item.status === "approved")
             listings = [item, ...listings.filter(l => String(l.id) !== String(item.id))];
           renderTopNav(); renderPortals();
+          if (item.bizType === "restaurant") setTimeout(()=>openRestaurantPreview(item),300);
           if (state.currentSection) renderListings(false);
         }
         clearPendingProfile();
@@ -5443,6 +5565,9 @@ function isFeaturedListing(item) {
       const biz = hasBusinessProfile();
       const title = $("accountTitle");
       if (title) title.textContent = biz ? businessEditLabel() : "ملفي الشخصي";
+      let prevBtn=$("accountRestaurantPreviewBtn");
+      if(isRestaurant&&!prevBtn){prevBtn=document.createElement("button");prevBtn.type="button";prevBtn.id="accountRestaurantPreviewBtn";prevBtn.className="btn-secondary";prevBtn.style.cssText="width:100%;margin-top:8px";prevBtn.textContent="معاينة صفحة مطعمي وإضافة القائمة";prevBtn.onclick=()=>openOwnRestaurantPreview();restBox.parentNode.insertBefore(prevBtn,restBox);}
+      if(prevBtn)prevBtn.hidden=!isRestaurant;
       const bizTitle = $("accountBizTitle");
       if (bizTitle) bizTitle.textContent = businessEditLabel();
       const convertBox = $("accountConvertBox");
@@ -5627,7 +5752,6 @@ function isFeaturedListing(item) {
       const isRestaurant = bizVisible && $("accountRestaurantFields") && !$("accountRestaurantFields").hidden;
       const restaurantData = isRestaurant ? collectRestaurant("account") : null;
       if (isRestaurant && restaurantOffersProblem("account")) { formMsg("accountMsg", "اكتب عنواناً لكل عرض، أو احذف العرض الفارغ."); return; }
-      if (isRestaurant && !restaurantData.menuItems.length) { formMsg("accountMsg", "أضف صنفاً واحداً على الأقل في قائمة الطعام مع السعر."); return; }
       const accountMod = moderationCheck([name, $("accountDesc") ? $("accountDesc").value : "", services,
         restaurantData ? restaurantData.menuItems.map(x=>x.name+" "+x.desc).join(" ") : "",
         restaurantData ? restaurantData.restaurantOffers.map(x=>x.title+" "+x.desc).join(" ") : ""]);
@@ -5777,7 +5901,7 @@ function isFeaturedListing(item) {
             ${pending ? `<div class="meta moderation-note">${esc(tPhrase("بانتظار موافقة المشرف. لن يظهر للزوار قبل الموافقة."))}</div>` : ""}
             ${rejected && modReason ? `<div class="meta moderation-note"><span>${esc(tPhrase("سبب الرفض:"))}</span> <span data-no-i18n>${esc(modReason)}</span></div>` : ""}
             <div class="admin-row-actions">
-              ${expired?`<button type="button" class="admin-btn" data-account-action="renew" data-account-id="${esc(row.id)}">تجديد التنشيط شهر</button>`:""}${row.section === "restaurants" ? `<button type="button" class="admin-btn" onclick="closeModal('myListingsModal');openAccountPanel()">تعديل ملف المطعم والعروض</button>` : biz ? "" : `<button type="button" class="admin-btn" onclick="openEditListing('${esc(row.id)}')">${esc(tPhrase("تعديل الإعلان"))}</button>`}
+              ${expired?`<button type="button" class="admin-btn" data-account-action="renew" data-account-id="${esc(row.id)}">تجديد التنشيط شهر</button>`:""}${row.section === "restaurants" ? `<button type="button" class="admin-btn" onclick="openOwnRestaurantPreview()">معاينة الصفحة والقائمة</button><button type="button" class="admin-btn" onclick="closeModal('myListingsModal');openAccountPanel()">تعديل ملف المطعم</button>` : biz ? "" : `<button type="button" class="admin-btn" onclick="openEditListing('${esc(row.id)}')">${esc(tPhrase("تعديل الإعلان"))}</button>`}
               ${row.status === "approved" ? `<button type="button" class="admin-btn" data-account-action="visibility" data-account-id="${esc(row.id)}">${esc(tPhrase("إخفاء"))}</button>` : ""}
               <button type="button" class="admin-btn danger" data-account-action="delete" data-account-id="${esc(row.id)}">${esc(tPhrase("حذف"))}</button>
             </div>
@@ -6224,7 +6348,7 @@ function isFeaturedListing(item) {
           <div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
           <textarea id="bizServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>`;
       } else if (type === "restaurant") {
-        extra = restaurantFieldsHtml("biz");
+        extra = restaurantFieldsHtml("biz",{},true);
       } else if (type === "shop") {
         extra = `<div class="row-2">${selectField("bizCat", "نوع المتجر", OPTIONS.shopCat.filter(c => c !== "مكاتب عقارية" && c !== "معارض ومكاتب سيارات"))}${selectField("bizMode", "التوصيل", OPTIONS.delivery)}</div>`;
       } else if (type === "carOffice") {
@@ -6369,7 +6493,7 @@ function isFeaturedListing(item) {
         servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value)
       });
       if (bizType === "shop") Object.assign(item, { shopCat: $("bizCat").value, delivery: mode });
-      if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); if (restaurantOffersProblem("biz")) { formMsg("bizMsg", "اكتب عنواناً لكل عرض، أو احذف العرض الفارغ."); return; } if (!item.menuItems.length) { formMsg("bizMsg", "أضف صنفاً واحداً على الأقل في قائمة الطعام مع السعر."); return; } }
+      if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); item.menuItems=[]; item.restaurantOffers=[]; item.price=0; }
       if (bizType === "office" || bizType === "carOffice") {
         const license = ($("bizLicense")?.value || "").trim().slice(0, 30);
         Object.assign(item, {
@@ -6410,7 +6534,9 @@ function isFeaturedListing(item) {
           const data = await authSignup(cred.email, cred.password, { email: cred.email, profile, bizItem: item });
           if (!(data && data.access_token)) {
             savePendingProfile({ email: cred.email, profile, bizItem: item });
-            closeModal("bizModal");$("successModal").classList.add("open"); formMsg("bizMsg", tPhrase("إذا كان البريد جديداً ستصلك رسالة تأكيد. إذا كان عندك حساب أصلاً، ادخل أو استعمل نسيت كلمة السر بعد التأكيد ادخل من «تسجيل دخول» وسيظهر ملفك التجاري لكل الزوار.") +
+            closeModal("bizModal");
+            if (bizType === "restaurant") { item.status="pending"; openRestaurantPreview(item,"أكّد إيميلك من الرسالة اللي وصلتك، وبعد الدخول بتضيف القائمة من معاينة صفحتك."); return; }
+            $("successModal").classList.add("open"); formMsg("bizMsg", tPhrase("إذا كان البريد جديداً ستصلك رسالة تأكيد. إذا كان عندك حساب أصلاً، ادخل أو استعمل نسيت كلمة السر بعد التأكيد ادخل من «تسجيل دخول» وسيظهر ملفك التجاري لكل الزوار.") +
               (bizImages.length ? " " + tPhrase("أضف صور ملفك من «حسابي» بعد الدخول.") : ""), true);
             return;
           }
@@ -6441,9 +6567,15 @@ function isFeaturedListing(item) {
           mine.unshift(item);
           localStorage.setItem("shamel_listings", JSON.stringify(mine.slice(0, 50)));
         } catch (err) { /* local copy optional; the profile is on the server */ }
+        const previewImages=bizImages.map(im=>({image_url:im.url,is_main:!!im.main}));
         closeModal("bizModal");
         clearBizImages();
         e.target.reset();
+        if (bizType === "restaurant") {
+          item.id=listingId; item.images=previewImages;
+          openRestaurantPreview(item);
+          return;
+        }
         menuGo(t.section, bizType === "tech" ? { professionGroup: item.professionGroup, serviceCat: item.serviceCat, professionType: item.professionType }
           : bizType === "office" ? { shopCat: "مكاتب عقارية" }
           : bizType === "carOffice" ? { shopCat: "معارض ومكاتب سيارات" }
@@ -7944,6 +8076,9 @@ function isFeaturedListing(item) {
         const reason = cleanModerationText(row.details && row.details.moderation_reason);
         const gallery = imgs.length ? `<div class="admin-gallery">${imgs.map(i =>
           `<a href="${esc(i.image_url)}" target="_blank" rel="noopener"><img src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async" /></a>`).join("")}</div>` : "";
+        const pendDish = pendingDishImages(row.details);
+        const dishGallery = pendDish.length ? `<div class="meta" style="margin-top:6px">صور مرفوعة بانتظار الموافقة (${fmt(pendDish.length)}) — ما بتظهر للزوار قبل موافقتك:</div><div class="admin-gallery">${pendDish.map(x =>
+          `<img src="${esc(x.pendingImage)}" alt="${esc(x.name||x.title||"")}" title="${esc(x.name||x.title||"")}" loading="lazy" decoding="async" />`).join("")}</div>` : "";
         return `<div class="admin-row">
           ${thumb}
           <div class="admin-row-main">
@@ -7961,11 +8096,12 @@ function isFeaturedListing(item) {
               ${row.details && row.details.address ? `<span data-no-i18n>${esc(cleanAddress(row.details.address))}</span>` : ""}
               ${row.featured === true ? `<span class="admin-badge featured">${esc(tPhrase("⭐ مميز"))}</span>` : ""}
             </div>
-            ${gallery}
+            ${gallery}${dishGallery}
             <input type="text" class="admin-reason" maxlength="300" data-admin-reason="${esc(row.id)}"
               placeholder="${esc(tPhrase("سبب الرفض (اختياري)"))}" value="${esc(reason)}" />
             <div class="admin-row-actions">
               ${pending || rejected ? `<button type="button" class="admin-btn active" data-admin-action="approve" data-admin-id="${esc(row.id)}">${esc(tPhrase("موافقة"))}</button>` : ""}
+              ${pendDish.length && row.status === "approved" ? `<button type="button" class="admin-btn active" data-admin-action="approveImages" data-admin-id="${esc(row.id)}">موافقة على الصور المرفوعة</button>` : ""}
               ${pending ? `<button type="button" class="admin-btn danger" data-admin-action="reject" data-admin-id="${esc(row.id)}">${esc(tPhrase("رفض"))}</button>` : ""}
               ${row.status === "approved" ? `<button type="button" class="admin-btn${row.featured === true ? " active" : ""}" data-admin-action="featured" data-admin-id="${esc(row.id)}" aria-pressed="${row.featured === true}">${esc(tPhrase(row.featured === true ? "إلغاء التمييز" : "جعله مميزاً"))}</button>` : ""}
               ${bizProfile && !row.owner_id ? `<button type="button" class="admin-btn" data-admin-action="claim" data-admin-id="${esc(row.id)}">${esc(tPhrase("ربط بملكي"))}</button>` : ""}
@@ -8025,6 +8161,10 @@ function isFeaturedListing(item) {
           await loadRemoteListings();
           adminPanelMsg(tPhrase("تم ربط الملف التجاري بملكك. عدّله وأضف صوره من «حسابي»."), true);
           return;
+        } else if (action === "approveImages") {
+          const details = approveDishImages(row.details);
+          await adminPatchListing(id, { details });
+          row.details = details;
         } else if (action === "approve" || action === "reject") {
           const reasonInput = document.querySelector(`[data-admin-reason="${CSS.escape(String(id))}"]`);
           const reason = cleanModerationText(reasonInput ? reasonInput.value : "");
@@ -8032,6 +8172,9 @@ function isFeaturedListing(item) {
           if (action === "approve") {
             delete details.moderation_reason;
             delete details.moderation_flag;
+            // Approving the profile also approves its uploaded dish/offer
+            // photos, which the admin reviewed in the queue above.
+            Object.assign(details, approveDishImages(details));
           } else if (reason) details.moderation_reason = reason;
           else delete details.moderation_reason;
           const body = { status: action === "approve" ? "approved" : "rejected", details };
@@ -8330,7 +8473,10 @@ function isFeaturedListing(item) {
       const ownProfile = adminSession && ((item.owner_id && String(item.owner_id) === String(adminSession.userId)) ||
         (memberProfile && memberProfile.business_listing_id &&
           String(memberProfile.business_listing_id) === String(item.id)));
-      if (ownProfile && imgIdx == null) { openAccountPanel(); return; }
+      if (ownProfile && imgIdx == null) {
+        if (item.section === "restaurants") { openRestaurantPreview(item); return; }
+        openAccountPanel(); return;
+      }
       const phoneOf = l => String(l.phone || "").replace(/[^0-9]/g, "");
       const phone = phoneOf(item);
       // All of the owner's listings: by owner_id when present, else the
