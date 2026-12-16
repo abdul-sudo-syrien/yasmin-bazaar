@@ -2432,7 +2432,7 @@
       storeCat: ["إلكترونيات", "موبايلات", "أثاث", "أجهزة منزلية", "ملابس", "ألعاب أطفال", "رياضة", "كتب", "عدد وأدوات"],
       availability: ["متاح الآن", "بالحجز المسبق"],
       shopHours: ["يفتح يومياً", "يفتح 24 ساعة", "أيام الدوام فقط"],
-      cuisine: ["سوري / شامي","مشاوي","شرقي","برغر وغربي","بيتزا وإيطالي","آسيوي","مأكولات بحرية","فطور","حلويات ومقهى","صحي","أخرى"],
+      cuisine: ["سوري / شامي","شاورما","فلافل","مشاوي","شرقي","برغر وغربي","بيتزا وإيطالي","آسيوي","مأكولات بحرية","فطور","حلويات ومقهى","صحي","أخرى"],
       deliveryMode: ["توصيل المطعم","منصة توصيل","توصيل واستلام","استلام فقط","صالة فقط"],
       priceLevel: ["اقتصادي $","متوسط $$","فاخر $$$"],
       seating: ["صالة عائلية","تراس خارجي","صالة وتراس","طلبات خارجية فقط"]
@@ -2755,7 +2755,7 @@
         { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, advanced: true }
       ],
       restaurants: [
-        { key: "cuisine", label: "نوع المطبخ", options: OPTIONS.cuisine },
+        { key: "cuisine", label: "نوع المطعم", options: OPTIONS.cuisine },
         { key: "deliveryMode", label: "التوصيل / الاستلام", options: OPTIONS.deliveryMode },
         { key: "priceLevel", label: "مستوى الأسعار", options: OPTIONS.priceLevel },
         { key: "seating", label: "الجلسة", options: OPTIONS.seating, advanced: true },
@@ -4138,7 +4138,7 @@ function isFeaturedListing(item) {
     function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40){b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));b.lastElementChild.querySelector(".mi-name").focus();}icons();}
     function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value,pendingImage:r.querySelector(".mi-pending-image")?.value||"",imageStatus:r.querySelector(".mi-image-status")?.value||""})));}
     function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const pend=row.querySelector(".mi-pending-image");const st=row.querySelector(".mi-image-status");if(st)st.value="pending";if(pend)pend.value=c.toDataURL("image/jpeg",0.72);img.src=pend?pend.value:"";img.hidden=false;row.dataset.ownImage="1";const note=row.querySelector(".mi-img-note");if(note)note.textContent="صورتك بانتظار موافقة المشرف — لن تظهر للزوار قبل الموافقة";URL.revokeObjectURL(url);};im.src=url;}
-    function restaurantFieldsHtml(p,item,profileOnly){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطبخ",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${profileOnly?`<div class="hint" style="margin-top:8px">الخطوة 1: املأ بيانات المطعم واحفظ — بيروح الملف لموافقة المشرف. الخطوة 2: بعد الحفظ بتفتح معاينة صفحتك، ومنها بتضيف قائمة الطعام والعروض فوراً بلا انتظار الموافقة.</div>`:offersEditorHtml(p,item.restaurantOffers)+menuEditorHtml(p,item.menuItems)}`;}
+    function restaurantFieldsHtml(p,item,profileOnly){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطعم",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${profileOnly?`<div class="hint" style="margin-top:8px">الخطوة 1: املأ بيانات المطعم واحفظ — بيروح الملف لموافقة المشرف. الخطوة 2: بعد الحفظ بتفتح معاينة صفحتك، ومنها بتضيف قائمة الطعام والعروض فوراً بلا انتظار الموافقة.</div>`:offersEditorHtml(p,item.restaurantOffers)+menuEditorHtml(p,item.menuItems)}`;}
     function collectRestaurant(p){const menuItems=collectMenu(p);return{restaurantOffers:collectRestaurantOffers(p),cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
     function typeLabel(item) {
       if (isPart(item)) return ["قطعة غيار", item.partCat, item.partCondition, [item.make, item.model].filter(Boolean).join(" ")].filter(Boolean).join(" • ");
@@ -6145,7 +6145,7 @@ function isFeaturedListing(item) {
         { label: "التوصيل", leaves: OPTIONS.delivery.map(v => ({ label: v, f: { delivery: v } })) }
       ],
       restaurants: () => [
-        { label: "نوع المطبخ", leaves: OPTIONS.cuisine.map(v => ({ label: v, f: { cuisine: v } })) },
+        { label: "نوع المطعم", leaves: OPTIONS.cuisine.map(v => ({ label: v, f: { cuisine: v } })) },
         { label: "التوصيل", leaves: OPTIONS.deliveryMode.map(v => ({ label: v, f: { deliveryMode: v } })) },
         { label: "الأسعار", leaves: OPTIONS.priceLevel.map(v => ({ label: v, f: { priceLevel: v } })) }
       ],
@@ -7071,7 +7071,7 @@ function isFeaturedListing(item) {
         if (empty(v.shopCat)) miss("pubShopCat", "نوع المحل");
         if (empty(v.delivery)) miss("pubDelivery", "التوصيل");
       } else if (v.section === "restaurants") {
-        if (empty(v.cuisine)) miss("pubCuisine", "نوع المطبخ");
+        if (empty(v.cuisine)) miss("pubCuisine", "نوع المطعم");
         if (empty(v.deliveryMode)) miss("pubDeliveryMode", "التوصيل / الاستلام");
         if (!v.menuCount) miss("pubMenuRows", "قائمة الطعام (صنف وسعر على الأقل)");
       } else if (v.section === "store") {
