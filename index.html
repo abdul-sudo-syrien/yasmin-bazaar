@@ -3341,7 +3341,7 @@
         const s = SECTIONS.find(x => x.id === id);
         return `<button class="nav-btn ${state.currentSection === s.id ? "active" : ""}" onclick="openSection('${s.id}')"
           ${state.currentSection === s.id ? 'aria-current="page"' : ""}>
-          <i data-lucide="${s.icon}"></i> ${s.title} <span class="count">${sectionCount(s.id)}</span>
+          <i data-lucide="${s.icon}"></i> ${s.title}
         </button>`;
       }).join("");
       icons();
