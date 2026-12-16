@@ -3194,44 +3194,55 @@
     const isPart = item => !!item && item.section === "cars" && item.kind === "part";
     const carKindOf = item => isPart(item) ? "part" : "car";
 
-    /* Filters ordered by importance within each section. The chip
-       bar always starts with العنوان (الموقع), then السعر (services:
-       price last; restaurants: after مستوى الأسعار), then these
-       section filters in the order below; فلاتر إضافية comes last. */
+    /* Filters ordered the way a searcher thinks, asking himself:
+       وين؟ (الموقع/العنوان first, always) → شو عم دوّر؟ (نوع المركبة /
+       نوع القطعة / نوع المطعم / الفئة / المهنة…) → التفاصيل اللي بتحدد
+       الشي (الماركة، الموديل، الغرف، المساحة…) → السعر → بقية التفاصيل.
+       السعر ما بيجي قبل «شو» أبداً: FILTER_PRICE_AFTER says after how
+       many main filters of the section the price chip sits (services:
+       price last, per the owner's rule). فلاتر إضافية always last. */
+    const FILTER_PRICE_AFTER = {
+      cars: 5,        // الموقع، نوع المركبة، الماركة، الموديل، الهيكل، سنة الصنع، السعر، كم ماشية…
+      carsParts: 5,   // الموقع، نوع القطعة، الماركة، الموديل، السنة المناسبة، حالة القطعة، السعر
+      real_estate: 2, // الموقع، عدد الغرف، المساحة، السعر، الحمامات، الفرش، الفراغة…
+      services: 5,    // الموقع، المجموعة، المهنة، النوع، طريقة الخدمة، التوفر، السعر (أخيراً)
+      shops: 3,       // لا سعر بالمحلات: الموقع، نوع المحل، ساعات العمل، التوصيل
+      restaurants: 3, // الموقع، نوع المطعم، التوصيل/الاستلام، مستوى الأسعار، السعر، الجلسة، الساعات
+      store: 2        // الموقع، الفئة، الحالة، السعر، التوصيل
+    };
     const SECTION_FILTERS = {
       cars: [
+        { key: "vehicleType", label: "نوع المركبة", options: OPTIONS.vehicleType, multi: true },
         { key: "make", label: "الماركة", options: Object.keys(CAR_MODELS), multi: true },
         { key: "model", label: "الموديل", options: [], multi: true },
+        { key: "body", label: "هيكل السيارة", options: OPTIONS.body, multi: true },
         { key: "year", label: "سنة الصنع", range: true },
         { key: "mileage", label: "كم ماشية (حد أقصى)", mileage: true },
-        { key: "vehicleType", label: "نوع المركبة", options: OPTIONS.vehicleType, multi: true },
-        { key: "body", label: "هيكل السيارة", options: OPTIONS.body, multi: true },
         { key: "gear", label: "القير", options: OPTIONS.gear, multi: true },
         { key: "fuel", label: "الوقود", options: OPTIONS.fuel, multi: true },
         { key: "condition", label: "الحالة / الضمان", options: OPTIONS.condition, multi: true },
         { key: "drive", label: "الدفع", options: OPTIONS.drive, advanced: true, multi: true },
-        { key: "doors", label: "عدد الأبواب", options: OPTIONS.doors, advanced: true, multi: true },
         { key: "seats", label: "عدد المقاعد", options: OPTIONS.seats, advanced: true, multi: true },
+        { key: "doors", label: "عدد الأبواب", options: OPTIONS.doors, advanced: true, multi: true },
         { key: "color", label: "اللون", options: OPTIONS.color, advanced: true, multi: true },
-        { key: "power", label: "القوة (حصان)", range: true, advanced: true },
-        { key: "engine", label: "سعة المحرك (سم³)", range: true, advanced: true }
+        { key: "engine", label: "سعة المحرك (سم³)", range: true, advanced: true },
+        { key: "power", label: "القوة (حصان)", range: true, advanced: true }
       ],
       carsParts: [
         { key: "partCat", label: "نوع القطعة", options: OPTIONS.partCat, multi: true },
         { key: "make", label: "الماركة", options: Object.keys(CAR_MODELS), multi: true },
         { key: "model", label: "الموديل", options: [], multi: true },
-        { key: "partCondition", label: "حالة القطعة", options: OPTIONS.partCondition, multi: true },
-        { key: "year", label: "سنة الصنع المناسبة", range: true, advanced: true }
+        { key: "year", label: "سنة الصنع المناسبة", range: true },
+        { key: "partCondition", label: "حالة القطعة", options: OPTIONS.partCondition, multi: true }
       ],
       real_estate: [
         { key: "rooms", label: "عدد الغرف", multi: [1, 2, 3, 4, 5], plusLast: true },
-        { key: "baths", label: "عدد الحمامات", multi: [1, 2, 3, 4], plusLast: true },
         { key: "size", label: "المساحة م²", range: true },
+        { key: "baths", label: "عدد الحمامات", multi: [1, 2, 3, 4], plusLast: true },
         { key: "furnished", label: "الفرش / التجهيز", options: OPTIONS.furnished, multi: true },
         { key: "deedType", label: "نوع الفراغة", options: OPTIONS.deedType, multi: true },
         { key: "floor", label: "الطابق", range: true },
         { key: "condition", label: "الحالة / الجاهزية", options: OPTIONS.condition, multi: true },
-        { key: "pool", label: "المسبح", options: OPTIONS.pool },
         { key: "frontage", label: "الواجهة (متر، على الأقل)", min: [3, 5, 8, 10, 15, 20] },
         { key: "buildingYear", label: "سنة البناء", range: true, advanced: true },
         { key: "heating", label: "التدفئة / التكييف", options: OPTIONS.heating, advanced: true, multi: true },
@@ -3239,6 +3250,7 @@
         { key: "parking", label: "موقف سيارة / كراج", options: OPTIONS.yesNo, advanced: true },
         { key: "balcony", label: "بلكون / تراس", options: OPTIONS.yesNo, advanced: true },
         { key: "garden", label: "حديقة", options: OPTIONS.yesNo, advanced: true },
+        { key: "pool", label: "المسبح", options: OPTIONS.pool, advanced: true },
         { key: "seaView", label: "إطلالة بحرية", options: OPTIONS.yesNo, advanced: true },
         { key: "roadAccess", label: "على طريق", options: OPTIONS.yesNo, advanced: true },
         { key: "water", label: "ماء متوفر", options: OPTIONS.yesNo, advanced: true },
@@ -3254,8 +3266,8 @@
       ],
       shops: [
         { key: "shopCat", label: "نوع المحل", options: OPTIONS.shopCat, multi: true },
-        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true },
-        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true }
+        { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true },
+        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true }
       ],
       restaurants: [
         { key: "cuisine", label: "نوع المطعم", options: OPTIONS.cuisine, multi: true },
@@ -4461,16 +4473,26 @@ function isFeaturedListing(item) {
         state.radiusOn = false; if (map) syncMapControls(); renderListings();
       });
       const pMin = $("fPriceMin")?.value, pMax = $("fPriceMax")?.value;
-      if (pMin || pMax) add(
-        "السعر: " + [pMin ? `من $${fmt(pMin)}` : "", pMax ? `إلى $${fmt(pMax)}` : ""].filter(Boolean).join(" "),
-        () => { $("fPriceMin").value = ""; $("fPriceMax").value = ""; renderListings(); });
+      // Held back and inserted at its chip-bar position (after the
+      // identity filters), so the selected row reads in search order.
+      const priceItem = (pMin || pMax) ? {
+        label: "السعر: " + [pMin ? `من $${fmt(pMin)}` : "", pMax ? `إلى $${fmt(pMax)}` : ""].filter(Boolean).join(" "),
+        remove: () => { $("fPriceMin").value = ""; $("fPriceMax").value = ""; renderListings(); }
+      } : null;
       if (state.currentSection === "real_estate") {
         state.reTypes.forEach(t => add(t, () => setReType(t)));
         if (state.reOffer) add(state.reOffer, () => setReOffer(""));
       }
       const defs = (state.currentSection === "cars" && state.carKind === "part")
         ? SECTION_FILTERS.carsParts : (SECTION_FILTERS[state.currentSection] || []);
-      defs.forEach(d => {
+      const priceAfterKey = (state.currentSection === "cars" && state.carKind === "part")
+        ? "carsParts" : state.currentSection;
+      const priceAfter = FILTER_PRICE_AFTER[priceAfterKey] ?? defs.length;
+      let priceInserted = false;
+      defs.forEach((d, defIndex) => {
+        if (priceItem && !priceInserted && defIndex >= priceAfter) {
+          items.push(priceItem); priceInserted = true;
+        }
         const els = [...document.querySelectorAll(`#dynamicSectionFilters [data-f="${d.key}"]`)]
           .filter(el => !el.disabled && !el.closest(".hidden"));
         if (!els.length) return;
@@ -4508,6 +4530,7 @@ function isFeaturedListing(item) {
           });
         }
       });
+      if (priceItem && !priceInserted) items.push(priceItem);
       selectedFilterRemovers = items.map(x => x.remove);
       box.hidden = !items.length;
       box.innerHTML = items.map((x, i) =>
@@ -4516,27 +4539,22 @@ function isFeaturedListing(item) {
           ? `<button type="button" class="selected-filters-reset" onclick="resetFilters()">إعادة ضبط الفلاتر</button>` : "");
     }
 
-    // Chip order by importance: العنوان (الموقع) first, then السعر,
-    // then the section filters in SECTION_FILTERS order, فلاتر إضافية
-    // and reset last. Services keep price last (location, group,
-    // profession, type, mode, availability, price); restaurants put
-    // the price range after نوع المطعم/التوصيل/مستوى الأسعار.
+    // Chip order = the searcher's questions: الموقع (العنوان) first,
+    // then «شو عم دوّر» and its defining details in SECTION_FILTERS
+    // order, with السعر slotted in only after those identity filters
+    // (FILTER_PRICE_AFTER) — never second, never before نوع المركبة /
+    // الماركة / الفئة / المهنة. Services keep price last. فلاتر إضافية
+    // and reset always last.
     function syncFilterChipOrder(sectionId) {
       const setOrder = (el, order) => { if (el) el.style.order = String(order); };
       setOrder($("chip_location"), 1);
       const dynamic = [...document.querySelectorAll("#dynamicChips .filter-chip")];
       const adv = dynamic.filter(c => c.id === "chip_advanced");
       const main = dynamic.filter(c => c.id !== "chip_advanced");
-      if (sectionId === "services") {
-        main.forEach((chip, i) => setOrder(chip, 2 + i));
-        setOrder($("chip_price"), 2 + main.length);
-      } else if (sectionId === "restaurants") {
-        main.forEach((chip, i) => setOrder(chip, i < 3 ? 2 + i : 3 + i));
-        setOrder($("chip_price"), 5);
-      } else {
-        setOrder($("chip_price"), 2);
-        main.forEach((chip, i) => setOrder(chip, 3 + i));
-      }
+      const key = (sectionId === "cars" && state.carKind === "part") ? "carsParts" : sectionId;
+      const priceAfter = Math.min(FILTER_PRICE_AFTER[key] ?? main.length, main.length);
+      main.forEach((chip, i) => setOrder(chip, 2 + i + (i >= priceAfter ? 1 : 0)));
+      setOrder($("chip_price"), 2 + priceAfter);
       adv.forEach(chip => setOrder(chip, 90));
       setOrder(document.querySelector("#filterChipBar .reset-chip"), 100);
     }
