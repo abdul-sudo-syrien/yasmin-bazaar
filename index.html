@@ -537,6 +537,12 @@
       background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
       box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px;
       scroll-margin-top: 160px;
+      /* Keep Leaflet's zoom/attribution (z-index:1000 inside Leaflet)
+         below the sticky header (also z-index:1000) while scrolling. */
+      position: relative; z-index: 0; isolation: isolate;
+    }
+    #map, #pubMap, #detailMap, #bizMap, #accountMap, .leaflet-container {
+      position: relative; z-index: 0; isolation: isolate;
     }
     @media (min-width: 1000px) { .map-wrap { scroll-margin-top: 80px; } }
     .map-controls {
