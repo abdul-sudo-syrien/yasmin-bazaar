@@ -1325,6 +1325,7 @@
         <div class="jobs-soon-body">
           <h3>العمل جاري على تطوير الصفحة</h3>
           <p>قسم بوابة العمل يُفتح قريباً على منصة Symart سوق سوريا.</p>
+          <p>النشر فيه لصاحب العمل فقط: ينشر فرصة عمل عنده، وليس إعلاناً من باحث عن عمل.</p>
         </div>
       </div>
     </section>
@@ -1657,7 +1658,7 @@
       <script>function chooseAuthType(t){document.getElementById('authTitle').textContent=t;document.getElementById('authTypeStep').style.display='none';var f=document.querySelector('#authModal form');if(f)f.style.display='';}</script>
         <button class="close-btn" onclick="closeModal('authModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
       </div>
-      <div id="authTypeStep" style="width:100%"><p>يلزم تسجيل الدخول أولاً لنشر إعلان.</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="document.getElementById('bizTypes').style.display='grid'">حساب تجاري</button><div id="bizTypes" style="display:none;gap:8px"><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('shop')">متجر</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('office')">مكتب عقاري</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('carOffice')">مكتب سيارات</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('restaurant')">مطعم</button></div></div></div>
+      <div id="authTypeStep" style="width:100%"><p>يلزم تسجيل الدخول أولاً لنشر إعلان. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر، بدون حساب تجاري.</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="document.getElementById('bizTypes').style.display='grid'">حساب تجاري</button><div id="bizTypes" style="display:none;gap:8px"><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('shop')">متجر</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('office')">مكتب عقاري</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('carOffice')">مكتب سيارات</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('restaurant')">مطعم</button></div></div></div>
 
       <div class="hint">حساب بالإيميل وكلمة السر مع تأكيد بالإيميل. به تنشر وتعدّل وتحذف إعلاناتك من «حسابي». بهذا الحساب تقدر تبيع أي شيء.</div>
       <div class="admin-msg error" id="authMsg" hidden></div>
@@ -2106,6 +2107,7 @@
         <div class="field">
           <label for="pubSection">القسم</label>
           <select id="pubSection" onchange="renderPublishFields()"></select>
+          <div class="hint" id="pubAccountHint"></div>
         </div>
         <div class="row-2">
           <div class="field">
@@ -4179,7 +4181,7 @@ function isFeaturedListing(item) {
       $("pubGov").innerHTML = govs.map(g => `<option value="${g}">${g}</option>`).join("");
       populateDistrictSelect("pubGov", "pubDistrict", false);
       populateAreaSelect("pubGov", "pubArea", false, "pubDistrict");
-      $("pubSection").innerHTML = SECTIONS.filter(s => s.id !== "restaurants").map(s => `<option value="${s.id}">${s.title}</option>`).join(""); // restaurants: profile + offers/menu only, no ads
+      refreshPublishSectionOptions(); // sale sections for private; trade sections added per account type
     }
 
     function populatePublishStatic() {
@@ -7955,18 +7957,59 @@ function isFeaturedListing(item) {
       $("pubTelegram").disabled = !hasPhone;
     }
 
+    // Who may publish where. A PRIVATE account publishes sale ads
+    // (car / house / store item) as private — never forced to convert
+    // to business. Trade sections stay with their profiles: services
+    // for the technician, shops directory for a business profile,
+    // restaurants profile-only. Jobs (when opened) is employer-only:
+    // posting a vacancy, never a job-seeker ad.
+    function publishSectionsForAccount() {
+      const sale = ["cars", "real_estate", "store"];
+      if (typeof isModerator === "function" && isModerator())
+        return SECTIONS.map(s => s.id).filter(id => id !== "restaurants");
+      const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
+      if (type === "technician") return [...sale, "services"];
+      if (["store", "realEstateOffice", "carOffice"].includes(type)) return [...sale, "shops"];
+      return sale; // private (and any unknown type): sale only
+    }
+    function canPublishSection(sec) {
+      return publishSectionsForAccount().includes(sec);
+    }
+    function refreshPublishSectionOptions(preferred, includeSection) {
+      const sel = $("pubSection"); if (!sel) return;
+      const allowed = publishSectionsForAccount();
+      if (includeSection && !allowed.includes(includeSection)) allowed.push(includeSection);
+      sel.innerHTML = SECTIONS.filter(s => allowed.includes(s.id))
+        .map(s => `<option value="${s.id}">${s.title}</option>`).join("");
+      sel.value = (preferred && allowed.includes(preferred)) ? preferred
+        : (allowed.includes(sel.value) ? sel.value : allowed[0]);
+      const hint = $("pubAccountHint");
+      if (hint) {
+        const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
+        hint.textContent = type === "technician"
+          ? "تقدر تنشر خدمة بمهنتك، أو سيارة / بيت / شي للبيع."
+          : type
+          ? "تقدر تنشر إعلانات بيع، وإعلاناً في دليل المحلات."
+          : "حسابك خاص: انشر سيارة أو بيت أو شي للبيع بالمتجر — بدون تحويل لحساب تجاري. الخدمات للفني، ودليل المحلات للملف التجاري.";
+      }
+    }
     function handlePublishClick() {
       resetEditingState();
       resetPubStore();
-      ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); const biz=accountBusinessRow();
+      ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); if (typeof loadMemberProfile === "function") await loadMemberProfile().catch(()=>{}); const biz=accountBusinessRow();
         // Restaurants never publish ads: edit the restaurant profile
         // (offers + menu inside it), or register as a restaurant.
         if (isRestaurantAccount()) { openAccountPanel(); return; }
+        if (state.currentSection === "jobs") { openJobsSoon(); return; }
         if (state.currentSection === "restaurants") {
           if (hasBusinessProfile()) { openAccountPanel(); return; }
           openBizModal("restaurant"); return;
         }
-        if (state.currentSection && state.currentSection !== "restaurants") $("pubSection").value = state.currentSection;
+        // Private in services/shops: do not force conversion — open the
+        // sale publish form (hint explains trade sections). Allowed
+        // current section (incl. sale) is preselected as before.
+        refreshPublishSectionOptions(
+          canPublishSection(state.currentSection) ? state.currentSection : "cars");
         state.pubCarKind = state.currentSection === "cars" ? state.carKind : "car";
         renderPublishFields();
         // Prefill the optional listing phone from the registered contact only if it looks like a phone.
@@ -8632,6 +8675,14 @@ function isFeaturedListing(item) {
       if (!requireRealAccount("publish")) return;
       if ($("pubSection").value === "restaurants" || isRestaurantAccount()) {
         closeModal("publishModal"); openAccountPanel(); return;
+      }
+      const editingSameSection = completeState.editingId && completeState.editingRow &&
+        completeState.editingRow.section === $("pubSection").value;
+      if (!editingSameSection && !canPublishSection($("pubSection").value)) {
+        refreshPublishSectionOptions("cars");
+        renderPublishFields();
+        setPubStatus("error", tPhrase("هذا القسم لملف تجاري/فني. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر بدون تحويل."));
+        return;
       }
       await classifyImageList(pubImages, () =>
         setPubStatus("error", tPhrase("تم رفض صورة مخالفة بواسطة فحص الصور. اختر صورة أخرى.")));
@@ -11851,6 +11902,7 @@ function isFeaturedListing(item) {
       closeModal("accountModal");
       $("publishTitle").textContent = tPhrase("تعديل الإعلان");
       $("pubSubmitBtn").textContent = tPhrase("حفظ التعديل وإرساله للموافقة");
+      refreshPublishSectionOptions(row.section, row.section);
       setFieldValue("pubSection", row.section);
       state.pubCarKind = item.kind === "part" ? "part" : "car";
       if (row.section === "store") {
