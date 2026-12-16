@@ -593,26 +593,36 @@
     .listings-grid.display-grid .price { font-size: 1.02rem; }
     .listings-grid.display-grid .desc { display: none; }
     .listings-grid.display-grid .card-actions .btn-primary { font-size: 0.82rem; padding-inline: 6px; }
-    .listings-grid.display-list { grid-template-columns: 1fr; gap: 6px; }
-    .listings-grid.display-list .card { flex-direction: row; align-items: center; justify-content: flex-start; padding: 6px 8px; gap: 10px; min-height: 0; }
-    .listings-grid.display-list .card-cover { flex: 0 0 72px; width: 72px; height: 72px; aspect-ratio: 1; margin: 0; border-radius: 10px; overflow: hidden; }
+    .listings-grid.display-list { grid-template-columns: 1fr; gap: 4px; }
+    .listings-grid.display-list .card { flex-direction: row; align-items: center; justify-content: flex-start; padding: 4px 6px; gap: 8px; min-height: 0; border-radius: 10px; box-shadow: none; }
+    .listings-grid.display-list .card-cover { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: 1; margin: 0; border-radius: 7px; overflow: hidden; }
     .listings-grid.display-list .card-cover img { width: 100%; height: 100%; object-fit: cover; }
-    .listings-grid.display-list .card > div:nth-child(2) { flex: 1 1 auto; min-width: 0; }
-    .listings-grid.display-list .card h3 { font-size: .95rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
-    .listings-grid.display-list .price { font-size: 1rem; display: inline-block; }
-    .listings-grid.display-list .loc { display: inline-flex; margin: 0 8px !important; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; vertical-align: middle; }
-    .listings-grid.display-list .desc, .listings-grid.display-list .badges { display: none !important; }
-    .listings-grid.display-list .card-actions { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 4px; }
-    .listings-grid.display-list .card-actions .btn-primary { padding: 6px 8px; font-size: 0; }
-    .listings-grid.display-list .card-actions .btn-primary svg { width: 18px; height: 18px; }
+    .listings-grid.display-list .card-cover .no-img { font-size: .52rem; gap: 1px; text-align: center; line-height: 1.15; }
+    .listings-grid.display-list .card-cover .no-img svg { width: 14px; height: 14px; }
+    .listings-grid.display-list .card > div:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+    .listings-grid.display-list .card h3 { font-size: .82rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+    .listings-grid.display-list .price { font-size: .82rem; line-height: 1.25; display: inline-block; white-space: nowrap; vertical-align: middle; }
+    .listings-grid.display-list .price small { font-size: .65rem; }
+    .listings-grid.display-list .loc { display: inline-flex; margin: 0 6px !important; font-size: .72rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52%; vertical-align: middle; }
+    .listings-grid.display-list .loc svg { width: 11px; height: 11px; flex: 0 0 auto; }
+    .listings-grid.display-list .desc, .listings-grid.display-list .badges,
+    .listings-grid.display-list .card > div:nth-child(2) .meta:not(.loc) { display: none !important; }
+    .listings-grid.display-list .card-actions { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 2px; }
+    .listings-grid.display-list .card-actions button { min-width: 30px; height: 30px; padding: 3px 5px; border-radius: 7px; font-size: 0; }
+    .listings-grid.display-list .card-actions button svg { width: 14px; height: 14px; }
     .pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin:16px 0 8px; }
     .pagination button { min-width:40px; min-height:40px; }
     .pagination button.active { background:var(--primary); color:#fff; }
     .pagination select { min-height:40px; }
     @media (max-width: 640px) {
       .listings-grid.display-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
-      .listings-grid.display-list .card-cover { flex-basis: 60px; width:60px; height:60px; }
-      .listings-grid.display-list .loc { max-width: 45%; }
+      .listings-grid.display-list .card { padding: 3px 5px; gap: 6px; }
+      .listings-grid.display-list .card-cover { flex-basis: 40px; width:40px; height:40px; }
+      .listings-grid.display-list .card h3 { font-size: .78rem; }
+      .listings-grid.display-list .price { font-size: .78rem; }
+      .listings-grid.display-list .loc { font-size: .68rem; max-width: 42%; }
+      .listings-grid.display-list .card-actions button { min-width: 27px; height: 27px; padding: 2px 4px; }
+      .listings-grid.display-list .card-actions button svg { width: 13px; height: 13px; }
     }
     .card {
       background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
