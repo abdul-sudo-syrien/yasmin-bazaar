@@ -6522,39 +6522,65 @@ function isFeaturedListing(item) {
     // steps, re-cluster only this cluster's listings at each level,
     // and take the first level whose resulting pins (subgroup counts
     // like «5», plus the remaining listings beside them, or every
-    // listing on its own) all fit inside the map. Quarter steps
-    // matter on a phone: e.g. 10 listings across Aleppo split into
-    // district subgroups at a fractional zoom where the whole set
-    // still fits, instead of jumping a fixed level and pushing some
-    // listings off-screen. Returns null when nothing can split the
-    // cluster (identical coordinates).
+    // listing on its own) all fit inside the map WITH a clear margin
+    // around the pins themselves — tapping «4» must show all four
+    // comfortably inside the map, never clipped at the edges. The
+    // bounds therefore include each pin's own width/height (a price
+    // or name pin extends well past its point), and the safe area
+    // keeps clear of the zoom buttons (left) and attribution
+    // (bottom). Quarter steps matter on a phone: e.g. 10 listings
+    // across Aleppo split into district subgroups at a fractional
+    // zoom where the whole set still fits, instead of jumping a
+    // fixed level and pushing some listings off-screen. Returns null
+    // when nothing can split the cluster (identical coordinates).
     function clusterTapTarget(cluster) {
       if (!map || !cluster || !cluster.entries || !cluster.entries.length)
         return null;
       const size = map.getSize();
-      const availX = Math.max(180, size.x - 96);
-      const availY = Math.max(180, size.y - 96);
+      const padLeft = 56, padRight = 36, padTop = 36, padBottom = 40;
+      const availX = size.x - padLeft - padRight;
+      const availY = size.y - padTop - padBottom;
+      if (availX < 120 || availY < 120) return null;
+      // Half-width / height of the pin that will actually be drawn.
+      const pinExtent = (count, item, z) => {
+        if (count > 1) {
+          const digits = String(count).length;
+          return { halfW: Math.max(36, 22 + digits * 10) / 2, height: 38 };
+        }
+        const label = item ? mapMarkerLabel(item, z) : null;
+        if (label && label.html) return { halfW: 19, height: 38 };
+        const text = label ? String(label.text || "") : "";
+        const width = Math.min(180, 24 + Array.from(text).length * 8.5);
+        return { halfW: Math.max(24, width) / 2, height: 30 };
+      };
       for (let z = 19; z >= 6; z -= 0.25) {
         const plan = clusterMapEntries(cluster.entries, z,
           [cluster.lat, cluster.lng], null);
         if (plan.capped) continue;
-        const nodes = plan.clusters.map(n => ({ lat: n.lat, lng: n.lng, count: n.count }))
+        const nodes = plan.clusters.map(n =>
+            ({ lat: n.lat, lng: n.lng, count: n.count, item: null }))
           .concat(plan.individuals.map(e =>
-            ({ lat: e.coord.lat, lng: e.coord.lng, count: 1 })));
+            ({ lat: e.coord.lat, lng: e.coord.lng, count: 1, item: e.item })));
         if (nodes.length < 2) continue;
         if (nodes.reduce((sum, n) => sum + n.count, 0) !== cluster.count)
           continue;
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         for (const node of nodes) {
           const pt = mapProjectPoint(node.lat, node.lng, z, null);
-          if (pt.x < minX) minX = pt.x;
-          if (pt.x > maxX) maxX = pt.x;
-          if (pt.y < minY) minY = pt.y;
-          if (pt.y > maxY) maxY = pt.y;
+          const ext = pinExtent(node.count, node.item, z);
+          // Pins are centred on their point horizontally and sit
+          // above it (translate(-50%,-100%)), tip just below.
+          if (pt.x - ext.halfW < minX) minX = pt.x - ext.halfW;
+          if (pt.x + ext.halfW > maxX) maxX = pt.x + ext.halfW;
+          if (pt.y - ext.height < minY) minY = pt.y - ext.height;
+          if (pt.y + 8 > maxY) maxY = pt.y + 8;
         }
         if (maxX - minX > availX || maxY - minY > availY) continue;
         const scale = 256 * Math.pow(2, z);
-        const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+        // Centre the pin bounds in the safe area, not the raw map:
+        // shift the view centre by half the padding difference.
+        const midX = (minX + maxX) / 2 - (padLeft - padRight) / 2;
+        const midY = (minY + maxY) / 2 - (padTop - padBottom) / 2;
         return {
           lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * midY / scale))) * 180 / Math.PI,
           lng: midX / scale * 360 - 180,
