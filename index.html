@@ -444,23 +444,23 @@
        filters isolated per subcategory, revealed one step at a time. */
     .store-funnel { margin:0 0 8px; display:grid; gap:8px; }
     .store-funnel[hidden] { display:none; }
-    .store-cond { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:620px; }
-    .store-cond button { min-height:48px; border:1px solid var(--line); border-radius:14px; background:var(--surface); font:inherit; font-size:1rem; font-weight:800; cursor:pointer; }
-    .store-cond button.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
-    .store-cond .n,.store-cat .n,.store-pill .n { font-size:.78em; font-weight:700; opacity:.75; }
-    .store-cats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-    @media (min-width:760px){ .store-cats{grid-template-columns:repeat(8,1fr);} }
-    .store-cat { min-height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:7px 3px; border:1px solid var(--line); border-radius:14px; background:var(--surface); font:inherit; font-size:.8rem; font-weight:800; line-height:1.25; cursor:pointer; text-align:center; }
-    .store-cat svg { width:22px; height:22px; }
-    .store-cat.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
-    .store-step-label { font-size:.82rem; font-weight:800; margin-bottom:5px; }
-    .store-pills { display:flex; flex-wrap:wrap; gap:5px; }
-    .store-pill { min-height:36px; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; }
-    .store-pill.active { background:var(--primary); border-color:var(--primary); color:var(--surface); }
-    .store-pill .swatch { width:18px; height:18px; flex:0 0 auto; border-radius:999px; border:1px solid var(--line); }
-    .store-pill.active .swatch { border-color:var(--surface); }
+    /* willhaben-style vertical list: one step's list open at a time;
+       choosing a row collapses that list to the chosen row only. */
+    .store-list { display:grid; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--surface); }
+    .store-row { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:10px 12px; border:0; border-bottom:1px solid var(--line); background:transparent; color:inherit; font:inherit; text-align:start; cursor:pointer; box-sizing:border-box; }
+    .store-row:last-child { border-bottom:0; }
+    .store-row:active,.store-row.active { background:var(--primary-soft); }
+    .store-row .grow { flex:1; min-width:0; font-weight:700; }
+    .store-row .n { color:var(--muted); font-size:.85em; font-weight:700; }
+    .store-row .chev { color:var(--muted); font-size:1.1em; line-height:1; }
+    .store-row .check { color:var(--primary); font-weight:900; }
+    .store-row svg { width:20px; height:20px; flex:0 0 auto; }
+    .store-row .swatch { width:18px; height:18px; flex:0 0 auto; border-radius:999px; border:1px solid var(--line); }
+    .store-chosen { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:9px 12px; border:1px solid var(--primary); border-radius:14px; background:var(--primary-soft); color:inherit; font:inherit; text-align:start; cursor:pointer; box-sizing:border-box; }
+    .store-chosen .lbl { color:var(--muted); font-size:.82rem; font-weight:700; flex:0 0 auto; }
+    .store-chosen strong { flex:1; min-width:0; }
+    .store-chosen .change { color:var(--primary); font-size:.82rem; font-weight:800; flex:0 0 auto; }
     .pub-store { display:grid; gap:12px; }
-    .pub-store .store-cond,.pub-store .store-cats { max-width:none; }
     .field-invalid { outline: 2px solid #d92d20; outline-offset: 2px; border-radius: 12px; }
     .section-layout { display: block; }
     /* willhaben-style: search + sort always visible, other filters as chips */
@@ -3680,8 +3680,8 @@
       carKind: "car",
       pubCarKind: "car",
       reGroup: "سكني", reTypes: [], reOffer: "",
-      store: { condition: "", cat: "", sub: "", values: {}, touched: [] },
-      pubStore: { condition: "", cat: "", sub: "", values: {}, delivery: "" },
+      store: { condition: "", cat: "", sub: "", values: {}, touched: [], condDone: false, catDone: false, subDone: false, open: "condition" },
+      pubStore: { condition: "", cat: "", sub: "", values: {}, delivery: "", open: "condition" },
       pubReGroup: "سكني", pubReType: "شقة", pubReOffer: "بيع",
       user: JSON.parse(localStorage.getItem("shamel_user") || "null"),
       pin: null,
@@ -4048,7 +4048,8 @@ function isFeaturedListing(item) {
        that subcategory only, revealed one step at a time. Counts are
        facet-style (each level ignores itself and everything below). */
     function resetStoreFunnel() {
-      state.store = { condition: "", cat: "", sub: "", values: {}, touched: [] };
+      state.store = { condition: "", cat: "", sub: "", values: {}, touched: [],
+        condDone: false, catDone: false, subDone: false, open: "condition" };
     }
     // One scan per funnel level (not per option) so counts stay fast
     // as the store grows: tally the base set once, read counts off it.
@@ -4070,30 +4071,88 @@ function isFeaturedListing(item) {
         state.store.touched = state.store.touched.filter(k => k !== d.key);
       });
     }
+    // First step not chosen yet — that step's vertical list is the
+    // only list shown; every chosen step collapses to its chosen row.
+    function storeNextOpen(st) {
+      if (!st.condDone) return "condition";
+      if (!st.catDone) return "cat";
+      if (!st.cat) return "";
+      if (!st.subDone) return "sub";
+      if (!st.sub) return "";
+      const def = storePreciseDefs(st.cat, st.sub, st.condition)
+        .find(d => !st.touched.includes(d.key));
+      return def ? def.key : "";
+    }
+    function openStoreStep(step) {
+      state.store.open = step;
+      renderListings();
+    }
     function setStoreCondition(v) {
-      state.store.condition = ["جديد", "مستعمل"].includes(v) ? v : "";
-      if (state.store.condition !== "مستعمل") {
-        delete state.store.values.storeGrade;
-        state.store.touched = state.store.touched.filter(k => k !== "storeGrade");
+      const st = state.store;
+      st.condition = ["جديد", "مستعمل"].includes(v) ? v : "";
+      st.condDone = true;
+      if (st.condition !== "مستعمل") {
+        delete st.values.storeGrade;
+        st.touched = st.touched.filter(k => k !== "storeGrade");
       }
+      st.open = storeNextOpen(st);
       renderListings();
     }
     function setStoreCat(v) {
-      const next = state.store.cat === v ? "" : v;
-      state.store.cat = OPTIONS.storeCat.includes(next) ? next : "";
-      state.store.sub = ""; state.store.values = {}; state.store.touched = [];
+      const st = state.store;
+      const next = OPTIONS.storeCat.includes(v) ? v : "";
+      if (next !== st.cat) { st.sub = ""; st.values = {}; st.touched = []; st.subDone = false; }
+      st.cat = next; st.catDone = true;
+      st.open = storeNextOpen(st);
       renderListings();
     }
     function setStoreSub(v) {
-      state.store.sub = storeSubsOf(state.store.cat).includes(v) && state.store.sub !== v ? v : "";
-      state.store.values = {}; state.store.touched = [];
+      const st = state.store;
+      const next = storeSubsOf(st.cat).includes(v) ? v : "";
+      if (next !== st.sub) { st.values = {}; st.touched = []; }
+      st.sub = next; st.subDone = true;
+      st.open = storeNextOpen(st);
       renderListings();
     }
     function setStorePrecise(key, value) {
       if (!STORE_PRECISE_KEYS.includes(key)) return;
+      const st = state.store;
+      const same = st.touched.includes(key) && (st.values[key] || "") === value;
+      if (!same) {
+        storeClearBelow(key);
+        if (value) st.values[key] = value; else delete st.values[key];
+        if (!st.touched.includes(key)) st.touched.push(key);
+      }
+      st.open = storeNextOpen(st);
+      renderListings();
+    }
+    // Cancelling from the selected-filters chips below: clear that
+    // step (and everything under it) and reopen its list.
+    function clearStoreCondition() {
+      const st = state.store;
+      st.condition = ""; st.condDone = false; st.open = "condition";
+      delete st.values.storeGrade;
+      st.touched = st.touched.filter(k => k !== "storeGrade");
+      renderListings();
+    }
+    function clearStoreCat() {
+      const st = state.store;
+      st.cat = ""; st.catDone = false; st.sub = ""; st.subDone = false;
+      st.values = {}; st.touched = []; st.open = "cat";
+      renderListings();
+    }
+    function clearStoreSub() {
+      const st = state.store;
+      st.sub = ""; st.subDone = false; st.values = {}; st.touched = [];
+      st.open = "sub";
+      renderListings();
+    }
+    function clearStorePrecise(key) {
+      const st = state.store;
       storeClearBelow(key);
-      if (value) state.store.values[key] = value; else delete state.store.values[key];
-      if (!state.store.touched.includes(key)) state.store.touched.push(key);
+      delete st.values[key];
+      st.touched = st.touched.filter(k => k !== key);
+      st.open = key;
       renderListings();
     }
     function renderStoreFunnel() {
@@ -4103,50 +4162,76 @@ function isFeaturedListing(item) {
       box.hidden = !on;
       if (!on) { box.innerHTML = ""; return; }
       const st = state.store;
-      const condTally = storeTally(["storeCondition", "storeGrade"],
-        l => canonicalStoreCondition(l));
-      const condBtn = (v, label) => {
-        const n = v ? (condTally.tally.get(v) || 0) : condTally.total;
-        return `<button type="button" class="${st.condition === v ? "active" : ""}" aria-pressed="${st.condition === v}" onclick="setStoreCondition('${v}')">${label} <span class="n">(${n})</span></button>`;
-      };
-      const catTally = storeTally(["storeCat", "storeSub", ...STORE_PRECISE_KEYS],
-        l => canonicalStoreCat(l));
-      const catBtn = c => {
-        const n = catTally.tally.get(c.id) || 0;
-        return `<button type="button" class="store-cat ${st.cat === c.id ? "active" : ""}" aria-pressed="${st.cat === c.id}" data-v="${esc(c.id)}" onclick="setStoreCat(this.dataset.v)"><i data-lucide="${c.icon}"></i><span>${esc(c.id)}</span><span class="n">(${n})</span></button>`;
-      };
-      let html = `<div class="store-cond" role="group" aria-label="حالة المنتج">${condBtn("", "الكل")}${condBtn("جديد", "جديد")}${condBtn("مستعمل", "مستعمل")}</div>`
-        + `<div class="store-cats" role="group" aria-label="فئات المتجر">${STORE_CATEGORIES.map(catBtn).join("")}</div>`;
-      if (st.cat) {
-        const subTally = storeTally(["storeSub", ...STORE_PRECISE_KEYS],
-          l => canonicalStoreSub(l));
-        const subPill = sub => {
-          const n = subTally.tally.get(sub) || 0;
-          return `<button type="button" class="store-pill ${st.sub === sub ? "active" : ""}" aria-pressed="${st.sub === sub}" data-v="${esc(sub)}" onclick="setStoreSub(this.dataset.v)">${esc(sub)} <span class="n">(${n})</span></button>`;
-        };
-        html += `<div><div class="store-step-label">اختر القسم الفرعي</div><div class="store-pills">${storeSubsOf(st.cat).map(subPill).join("")}</div></div>`;
+      const defs = (st.cat && st.sub)
+        ? storePreciseDefs(st.cat, st.sub, st.condition) : [];
+      const steps = ["condition", "cat", "sub", ...defs.map(d => d.key)];
+      if (!steps.includes(st.open)) st.open = storeNextOpen(st);
+      const chosen = (step, label, value) =>
+        `<button type="button" class="store-chosen" onclick="openStoreStep('${step}')" aria-label="تغيير ${esc(label)}"><span class="lbl">${esc(label)}</span><strong>${esc(value)}</strong><span class="change">تغيير ▾</span></button>`;
+      const row = o =>
+        `<button type="button" class="store-row ${o.active ? "active" : ""}" aria-pressed="${!!o.active}" ${o.attrs}>${o.icon || ""}${o.swatch || ""}<span class="grow">${esc(o.label)}</span>${o.count != null ? `<span class="n">(${o.count})</span>` : ""}${o.active ? `<span class="check">✓</span>` : `<span class="chev">‹</span>`}</button>`;
+      const list = (label, rows) =>
+        `<div><div class="store-step-label">${esc(label)}</div><div class="store-list" role="group" aria-label="${esc(label)}">${rows.join("")}</div></div>`;
+      let html = "";
+      // Layer 1: condition — الكل / جديد / مستعمل, vertical list.
+      if (st.open === "condition") {
+        const t = storeTally(["storeCondition", "storeGrade"],
+          l => canonicalStoreCondition(l));
+        html += list("حالة المنتج", [["", "الكل"], ["جديد", "جديد"], ["مستعمل", "مستعمل"]]
+          .map(([v, label]) => row({ label, active: st.condDone && st.condition === v,
+            count: v ? (t.tally.get(v) || 0) : t.total,
+            attrs: `onclick="setStoreCondition('${v}')"` })));
+      } else if (st.condDone) {
+        html += chosen("condition", "حالة المنتج", st.condition || "الكل");
       }
-      if (st.cat && st.sub) {
-        const defs = storePreciseDefs(st.cat, st.sub, st.condition);
-        defs.forEach((def, i) => {
-          if (i > 0 && !st.touched.includes(defs[i - 1].key)) return;
-          const downstream = defs.slice(i).map(d => d.key);
+      // Layer 2: main category (icon + word), vertical list.
+      if (st.open === "cat") {
+        const t = storeTally(["storeCat", "storeSub", ...STORE_PRECISE_KEYS],
+          l => canonicalStoreCat(l));
+        html += list("اختر الفئة", [
+          row({ label: "الكل", active: st.catDone && !st.cat, count: t.total,
+            attrs: `onclick="setStoreCat('')"` }),
+          ...STORE_CATEGORIES.map(c => row({ label: c.id,
+            active: st.cat === c.id, count: t.tally.get(c.id) || 0,
+            icon: `<i data-lucide="${c.icon}"></i>`,
+            attrs: `data-v="${esc(c.id)}" onclick="setStoreCat(this.dataset.v)"` }))
+        ]);
+      } else if (st.catDone) {
+        html += chosen("cat", "الفئة", st.cat || "الكل");
+      }
+      // Layer 3: subcategory of the chosen category only.
+      if (st.cat && st.open === "sub") {
+        const t = storeTally(["storeSub", ...STORE_PRECISE_KEYS],
+          l => canonicalStoreSub(l));
+        html += list("اختر القسم الفرعي", [
+          row({ label: "الكل", active: st.subDone && !st.sub, count: t.total,
+            attrs: `onclick="setStoreSub('')"` }),
+          ...storeSubsOf(st.cat).map(sub => row({ label: sub,
+            active: st.sub === sub, count: t.tally.get(sub) || 0,
+            attrs: `data-v="${esc(sub)}" onclick="setStoreSub(this.dataset.v)"` }))
+        ]);
+      } else if (st.cat && st.subDone) {
+        html += chosen("sub", "القسم الفرعي", st.sub || "الكل");
+      }
+      // Layer 4: precise filters isolated per subcategory, one list
+      // at a time; each choice collapses it and opens the next.
+      defs.forEach(def => {
+        if (st.open === def.key) {
+          const downstream = defs.slice(defs.indexOf(def)).map(d => d.key);
           const t = storeTally(downstream,
             l => storeUnspecified(l[def.key]) ? "غير محدد" : String(l[def.key]));
-          const pill = (value, label) => {
-            const n = value ? (t.tally.get(value) || 0) : t.total;
-            const active = value ? st.values[def.key] === value
-              : st.touched.includes(def.key) && !st.values[def.key];
-            const sw = def.color && STORE_COLORS[value]
-              ? `<span class="swatch" style="background:${esc(STORE_COLORS[value])}"></span>` : "";
-            return `<button type="button" class="store-pill ${active ? "active" : ""}" aria-pressed="${active}" data-k="${def.key}" data-v="${esc(value)}" onclick="setStorePrecise(this.dataset.k,this.dataset.v)">${sw}${esc(label)} <span class="n">(${n})</span></button>`;
-          };
-          html += `<div><div class="store-step-label">${esc(def.label)}</div><div class="store-pills">`
-            + pill("", "الكل")
-            + storeOptionsFor(def, st.values, false).map(v => pill(v, v)).join("")
-            + `</div></div>`;
-        });
-      }
+          const opt = value => row({ label: value || "الكل",
+            active: st.touched.includes(def.key) && (st.values[def.key] || "") === value,
+            count: value ? (t.tally.get(value) || 0) : t.total,
+            swatch: def.color && STORE_COLORS[value]
+              ? `<span class="swatch" style="background:${esc(STORE_COLORS[value])}"></span>` : "",
+            attrs: `data-k="${def.key}" data-v="${esc(value)}" onclick="setStorePrecise(this.dataset.k,this.dataset.v)"` });
+          html += list(def.label,
+            [opt(""), ...storeOptionsFor(def, st.values, false).map(opt)]);
+        } else if (st.touched.includes(def.key)) {
+          html += chosen(def.key, def.label, st.values[def.key] || "الكل");
+        }
+      });
       box.innerHTML = html;
       icons();
     }
@@ -4929,15 +5014,15 @@ function isFeaturedListing(item) {
       }
       if (state.currentSection === "store") {
         const st = state.store;
-        if (st.condition) add(st.condition, () => setStoreCondition(""));
-        if (st.cat) add(st.cat, () => setStoreCat(st.cat));
-        if (st.sub) add(st.sub, () => setStoreSub(st.sub));
+        if (st.condition) add(st.condition, () => clearStoreCondition());
+        if (st.cat) add(st.cat, () => clearStoreCat());
+        if (st.sub) add(st.sub, () => clearStoreSub());
         const defs = storePreciseDefs(st.cat, st.sub, st.condition);
         defs.forEach(def => {
           const v = st.values[def.key];
           if (v) add(["storeSize", "storeCapacity", "storeAge"].includes(def.key)
             ? `${def.label}: ${v}` : v,
-            () => setStorePrecise(def.key, ""));
+            () => clearStorePrecise(def.key));
         });
       }
       const defs = (state.currentSection === "cars" && state.carKind === "part")
@@ -7589,8 +7674,12 @@ function isFeaturedListing(item) {
         renderDynamicFilters(section);
       }
       if (section === "store" && f.storeCat) {
+        state.store.condDone = true;
         state.store.cat = OPTIONS.storeCat.includes(f.storeCat) ? f.storeCat : "";
+        state.store.catDone = !!state.store.cat;
         state.store.sub = storeSubsOf(state.store.cat).includes(f.storeSub) ? f.storeSub : "";
+        state.store.subDone = !!state.store.sub;
+        state.store.open = storeNextOpen(state.store);
       }
       $("filterQuery").value = "";
       $("filterGov").value = loc.gov;
@@ -8221,66 +8310,122 @@ function isFeaturedListing(item) {
        choices only (no free-text classification). Each precise group
        appears after the previous choice; أخرى / ما أعرف always offered. */
     function resetPubStore() {
-      state.pubStore = { condition: "", cat: "", sub: "", values: {}, delivery: "" };
+      state.pubStore = { condition: "", cat: "", sub: "", values: {}, delivery: "", open: "condition" };
+    }
+    function pubStoreNextOpen(st) {
+      if (!["جديد", "مستعمل"].includes(st.condition)) return "condition";
+      if (!OPTIONS.storeCat.includes(st.cat)) return "cat";
+      if (!storeSubsOf(st.cat).includes(st.sub)) return "sub";
+      const def = storePreciseDefs(st.cat, st.sub, st.condition)
+        .find(d => !st.values[d.key]);
+      if (def) return def.key;
+      if (!OPTIONS.delivery.includes(st.delivery)) return "delivery";
+      return "";
+    }
+    function openPubStoreStep(step) {
+      state.pubStore.open = step;
+      renderPubStore();
     }
     function setPubStoreCondition(v) {
-      state.pubStore.condition = ["جديد", "مستعمل"].includes(v) ? v : "";
-      if (state.pubStore.condition !== "مستعمل") delete state.pubStore.values.storeGrade;
-      const sel = $("pubCondition"); if (sel) sel.value = state.pubStore.condition;
+      const st = state.pubStore;
+      st.condition = ["جديد", "مستعمل"].includes(v) ? v : "";
+      if (st.condition !== "مستعمل") delete st.values.storeGrade;
+      const sel = $("pubCondition"); if (sel) sel.value = st.condition;
+      st.open = pubStoreNextOpen(st);
       renderPubStore();
     }
     function setPubStoreCat(v) {
-      state.pubStore.cat = OPTIONS.storeCat.includes(v) ? v : "";
-      state.pubStore.sub = ""; state.pubStore.values = {};
+      const st = state.pubStore;
+      const next = OPTIONS.storeCat.includes(v) ? v : "";
+      if (next !== st.cat) { st.sub = ""; st.values = {}; }
+      st.cat = next;
+      st.open = pubStoreNextOpen(st);
       renderPubStore();
     }
     function setPubStoreSub(v) {
-      state.pubStore.sub = storeSubsOf(state.pubStore.cat).includes(v) ? v : "";
-      state.pubStore.values = {};
+      const st = state.pubStore;
+      const next = storeSubsOf(st.cat).includes(v) ? v : "";
+      if (next !== st.sub) st.values = {};
+      st.sub = next;
+      st.open = pubStoreNextOpen(st);
       renderPubStore();
     }
     function setPubStorePrecise(key, value) {
       if (!STORE_PRECISE_KEYS.includes(key)) return;
-      const defs = storePreciseDefs(state.pubStore.cat, state.pubStore.sub, state.pubStore.condition);
-      const idx = defs.findIndex(d => d.key === key);
-      defs.slice(idx + 1).forEach(d => delete state.pubStore.values[d.key]);
-      state.pubStore.values[key] = value;
+      const st = state.pubStore;
+      if (st.values[key] !== value) {
+        const defs = storePreciseDefs(st.cat, st.sub, st.condition);
+        const idx = defs.findIndex(d => d.key === key);
+        defs.slice(idx + 1).forEach(d => delete st.values[d.key]);
+        st.values[key] = value;
+      }
+      st.open = pubStoreNextOpen(st);
       renderPubStore();
     }
     function setPubStoreDelivery(v) {
-      state.pubStore.delivery = OPTIONS.delivery.includes(v) ? v : "";
+      const st = state.pubStore;
+      st.delivery = OPTIONS.delivery.includes(v) ? v : "";
+      st.open = pubStoreNextOpen(st);
       renderPubStore();
     }
     function renderPubStore() {
       const box = $("pubStoreFunnel");
       if (!box) return;
       const st = state.pubStore;
-      const condBtn = v => `<button type="button" class="${st.condition === v ? "active" : ""}" aria-pressed="${st.condition === v}" onclick="setPubStoreCondition('${v}')">${v}</button>`;
-      const catBtn = c => `<button type="button" class="store-cat ${st.cat === c.id ? "active" : ""}" aria-pressed="${st.cat === c.id}" data-v="${esc(c.id)}" onclick="setPubStoreCat(this.dataset.v)"><i data-lucide="${c.icon}"></i><span>${esc(c.id)}</span></button>`;
-      let html = `<div class="field" id="pubStoreCondition"><label>حالة المنتج</label>`
-        + `<div class="store-cond" style="grid-template-columns:repeat(2,1fr)">${condBtn("جديد")}${condBtn("مستعمل")}</div></div>`
-        + `<div class="field" id="pubStoreCat"><label>الفئة</label><div class="store-cats">${STORE_CATEGORIES.map(catBtn).join("")}</div></div>`;
-      if (st.cat) {
-        html += `<div class="field" id="pubStoreSub"><label>القسم الفرعي</label><div class="store-pills">`
-          + storeSubsOf(st.cat).map(sub => `<button type="button" class="store-pill ${st.sub === sub ? "active" : ""}" aria-pressed="${st.sub === sub}" data-v="${esc(sub)}" onclick="setPubStoreSub(this.dataset.v)">${esc(sub)}</button>`).join("")
-          + `</div></div>`;
+      if (st.open === undefined) st.open = pubStoreNextOpen(st);
+      const defs = (st.cat && st.sub)
+        ? storePreciseDefs(st.cat, st.sub, st.condition) : [];
+      const steps = ["condition", "cat", "sub", ...defs.map(d => d.key), "delivery"];
+      if (!steps.includes(st.open)) st.open = pubStoreNextOpen(st);
+      const chosen = (step, value) =>
+        `<button type="button" class="store-chosen" onclick="openPubStoreStep('${step}')" aria-label="تغيير"><strong>${esc(value)}</strong><span class="change">تغيير ▾</span></button>`;
+      const row = o =>
+        `<button type="button" class="store-row ${o.active ? "active" : ""}" aria-pressed="${!!o.active}" ${o.attrs}>${o.icon || ""}${o.swatch || ""}<span class="grow">${esc(o.label)}</span>${o.active ? `<span class="check">✓</span>` : `<span class="chev">‹</span>`}</button>`;
+      const field = (id, label, inner) =>
+        `<div class="field" id="${id}"><label>${esc(label)}</label>${inner}</div>`;
+      const list = rows => `<div class="store-list">${rows.join("")}</div>`;
+      let html = "";
+      if (st.open === "condition") {
+        html += field("pubStoreCondition", "حالة المنتج", list(
+          ["جديد", "مستعمل"].map(v => row({ label: v, active: st.condition === v,
+            attrs: `onclick="setPubStoreCondition('${v}')"` }))));
+      } else if (st.condition) {
+        html += field("pubStoreCondition", "حالة المنتج", chosen("condition", st.condition));
       }
-      if (st.cat && st.sub) {
-        const defs = storePreciseDefs(st.cat, st.sub, st.condition);
-        defs.forEach((def, i) => {
-          if (i > 0 && !st.values[defs[i - 1].key]) return;
-          const pill = v => {
-            const sw = def.color && STORE_COLORS[v]
-              ? `<span class="swatch" style="background:${esc(STORE_COLORS[v])}"></span>` : "";
-            return `<button type="button" class="store-pill ${st.values[def.key] === v ? "active" : ""}" aria-pressed="${st.values[def.key] === v}" data-k="${def.key}" data-v="${esc(v)}" onclick="setPubStorePrecise(this.dataset.k,this.dataset.v)">${sw}${esc(v)}</button>`;
-          };
-          html += `<div class="field" id="pubStore_${def.key}"><label>${esc(def.label)}</label><div class="store-pills">`
-            + storeOptionsFor(def, st.values, true).map(pill).join("") + `</div></div>`;
-        });
+      if (st.open === "cat") {
+        html += field("pubStoreCat", "الفئة", list(STORE_CATEGORIES.map(c =>
+          row({ label: c.id, active: st.cat === c.id,
+            icon: `<i data-lucide="${c.icon}"></i>`,
+            attrs: `data-v="${esc(c.id)}" onclick="setPubStoreCat(this.dataset.v)"` }))));
+      } else if (st.cat) {
+        html += field("pubStoreCat", "الفئة", chosen("cat", st.cat));
       }
-      html += `<div class="field" id="pubStoreDelivery"><label>التوصيل</label><div class="store-pills">`
-        + OPTIONS.delivery.map(v => `<button type="button" class="store-pill ${st.delivery === v ? "active" : ""}" aria-pressed="${st.delivery === v}" data-v="${esc(v)}" onclick="setPubStoreDelivery(this.dataset.v)">${esc(v)}</button>`).join("")
-        + `</div></div>`;
+      if (st.cat && st.open === "sub") {
+        html += field("pubStoreSub", "القسم الفرعي", list(storeSubsOf(st.cat).map(sub =>
+          row({ label: sub, active: st.sub === sub,
+            attrs: `data-v="${esc(sub)}" onclick="setPubStoreSub(this.dataset.v)"` }))));
+      } else if (st.cat && st.sub) {
+        html += field("pubStoreSub", "القسم الفرعي", chosen("sub", st.sub));
+      }
+      defs.forEach(def => {
+        if (st.open === def.key) {
+          html += field("pubStore_" + def.key, def.label,
+            list(storeOptionsFor(def, st.values, true).map(v => row({ label: v,
+              active: st.values[def.key] === v,
+              swatch: def.color && STORE_COLORS[v]
+                ? `<span class="swatch" style="background:${esc(STORE_COLORS[v])}"></span>` : "",
+              attrs: `data-k="${def.key}" data-v="${esc(v)}" onclick="setPubStorePrecise(this.dataset.k,this.dataset.v)"` }))));
+        } else if (st.values[def.key]) {
+          html += field("pubStore_" + def.key, def.label, chosen(def.key, st.values[def.key]));
+        }
+      });
+      if (st.open === "delivery") {
+        html += field("pubStoreDelivery", "التوصيل", list(OPTIONS.delivery.map(v =>
+          row({ label: v, active: st.delivery === v,
+            attrs: `data-v="${esc(v)}" onclick="setPubStoreDelivery(this.dataset.v)"` }))));
+      } else if (st.delivery) {
+        html += field("pubStoreDelivery", "التوصيل", chosen("delivery", st.delivery));
+      }
       box.innerHTML = html;
       icons();
     }
