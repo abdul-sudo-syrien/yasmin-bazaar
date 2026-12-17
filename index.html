@@ -630,6 +630,8 @@
     .pp-pin.rent { background: var(--brass); }
     .pp-pin.restaurant { width:38px;height:38px;padding:7px;border-radius:999px;display:flex;align-items:center;justify-content:center; }
     .pp-pin.restaurant svg { width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+    .pp-pin.shop { width:38px;height:38px;padding:7px;border-radius:999px;display:flex;align-items:center;justify-content:center; }
+    .pp-pin.shop svg { width:22px;height:22px;stroke:#fff; }
     .pp-pin.approx { border-style: dashed; opacity: 0.88; }
     .pp-pin.exact { box-shadow: 0 0 0 3px rgba(184,134,43,0.45), 0 2px 6px rgba(0,0,0,0.25); }
     .view-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -5936,6 +5938,33 @@ function isFeaturedListing(item) {
       return chars.length > max ? chars.slice(0, max - 1).join("").trimEnd() + "…" : chars.join("");
     }
 
+    // Shops-directory markers: from far away an icon for the shop
+    // type (pharmacy cross, shirt, basket…), never a price — shops
+    // have no price, so «حسب الاتفاق» must not appear on their map.
+    // Zooming in (14+) replaces the icon with the shop name.
+    const SHOP_MAP_ICONS = {
+      "منزليات وأدوات": "armchair",
+      "ملابس وأحذية": "shirt",
+      "مواد غذائية": "shopping-basket",
+      "صيدليات": "cross",
+      "موبايلات وإلكترونيات": "smartphone",
+      "مواد بناء": "hard-hat",
+      "قطع سيارات": "cog",
+      "مكتبات وقرطاسية": "book-open",
+      "ذهب ومجوهرات": "gem",
+      "مكاتب عقارية": "building-2",
+      "معارض ومكاتب سيارات": "car"
+    };
+    function shopMapMarkerLabel(item, zoom) {
+      const name = item.title || item.seller || "محل";
+      if (zoom >= 14)
+        return { text: truncateMapLabel(name), noI18n: true };
+      const icon = SHOP_MAP_ICONS[item.shopCat] || "store";
+      return { text: truncateMapLabel(item.shopCat ? `${name} — ${item.shopCat}` : name, 60),
+        noI18n: true, shop: true,
+        html: `<i data-lucide="${icon}" aria-hidden="true"></i>` };
+    }
+
     // Services markers name the trade first (حداد، كهربائي منازل), not
     // the price or «ملف تجاري». Once the visitor searches that trade
     // (or the project name), or picks the profession filter, the marker
@@ -5945,6 +5974,8 @@ function isFeaturedListing(item) {
       if (item && item.section === "restaurants")
         return { text: item.title || "مطعم", noI18n: true, restaurant: true,
           html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2"/><path d="M8 2v20"/><path d="M20 15V2a5 5 0 0 0-3 5v6a2 2 0 0 0 2 2h1Zm0 0v7"/></svg>' };
+      if (item && item.section === "shops")
+        return shopMapMarkerLabel(item, zoom);
       if (item && item.section === "jobs")
         return { text: truncateMapLabel(zoom >= 12 && item.employerName ? item.employerName : (item.jobCategory || item.title || "فرصة عمل")), noI18n: zoom >= 12 && !!item.employerName };
       if (!item || item.section !== "services")
@@ -6458,7 +6489,7 @@ function isFeaturedListing(item) {
         const open = isBusinessProfile(item) ? "openProfile" : "openDetail";
         return `<button type="button" class="map-cluster-item" onclick="${open}('${esc(item.id)}')">
           <strong data-no-i18n>${esc(item.title)}</strong>
-          <span>${priceLabel(item)}${detail ? ` • ${esc(detail)}` : ""}</span>
+          <span>${item.section === "shops" || item.section === "restaurants" ? esc(detail || "") : `${priceLabel(item)}${detail ? ` • ${esc(detail)}` : ""}`}</span>
         </button>`;
       }).join("");
       return `<div class="popup-title">إعلانات في هذا المكان (${fmt(cluster.count)})</div>
@@ -6520,13 +6551,13 @@ function isFeaturedListing(item) {
 
       plan.individuals.forEach(({ item, coord: c }) => {
         const markerLabel = mapMarkerLabel(item, zoom);
-        const cls = `pp-pin${markerLabel.restaurant ? " restaurant" : ""}${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
+        const cls = `pp-pin${markerLabel.restaurant ? " restaurant" : ""}${markerLabel.shop ? " shop" : ""}${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
         const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}"${markerLabel.noI18n ? " data-no-i18n" : ""} role="img" aria-label="${esc(markerLabel.text)}">${markerLabel.html || esc(markerLabel.text)}</div>` });
         const cover = coverImage(item);
         const marker = L.marker([c.lat, c.lng], { icon, title: markerLabel.text, keyboard: true })
           .bindPopup(`${cover ? `<img class="popup-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" />` : ""}
             <div class="popup-title" data-no-i18n>${esc(item.title)}</div>
-            ${item.section === "restaurants" ? "" : `<div>${priceLabel(item)}</div>`}
+            ${item.section === "restaurants" || item.section === "shops" ? "" : `<div>${priceLabel(item)}</div>`}
             <div class="meta">${esc(typeLabel(item))}</div>
             <div class="meta">${esc(locationLabel(item))} • ${c.exact ? "الموقع الدقيق" : "موقع تقريبي"}</div>
             <button class="btn-primary btn-sm" style="margin-top:6px;" onclick="openDetail('${esc(item.id)}')">عرض الإعلان</button>`)
