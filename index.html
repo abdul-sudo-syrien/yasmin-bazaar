@@ -1653,7 +1653,7 @@
       <script>function chooseAuthType(t){document.getElementById('authTitle').textContent=t;document.getElementById('authTypeStep').style.display='none';var f=document.querySelector('#authModal form');if(f)f.style.display='';}</script>
         <button class="close-btn" onclick="closeModal('authModal')" aria-label="إغلاق"><i data-lucide="x"></i></button>
       </div>
-      <div id="authTypeStep" style="width:100%"><p>يلزم تسجيل الدخول أولاً لنشر إعلان. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر، بدون حساب تجاري.</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="document.getElementById('bizTypes').style.display='grid'">حساب تجاري</button><div id="bizTypes" style="display:none;gap:8px"><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('shop')">متجر</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('office')">مكتب عقاري</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('carOffice')">مكتب سيارات</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('restaurant')">مطعم</button></div></div></div>
+      <div id="authTypeStep" style="width:100%"><p>يلزم تسجيل الدخول أولاً لنشر إعلان. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر، أو إعلاناً تبحث فيه عن عامل، بدون حساب تجاري.</p><div style="display:grid;gap:8px"><button type="button" class="btn-primary" onclick="chooseAuthType('إنشاء حساب خاص')">حساب خاص</button><button type="button" class="btn-secondary" onclick="document.getElementById('bizTypes').style.display='grid'">حساب تجاري</button><div id="bizTypes" style="display:none;gap:8px"><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('tech')">فني</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('shop')">متجر</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('office')">مكتب عقاري</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('carOffice')">مكتب سيارات</button><button type="button" class="btn-secondary" onclick="closeModal('authModal');openBizModal('restaurant')">مطعم</button></div></div></div>
 
       <div class="hint">حساب بالإيميل وكلمة السر مع تأكيد بالإيميل. به تنشر وتعدّل وتحذف إعلاناتك من «حسابي». بهذا الحساب تقدر تبيع أي شيء.</div>
       <div class="admin-msg error" id="authMsg" hidden></div>
@@ -2241,7 +2241,7 @@
           <textarea id="pubDesc" rows="3" maxlength="600" placeholder="اذكر الحالة والمواصفات بوضوح..."></textarea>
         </div>
         <div class="field">
-          <label for="pubPhone">رقم الاتصال</label><input type="tel" id="pubPhone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="مثال: 0944 123 456" oninput="togglePubContactMethods()" style="margin-bottom:6px" /><label>رقم واتساب</label><input type="tel" id="pubWhatsappPhone" oninput="syncWaCheck('pubWhatsappPhone','pubWhatsapp')" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" maxlength="20" />
+          <label for="pubPhone">رقم الاتصال (اختياري)</label><input type="tel" id="pubPhone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="مثال: 0944 123 456" oninput="togglePubContactMethods()" style="margin-bottom:6px" /><label for="pubWhatsappPhone">رقم واتساب (اختياري)</label><input type="tel" id="pubWhatsappPhone" oninput="syncWaCheck('pubWhatsappPhone','pubWhatsapp')" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" maxlength="20" />
           <div class="meta" style="margin-top:4px;">يمكنك ترك الرقم فارغاً والنشر بدونه. إذا أضفته، اختر طريقة التواصل:</div>
           <div style="display:flex;gap:18px;margin-top:6px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
@@ -8255,8 +8255,9 @@ function isFeaturedListing(item) {
     // (car / house / store item) as private — never forced to convert
     // to business. Trade sections stay with their profiles: services
     // for the technician, shops directory for a business profile,
-    // restaurants profile-only. Jobs (when opened) is employer-only:
-    // posting a vacancy, never a job-seeker ad.
+    // restaurants profile-only. Jobs: any account (private included,
+    // no business profile required) may post a vacancy as employer,
+    // never a job-seeker ad.
     function isEmployerAccount() {
       if (typeof isModerator === "function" && isModerator()) return true;
       const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
@@ -8270,7 +8271,7 @@ function isFeaturedListing(item) {
       if (type === "technician") return [...sale, "services", "jobs"];
       if (["store", "realEstateOffice", "carOffice"].includes(type)) return [...sale, "shops", "jobs"];
       if (type === "restaurant") return ["jobs"];
-      return sale; // private (and any unknown type): sale only, never jobs
+      return [...sale, "jobs"]; // private: sale + employer job ad, no business profile
     }
     function canPublishSection(sec) {
       return publishSectionsForAccount().includes(sec);
@@ -8292,7 +8293,7 @@ function isFeaturedListing(item) {
           ? "تقدر تنشر خدمة بمهنتك، أو سيارة / بيت / شي للبيع، أو فرصة عمل بصفتك صاحب عمل."
           : type
           ? "تقدر تنشر إعلانات بيع، وإعلاناً في دليل المحلات، وفرصة عمل بصفتك صاحب عمل."
-          : "حسابك خاص: انشر سيارة أو بيت أو شي للبيع بالمتجر — بدون تحويل لحساب تجاري. الخدمات للفني، ودليل المحلات للملف التجاري، وبوابة العمل لأصحاب العمل فقط.";
+          : "حسابك خاص: انشر سيارة أو بيت أو شي للبيع بالمتجر، أو إعلاناً تبحث فيه عن عامل — بدون تحويل لحساب تجاري وبدون ملف تجاري. الخدمات للفني، ودليل المحلات للملف التجاري.";
       }
     }
     function handlePublishClick() {
@@ -8302,10 +8303,6 @@ function isFeaturedListing(item) {
         // Restaurants never publish ads: edit the restaurant profile
         // (offers + menu inside it), or register as a restaurant.
         if (isRestaurantAccount() && state.currentSection !== "jobs") { openAccountPanel(); return; }
-        if (state.currentSection === "jobs" && !canPublishSection("jobs")) {
-          alert("بوابة العمل لأصحاب العمل فقط. الحساب الخاص أو الباحث عن عمل لا ينشر إعلاناً هنا؛ سجّل حساباً تجارياً لتنشر فرصة عمل عندك.");
-          return;
-        }
         if (state.currentSection === "restaurants") {
           if (hasBusinessProfile()) { openAccountPanel(); return; }
           openBizModal("restaurant"); return;
@@ -8782,13 +8779,13 @@ function isFeaturedListing(item) {
       } else if (sec === "restaurants") {
         extra.innerHTML = `<div class="empty">المطاعم ما بتنشر إعلانات. العروض وقائمة الطعام بينحطوا داخل ملف المطعم من «تعديل ملف المطعم».</div>`;
       } else if (sec === "jobs") {
-        extra.innerHTML = `<div class="empty" style="margin-bottom:12px">بوابة العمل لأصحاب العمل فقط: انشر فرصة عمل عندك، وليس إعلان باحث عن عمل.</div>
-          <div class="field"><label for="pubEmployerName">اسم صاحب العمل / الشركة</label><input id="pubEmployerName" maxlength="80" placeholder="مثال: متجر النور" /></div>
-          <div class="row-2">${selectField("pubJobCategory", "مجال الشغل", OPTIONS.jobCategory)}${selectField("pubJobType", "الدوام", OPTIONS.jobType)}</div>
+        extra.innerHTML = `<div class="empty" style="margin-bottom:12px">بوابة العمل لإعلان تبحث فيه عن عامل: أي حساب يقدر ينشره، بدون ملف تجاري، وكل حقول العمل اختيارية. ليس إعلان باحث عن عمل.</div>
+          <div class="field"><label for="pubEmployerName">اسم صاحب العمل / الشركة (اختياري)</label><input id="pubEmployerName" maxlength="80" placeholder="مثال: متجر النور" /></div>
+          <div class="row-2">${selectField("pubJobCategory", "مجال الشغل (اختياري)", OPTIONS.jobCategory, "اختياري")}${selectField("pubJobType", "الدوام (اختياري)", OPTIONS.jobType, "اختياري")}</div>
           <div class="pub-extra-specs"><div class="field"><label>تفاصيل إضافية (اختياري)</label></div>
           <div class="row-2">${selectField("pubJobWorkMode", "مكان الشغل", OPTIONS.jobWorkMode, "اختياري")}${selectField("pubJobSalaryPeriod", "الراتب كل قديش", OPTIONS.jobSalaryPeriod, "اختياري")}</div>
           <div class="row-2">${selectField("pubJobExperience", "الخبرة", OPTIONS.jobExperience, "اختياري")}${selectField("pubJobEducation", "الشهادة", OPTIONS.jobEducation, "اختياري")}</div></div>
-          <div class="row-2"><div class="field"><label for="pubJobVacancies">عدد الشواغر</label><input type="number" id="pubJobVacancies" min="1" max="1000" placeholder="1" /></div>
+          <div class="row-2"><div class="field"><label for="pubJobVacancies">عدد الشواغر (اختياري)</label><input type="number" id="pubJobVacancies" min="1" max="1000" placeholder="1" /></div>
           <div class="field"><label for="pubJobDeadline">آخر موعد للتقديم (اختياري)</label><input type="date" id="pubJobDeadline" /></div></div>
           <div class="field"><label for="pubJobRequirements">المتطلبات (اختياري)</label><textarea id="pubJobRequirements" rows="3" maxlength="600" placeholder="مثال: خبرة بالمبيعات، إتقان Excel"></textarea></div>
           <div class="field"><label for="pubJobBenefits">المزايا (اختياري)</label><textarea id="pubJobBenefits" rows="2" maxlength="400" placeholder="مثال: بدل مواصلات، وجبة غداء"></textarea></div>`;
@@ -8939,9 +8936,11 @@ function isFeaturedListing(item) {
         if (empty(v.deliveryMode)) miss("pubDeliveryMode", "التوصيل / الاستلام");
         if (!v.menuCount) miss("pubMenuRows", "قائمة الطعام (صنف وسعر على الأقل)");
       } else if (v.section === "jobs") {
-        if (empty(v.employerName)) miss("pubEmployerName", "اسم صاحب العمل / الشركة");
-        if (!OPTIONS.jobCategory.includes(v.jobCategory)) miss("pubJobCategory", "مجال الشغل");
-        if (!OPTIONS.jobType.includes(v.jobType)) miss("pubJobType", "الدوام");
+        // كل حقول العمل اختيارية: الفارغ مقبول، ولا يُرفض إلا قيمة خاطئة.
+        if (!empty(v.jobCategory) && !OPTIONS.jobCategory.includes(v.jobCategory))
+          bad("pubJobCategory", "مجال الشغل (اختياري)", "(اختر من القائمة أو اتركه فارغاً)");
+        if (!empty(v.jobType) && !OPTIONS.jobType.includes(v.jobType))
+          bad("pubJobType", "الدوام (اختياري)", "(اختر من القائمة أو اتركه فارغاً)");
         if (!empty(v.jobVacancies) && (!isFinite(num(v.jobVacancies)) || num(v.jobVacancies) < 1 || num(v.jobVacancies) > 1000))
           bad("pubJobVacancies", "عدد الشواغر", "(بين 1 و1000)");
         if (!empty(v.jobDeadline) && isNaN(Date.parse(v.jobDeadline)))
@@ -8972,6 +8971,12 @@ function isFeaturedListing(item) {
         if (digits.length < 8 || digits.length > 15)
           bad("pubPhone", "رقم الهاتف (اختياري)",
             "رقم الهاتف غير صحيح. صحّح الرقم أو اترك الحقل فارغاً للنشر دون رقم.");
+      }
+      if (!empty(v.whatsappRaw)) {
+        const waDigits = normalizePhone(v.whatsappRaw);
+        if (waDigits.length < 8 || waDigits.length > 15)
+          bad("pubWhatsappPhone", "رقم واتساب (اختياري)",
+            "رقم واتساب غير صحيح. صحّح الرقم أو اترك الحقل فارغاً.");
       }
       if (!empty(v.videoRaw) && !sanitizeVideoUrl(v.videoRaw))
         bad("pubVideo", "رابط فيديو للمشاهدة (اختياري)",
@@ -9105,7 +9110,7 @@ function isFeaturedListing(item) {
       if (!editingSameSection && !canPublishSection($("pubSection").value)) {
         refreshPublishSectionOptions("cars");
         renderPublishFields();
-        setPubStatus("error", tPhrase($("pubSection").value === "jobs" ? "بوابة العمل لأصحاب العمل فقط، وليس للباحثين عن عمل." : "هذا القسم لملف تجاري/فني. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر بدون تحويل."));
+        setPubStatus("error", tPhrase($("pubSection").value === "jobs" ? "بوابة العمل لإعلان تبحث فيه عن عامل، وليس إعلان باحث عن عمل." : "هذا القسم لملف تجاري/فني. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر بدون تحويل."));
         return;
       }
       await classifyImageList(pubImages, () =>
@@ -9166,7 +9171,7 @@ function isFeaturedListing(item) {
         jobVacancies: fv("pubJobVacancies"), jobDeadline: fv("pubJobDeadline"),
         storeCat: state.pubStore.cat, storeSub: state.pubStore.sub,
         storeValues: state.pubStore.values, storeDelivery: state.pubStore.delivery,
-        phoneRaw, videoRaw: $("pubVideo").value.trim(), villageProblem,
+        phoneRaw, whatsappRaw: $("pubWhatsappPhone").value.trim(), videoRaw: $("pubVideo").value.trim(), villageProblem,
         locExactChoice: !!document.querySelector('input[name="pubLocExact"]:checked') &&
           document.querySelector('input[name="pubLocExact"]:checked').value === "exact",
         locManual: pubPinManual,
@@ -9286,7 +9291,7 @@ function isFeaturedListing(item) {
           jobSalaryPeriod: pickOption(OPTIONS.jobSalaryPeriod, val("pubJobSalaryPeriod")) || "شهرياً",
           jobExperience: pickOption(OPTIONS.jobExperience, val("pubJobExperience")),
           jobEducation: pickOption(OPTIONS.jobEducation, val("pubJobEducation")),
-          jobVacancies: numInRange(normalizeDigits(val("pubJobVacancies")), 1, 1000) || 1,
+          jobVacancies: numInRange(normalizeDigits(val("pubJobVacancies")), 1, 1000) || undefined,
           jobDeadline: /^\d{4}-\d{2}-\d{2}$/.test(val("pubJobDeadline") || "") ? val("pubJobDeadline") : undefined,
           jobRequirements: String(val("pubJobRequirements") || "").replace(/[<>]/g, "").trim().slice(0, 600) || undefined,
           jobBenefits: String(val("pubJobBenefits") || "").replace(/[<>]/g, "").trim().slice(0, 400) || undefined
