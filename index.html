@@ -1389,7 +1389,7 @@
               <div class="village-menu hidden" id="filterVillageMenu" role="listbox"></div>
             </div>
           </div>
-          <div class="radius-controls">
+          <div class="radius-controls" id="radiusControls">
             <label class="switch">
               <input type="checkbox" id="radiusToggle" onchange="onRadiusToggle()" />
               بحث ضمن نطاق
@@ -2937,8 +2937,8 @@
         "محل تجاري", "مكتب", "مستودع", "معمل", "مطعم وكافيه",
         "أرض سكنية", "أرض زراعية", "أرض تجارية/صناعية", "مزرعة وبستان"],
       sizeUnit: ["م²", "دونم", "هكتار"],
-      pool: ["يوجد مسبح", "لا يوجد مسبح"],
-      yesNo: ["يوجد", "لا يوجد"],
+      pool: ["يوجد مسبح"],
+      yesNo: ["يوجد"],
       heating: ["تدفئة مركزية", "مكيف", "تدفئة وتكييف", "صوبيا / مدفأة", "لا يوجد"],
       deedType: ["طابو أخضر", "محكمة", "أسهم", "أخرى"],
       furnished: ["مفروش", "غير مفروش"],
@@ -3577,7 +3577,7 @@
         { key: "condition", label: "الحالة / الجاهزية", options: OPTIONS.condition, multi: true },
         { key: "frontage", label: "الواجهة (متر، على الأقل)", min: [3, 5, 8, 10, 15, 20] },
         { key: "buildingYear", label: "سنة البناء", range: true, advanced: true },
-        { key: "heating", label: "التدفئة / التكييف", options: OPTIONS.heating, advanced: true, multi: true },
+        { key: "heating", label: "التدفئة / التكييف", options: OPTIONS.heating.filter(h => h !== "لا يوجد"), advanced: true, multi: true },
         { key: "elevator", label: "مصعد", options: OPTIONS.yesNo, advanced: true },
         { key: "parking", label: "موقف سيارة / كراج", options: OPTIONS.yesNo, advanced: true },
         { key: "balcony", label: "بلكون / تراس", options: OPTIONS.yesNo, advanced: true },
@@ -3599,7 +3599,7 @@
       shops: [
         { key: "shopCat", label: "نوع المحل", options: OPTIONS.shopCat, multi: true },
         { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true },
-        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true }
+        { key: "delivery", label: "التوصيل", options: ["يوجد توصيل"], multi: true }
       ],
       restaurants: [
         { key: "cuisine", label: "نوع المطعم", options: OPTIONS.cuisine, multi: true },
@@ -3619,8 +3619,8 @@
       store: [
         { key: "condition", label: "حالة المنتج", options: STORE_CONDITIONS, multi: true },
         { key: "storeGrade", label: "درجة الاستعمال", options: STORE_GRADE_OPTIONS, multi: true },
-        { key: "storeWarranty", label: "الضمان", options: ["يوجد ضمان", "بدون ضمان"], multi: true },
-        { key: "delivery", label: "التوصيل", options: OPTIONS.delivery, multi: true }
+        { key: "storeWarranty", label: "الضمان", options: ["يوجد ضمان"], multi: true },
+        { key: "delivery", label: "التوصيل", options: ["يوجد توصيل"], multi: true }
       ]
     };
 
@@ -3925,7 +3925,17 @@ function isFeaturedListing(item) {
       document.querySelectorAll('#sortBy option[value="price_asc"], #sortBy option[value="price_desc"]').forEach(o => { o.textContent = (sectionId === "jobs" ? "الراتب" : "السعر") + (o.value === "price_asc" ? ": الأقل أولاً" : ": الأعلى أولاً"); });
       closeFilterChips();
       $("fPriceMin").value = ""; $("fPriceMax").value = "";
-      $("mapWrap").classList.remove("hidden");
+      // بوابة العمل بلا خريطة: لا خريطة نتائج ولا دبوس/نطاق ولا ترتيب بالأقرب
+      const noMap = sectionId === "jobs";
+      $("mapWrap").classList.toggle("hidden", noMap);
+      $("radiusControls")?.classList.toggle("hidden", noMap);
+      const distOpt = document.querySelector('#sortBy option[value="dist"]');
+      if (distOpt) distOpt.hidden = noMap;
+      if (noMap) {
+        state.radiusOn = false; state.pin = null;
+        if ($("sortBy").value === "dist") $("sortBy").value = "new";
+        syncMapControls();
+      }
       syncViewToggle();
       $("carKindTabs").classList.toggle("hidden", sectionId !== "cars");
       $("reHierarchy").classList.toggle("hidden", sectionId !== "real_estate");
@@ -3934,8 +3944,10 @@ function isFeaturedListing(item) {
       if (sectionId === "real_estate") renderReHierarchy();
       renderTopNav();
       renderDynamicFilters(sectionId);
-      initMap();
-      if (map) setTimeout(() => { map.invalidateSize(); renderListings(false); }, 50);
+      if (!noMap) {
+        initMap();
+        if (map) setTimeout(() => { map.invalidateSize(); renderListings(false); }, 50);
+      }
       renderListings();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -4303,7 +4315,7 @@ function isFeaturedListing(item) {
 
     function populateGovernorates() {
       const govs = Object.keys(SYRIA_ADMIN);
-      $("filterGov").innerHTML = optionHtml("", "كل المحافظات") + govs.map(g => optionHtml(g, g)).join("");
+      $("filterGov").innerHTML = optionHtml("", "") + govs.map(g => optionHtml(g, g)).join("");
       populateDistrictSelect("filterGov", "filterDistrict", true);
       populateAreaSelect("filterGov", "filterArea", true, "filterDistrict");
 
@@ -4742,11 +4754,11 @@ function isFeaturedListing(item) {
       if (!sel) return;
       const dists = gov ? districtOptions(gov) : [];
       if (!dists.length) {
-        sel.innerHTML = includeAll ? optionHtml("", "كل المناطق")
+        sel.innerHTML = includeAll ? optionHtml("", "")
           : `<option value="">اختر المحافظة أولاً</option>`;
         return;
       }
-      sel.innerHTML = (includeAll ? optionHtml("", "كل المناطق") : "") +
+      sel.innerHTML = (includeAll ? optionHtml("", "") : "") +
         dists.map(d => includeAll ? optionHtml(d, d)
           : `<option value="${esc(d)}">${esc(d)}</option>`).join("");
     }
@@ -4756,7 +4768,7 @@ function isFeaturedListing(item) {
       const district = districtSelectId ? ($(districtSelectId)?.value || "") : "";
       $(areaSelectId + "Wrap")?.classList.remove("hidden");
       if (!gov || !SYRIA_ADMIN[gov]) {
-        areaSel.innerHTML = includeAll ? optionHtml("", "كل المدن والنواحي والبلدات") : `<option value="">اختر المحافظة أولاً</option>`;
+        areaSel.innerHTML = includeAll ? optionHtml("", "") : `<option value="">اختر المحافظة أولاً</option>`;
         if (govSelectId === "filterGov") { const fv = $("filterVillage"); if (fv) fv.value = ""; fillVillageList("villageList", "", ""); updatePubVillageHint(); }
         if (govSelectId === "pubGov") { const pv = $("pubVillage"); if (pv) pv.value = ""; fillVillageList("pubVillageList", "", ""); updatePubVillageHint(); }
         return;
@@ -4779,7 +4791,7 @@ function isFeaturedListing(item) {
       } else {
         areas = admin; // menu/business flat list unchanged
       }
-      areaSel.innerHTML = (includeAll ? optionHtml("", "كل المدن والنواحي والبلدات") : "") +
+      areaSel.innerHTML = (includeAll ? optionHtml("", "") : "") +
         areas.map(a => includeAll ? optionHtml(a, a) : `<option value="${esc(a)}">${esc(a)}</option>`).join("");
       // District-level centre: hidden area select must actually hold the
       // centre, not the "" كل option, or neighbourhoods never load.
@@ -5330,7 +5342,7 @@ function isFeaturedListing(item) {
           }).join("");
           return `<div class="field multi-filter" id="${id}" data-multi="${d.key}" role="group" aria-label="${d.label}">
             <span class="multi-filter-label">${d.label}</span>
-            <div class="multi-filter-hint">يمكن اختيار أكثر من خيار — بلا اختيار يعني الكل</div>
+            <div class="multi-filter-hint">يمكن اختيار أكثر من خيار</div>
             <div class="multi-options">${pills || `<span class="multi-filter-hint">اختر ماركة أولاً</span>`}</div></div>`;
         }
         if (d.options) {
@@ -5339,13 +5351,13 @@ function isFeaturedListing(item) {
             : d.key === "serviceCat" ? "onFilterProfessionChange()" : "renderListings()";
           return `<div class="field"><label for="${id}">${d.label}</label>
             <select id="${id}" data-f="${d.key}" onchange="${onchange}">
-              ${optionHtml("", "الكل")}${d.options.map(o => optionHtml(o, o)).join("")}
+              ${optionHtml("", "")}${d.options.map(o => optionHtml(o, o)).join("")}
             </select></div>`;
         }
         if (d.min) {
           return `<div class="field"><label for="${id}">${d.label}</label>
             <select id="${id}" data-f="${d.key}" data-op="gte" onchange="renderListings()">
-              <option value="">الكل</option>${d.min.map(v => `<option value="${v}">${v}+</option>`).join("")}
+              <option value=""></option>${d.min.map(v => `<option value="${v}">${v}+</option>`).join("")}
             </select></div>`;
         }
         if (d.range) {
@@ -5390,7 +5402,7 @@ function isFeaturedListing(item) {
       if (!profEl) return;
       const current = profEl.value;
       const professions = professionsOfGroup(groupEl ? groupEl.value : "");
-      profEl.innerHTML = optionHtml("", "الكل") + professions.map(v => optionHtml(v, v)).join("");
+      profEl.innerHTML = optionHtml("", "") + professions.map(v => optionHtml(v, v)).join("");
       // Group change clears the previous profession (and, via
       // syncProfessionTypeFilter, its type) instead of carrying it over.
       profEl.value = (!clearSelection && professions.includes(current)) ? current : "";
@@ -5413,7 +5425,7 @@ function isFeaturedListing(item) {
       const profession = $("f_serviceCat")?.value || "";
       const types = profession ? professionTypesInGroup(group, profession) : [];
       const current = typeEl.value;
-      typeEl.innerHTML = optionHtml("", "الكل") + types.map(v => optionHtml(v, v)).join("");
+      typeEl.innerHTML = optionHtml("", "") + types.map(v => optionHtml(v, v)).join("");
       typeEl.value = types.includes(current) ? current : "";
       if (chip) chip.classList.toggle("hidden", !types.length);
       if (!types.length) closeFilterChips();
@@ -6028,7 +6040,7 @@ function isFeaturedListing(item) {
       updateFacetCounts();
       updateAdvancedFilterBadge();
       updateFilterChips();
-      if (map) renderMap(withDist, fit);
+      if (map && secId !== "jobs") renderMap(withDist, fit);
 
       syncViewToggle();
       const grid = $("listingsGrid");
@@ -6056,7 +6068,7 @@ function isFeaturedListing(item) {
         const condClass = String(item.condition).includes("لا ضمان") ? "badge-warn" : "badge-ok";
         const distBadge = dist != null ? `<span class="badge badge-dist">${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}</span>` : "";
         const videoBadge = sanitizeVideoUrl(item.video_url || "") ? `<span class="badge badge-neutral">▶ فيديو</span>` : "";
-        const mapBtn = displayCoord(item)
+        const mapBtn = item.section !== "jobs" && displayCoord(item)
           ? `<button class="btn-secondary btn-sm" onclick="focusOnMap('${esc(item.id)}')" aria-label="عرض على الخريطة"><i data-lucide="map"></i></button>` : "";
 
         const cover = coverImage(item);
@@ -7751,7 +7763,7 @@ function isFeaturedListing(item) {
       ],
       shops: () => [
         { label: "نوع المحل", leaves: OPTIONS.shopCat.map(v => ({ label: v, f: { shopCat: v } })) },
-        { label: "التوصيل", leaves: OPTIONS.delivery.map(v => ({ label: v, f: { delivery: v } })) }
+        { label: "التوصيل", leaves: [{ label: "يوجد توصيل", f: { delivery: "يوجد توصيل" } }] }
       ],
       restaurants: () => [
         { label: "نوع المطعم", leaves: OPTIONS.cuisine.map(v => ({ label: v, f: { cuisine: v } })) },
@@ -11100,6 +11112,7 @@ function isFeaturedListing(item) {
     }
 
     function detailMapHtml(item) {
+      if (item.section === "jobs") return ""; // بوابة العمل بلا خريطة
       const c = displayCoord(item);
       if (!c) return "";
       const exact = c.exact;
