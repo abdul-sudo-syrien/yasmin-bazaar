@@ -6177,7 +6177,7 @@ function isFeaturedListing(item) {
     /* ---------- Map ---------- */
     function initMap() {
       if (map || !window.L) return;
-      map = L.map("map", { zoomControl: true, scrollWheelZoom: true }).setView([34.8, 38.0], 7);
+      map = L.map("map", { zoomControl: true, scrollWheelZoom: true, zoomSnap: 0.25 }).setView([34.8, 38.0], 7);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -6241,10 +6241,12 @@ function isFeaturedListing(item) {
        zoom >= 12: individual markers (price; services project name).
        Then, at EVERY zoom, drawn markers closer than 56 screen pixels
        merge into one cream number cluster — so 3 listings on the same
-       street/point show «3» instead of stacking. Clicking a proximity
-       cluster zooms in (+2 at individual level) until they split; at
-       zoom 17+, or when the listings share the exact same coordinates
-       and can never split, clicking opens a list of those listings.
+       street/point show «3» instead of stacking. Clicking any cluster
+       zooms to the closest level that still shows ALL its listings,
+       split into their subgroups («5» in one place, the rest beside
+       it) or as individual markers; only when they share the exact
+       same coordinates and can never split does clicking open a list
+       of those listings.
        A place with a single listing is never a «1» cluster unless it
        collides with a neighbour on screen.
        Clustering happens before any marker is created, and the drawn
@@ -6495,8 +6497,12 @@ function isFeaturedListing(item) {
           const [dLat, dLng] = clusterHashOffset(g.key);
           lat += dLat; lng += dLng;
         }
+        const firstCoord = g.entries.length ? g.entries[0].coord : null;
         nodes.push({ kind: "hierarchy", key: g.key, label: g.label,
-                     count: g.count, entries: g.entries, lat, lng });
+                     count: g.count, entries: g.entries, lat, lng,
+                     exactSame: !!firstCoord && g.entries.every(e =>
+                       Math.abs(e.coord.lat - firstCoord.lat) < 1e-9 &&
+                       Math.abs(e.coord.lng - firstCoord.lng) < 1e-9) });
       }
       // Singles stay individual unless they collide on screen, but the
       // candidate markers stay bounded: hierarchy clusters always
@@ -6509,6 +6515,53 @@ function isFeaturedListing(item) {
         capped = singles.length - keptSingles.length;
       }
       return finish(nodes.concat(keptSingles.map(singleNode)), capped);
+    }
+
+    // Closest zoom at which a tapped cluster is fully visible AND
+    // split: try zoom levels from nearest (19) downwards in quarter
+    // steps, re-cluster only this cluster's listings at each level,
+    // and take the first level whose resulting pins (subgroup counts
+    // like «5», plus the remaining listings beside them, or every
+    // listing on its own) all fit inside the map. Quarter steps
+    // matter on a phone: e.g. 10 listings across Aleppo split into
+    // district subgroups at a fractional zoom where the whole set
+    // still fits, instead of jumping a fixed level and pushing some
+    // listings off-screen. Returns null when nothing can split the
+    // cluster (identical coordinates).
+    function clusterTapTarget(cluster) {
+      if (!map || !cluster || !cluster.entries || !cluster.entries.length)
+        return null;
+      const size = map.getSize();
+      const availX = Math.max(180, size.x - 96);
+      const availY = Math.max(180, size.y - 96);
+      for (let z = 19; z >= 6; z -= 0.25) {
+        const plan = clusterMapEntries(cluster.entries, z,
+          [cluster.lat, cluster.lng], null);
+        if (plan.capped) continue;
+        const nodes = plan.clusters.map(n => ({ lat: n.lat, lng: n.lng, count: n.count }))
+          .concat(plan.individuals.map(e =>
+            ({ lat: e.coord.lat, lng: e.coord.lng, count: 1 })));
+        if (nodes.length < 2) continue;
+        if (nodes.reduce((sum, n) => sum + n.count, 0) !== cluster.count)
+          continue;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const node of nodes) {
+          const pt = mapProjectPoint(node.lat, node.lng, z, null);
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        }
+        if (maxX - minX > availX || maxY - minY > availY) continue;
+        const scale = 256 * Math.pow(2, z);
+        const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+        return {
+          lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * midY / scale))) * 180 / Math.PI,
+          lng: midX / scale * 360 - 180,
+          zoom: z
+        };
+      }
+      return null;
     }
 
     // List shown when a proximity cluster cannot split any further
@@ -6576,16 +6629,20 @@ function isFeaturedListing(item) {
           html: `<div class="pp-pin cluster" data-no-i18n role="img" aria-label="${esc(accessible)}">${esc(fmt(cluster.count))}</div>` });
         const marker = L.marker([cluster.lat, cluster.lng],
           { icon, title: accessible, alt: accessible, keyboard: true });
-        if (cluster.proximity && (zoom >= 17 || cluster.exactSame)) {
+        if ((cluster.proximity && zoom >= 17) ||
+            (cluster.exactSame && (plan.level === "village" || plan.level === "individual"))) {
           // Cannot split further: list the listings instead of zooming.
           marker.bindPopup(mapClusterPopupHtml(cluster), { maxWidth: 300 });
         } else {
           marker.on("click", e => {
             if (e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
-            // Governorate -> district/area -> village/neighbourhood ->
-            // individual markers, then +2 per proximity tap, centred
-            // on the tapped cluster.
-            map.setView([cluster.lat, cluster.lng], plan.nextZoom);
+            // Zoom to the closest level showing every listing of this
+            // cluster, split into subgroups/individuals; fall back to
+            // the next hierarchy level if it can never split.
+            const target = clusterTapTarget(cluster);
+            if (target) map.setView([target.lat, target.lng], target.zoom);
+            else map.setView([cluster.lat, cluster.lng],
+              Math.min(17, Math.max(zoom + 2, plan.nextZoom)));
           });
         }
         marker.addTo(markersLayer);
