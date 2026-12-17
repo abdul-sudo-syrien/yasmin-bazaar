@@ -37,6 +37,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://yasmin-bazaar-sy.github.io/?section=jobs</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://yasmin-bazaar-sy.github.io/?section=store</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>

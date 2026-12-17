@@ -1287,7 +1287,7 @@
             <option value="services">خدمات</option>
             <option value="shops">دليل المحلات</option><option value="restaurants">مطاعم</option>
             <option value="store">متجر</option>
-            <option value="jobs">بوابة العمل (قريباً)</option>
+            <option value="jobs">بوابة العمل</option>
           </select>
           <label class="sr-only" for="heroGov">المحافظة</label>
           <select id="heroGov">
@@ -1323,24 +1323,6 @@
           <div class="moving-ads-track" id="movingAdsTrack"></div>
         </div>
       </section>
-    </section>
-
-    <section id="jobsView" class="hidden">
-      <div class="section-head">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <button class="btn-secondary btn-sm" onclick="goHome()"><i data-lucide="arrow-right"></i> الأقسام</button>
-          <h2><i data-lucide="briefcase"></i> بوابة العمل (قريباً)</h2>
-        </div>
-        <span class="results-pill">قريباً</span>
-      </div>
-      <div class="jobs-soon-card">
-        <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=640&h=400&q=80&auto=format&fit=crop" alt="بوابة العمل (قريباً)" loading="lazy" width="640" height="400" decoding="async" onerror="this.style.display='none'" />
-        <div class="jobs-soon-body">
-          <h3>العمل جاري على تطوير الصفحة</h3>
-          <p>قسم بوابة العمل يُفتح قريباً على منصة Symart سوق سوريا.</p>
-          <p>النشر فيه لصاحب العمل فقط: ينشر فرصة عمل عنده، وليس إعلاناً من باحث عن عمل.</p>
-        </div>
-      </div>
     </section>
 
     <section id="sectionView" class="hidden">
@@ -2837,6 +2819,7 @@
       { id: "services", title: "خدمات", sub: "صيانة ونقل وتقنية وحرف ومهن متنوعة", icon: "wrench" },
       { id: "shops", title: "دليل المحلات", sub: "متاجر ومعارض وأسواق محلية في كل مدينة", icon: "store" },
       { id: "restaurants", title: "مطاعم", sub: "قوائم طعام بالصور والأسعار، توصيل واستلام وعروض داخل ملف المطعم", icon: "utensils", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=640&h=400&q=80&auto=format&fit=crop" },
+      { id: "jobs", title: "بوابة العمل", sub: "فرص عمل من أصحاب العمل فقط — لا إعلانات باحثين عن عمل", icon: "briefcase", img: "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=640&h=400&q=80&auto=format&fit=crop" },
       { id: "store", title: "متجر", sub: "إلكترونيات وأثاث وأجهزة ومستلزمات يومية", icon: "package" }
     ];
 
@@ -2972,7 +2955,13 @@
       cuisine: ["سوري / شامي","شاورما","فلافل","مشاوي","شرقي","برغر وغربي","بيتزا وإيطالي","آسيوي","مأكولات بحرية","فطور","حلويات ومقهى","صحي","أخرى"],
       deliveryMode: ["توصيل المطعم","منصة توصيل","توصيل واستلام","استلام فقط","صالة فقط"],
       priceLevel: ["اقتصادي $","متوسط $$","فاخر $$$"],
-      seating: ["صالة عائلية","تراس خارجي","صالة وتراس","طلبات خارجية فقط"]
+      seating: ["صالة عائلية","تراس خارجي","صالة وتراس","طلبات خارجية فقط"],
+      jobCategory: ["مبيعات وتسويق","إدارة ومكاتب","محاسبة ومالية","تقنية ومعلوماتية","صحة وتمريض","تعليم وتدريب","مطاعم وضيافة","بناء وحرف","نقل وسائقون","إنتاج ومصانع","أمن وحراسة","تنظيف وخدمات منزلية","أخرى"],
+      jobType: ["دوام كامل","دوام جزئي","مؤقت / موسمي","تدريب","عمل حر / مشاريع"],
+      jobWorkMode: ["في مقر العمل","عن بُعد","مختلط"],
+      jobExperience: ["بدون خبرة","سنة على الأقل","سنتان على الأقل","3 سنوات على الأقل","5 سنوات على الأقل"],
+      jobEducation: ["لا يُشترط","تعليم أساسي","ثانوي","معهد","جامعي"],
+      jobSalaryPeriod: ["شهرياً","أسبوعياً","يومياً","بالساعة","حسب الاتفاق"]
     };
 
     /* Services are professions (a tradesperson offering their trade),
@@ -3550,6 +3539,7 @@
       services: 5,    // الموقع، المجموعة، المهنة، النوع، طريقة الخدمة، التوفر، السعر (أخيراً)
       shops: 3,       // لا سعر بالمحلات: الموقع، نوع المحل، ساعات العمل، التوصيل
       restaurants: 3, // الموقع، نوع المطعم، التوصيل/الاستلام، مستوى الأسعار، السعر، الجلسة، الساعات
+      jobs: 2,        // بسيط: الموقع، مجال الشغل، الدوام، الراتب — والباقي بفلاتر إضافية
       store: 1        // بحث، جميع الفئات والقمع، ثم الموقع، حالة المنتج، السعر، درجة الاستعمال، التوصيل
     };
     const SECTION_FILTERS = {
@@ -3618,6 +3608,14 @@
         { key: "seating", label: "الجلسة", options: OPTIONS.seating, multi: true },
         { key: "shopHours", label: "ساعات العمل", options: OPTIONS.shopHours, multi: true }
       ],
+      jobs: [
+        { key: "jobCategory", label: "مجال الشغل", options: OPTIONS.jobCategory, multi: true },
+        { key: "jobType", label: "الدوام", options: OPTIONS.jobType, multi: true },
+        { key: "jobWorkMode", label: "مكان الشغل", options: OPTIONS.jobWorkMode, advanced: true, multi: true },
+        { key: "jobSalaryPeriod", label: "الراتب كل قديش", options: OPTIONS.jobSalaryPeriod, advanced: true, multi: true },
+        { key: "jobExperience", label: "الخبرة", options: OPTIONS.jobExperience, advanced: true, multi: true },
+        { key: "jobEducation", label: "الشهادة", options: OPTIONS.jobEducation, advanced: true, multi: true }
+      ],
       store: [
         { key: "condition", label: "حالة المنتج", options: STORE_CONDITIONS, multi: true },
         { key: "storeGrade", label: "درجة الاستعمال", options: STORE_GRADE_OPTIONS, multi: true },
@@ -3667,6 +3665,9 @@
       { id: 70, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"خصم على المشاوي",desc:"على طلبات الصالة والتوصيل",discountPercent:20,code:"SYMART20",active:true}], title: "مطعم الياسمين الشامي", price: 3, gov: "دمشق", area: "المزة", condition: "", cuisine: "سوري / شامي", deliveryMode: "توصيل واستلام", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة عائلية", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 8, deliveryTime: "30-45 دقيقة", desc: "مأكولات شامية ومشاوي، صالة عائلية وتوصيل داخل المنطقة.", phone: "963944111333", menuItems: [{name:"شاورما دجاج",category:"سندويش",price:3,desc:"ثوم ومخلل وبطاطا",image:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=80"},{name:"مشاوي مشكلة",category:"مشاوي",price:12,desc:"كباب وشقف مع خبز وسلطات",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80"},{name:"فتوش",category:"سلطات",price:2.5,desc:"خضار طازجة وخبز محمص",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80"}] },
       { id: 71, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"توصيل مجاني",desc:"للطلبات فوق 10$",discountPercent:0,code:"FREEDELIVERY",active:true}], title: "برغر حلب", price: 4, gov: "حلب", area: "حلب", condition: "", cuisine: "برغر وغربي", deliveryMode: "منصة توصيل", delivery: "يوجد توصيل", deliveryPlatform: "منصة توصيل محلية", priceLevel: "اقتصادي $", seating: "طلبات خارجية فقط", shopHours: "يفتح يومياً", deliveryFee: 0.5, minOrder: 5, deliveryTime: "20-35 دقيقة", desc: "برغر لحم ودجاج وبطاطا، طلب عبر منصة التوصيل أو الهاتف.", phone: "963933222444", menuItems: [{name:"برغر لحم كلاسيك",category:"برغر",price:4,desc:"جبنة وخس وصوص خاص",image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80"},{name:"بطاطا مقلية",category:"إضافات",price:1.5,desc:"بهارات خاصة",image:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80"}] },
       { id: 72, section: "restaurants", isBusinessProfile: true, bizType: "restaurant", restaurantOffers: [{title:"بيتزا ثانية بنصف السعر",desc:"كل يوم ثلاثاء",discountPercent:50,code:"PIZZA50",active:true}], title: "بيتزا اللاذقية", price: 6, gov: "اللاذقية", area: "اللاذقية", condition: "", cuisine: "بيتزا وإيطالي", deliveryMode: "توصيل المطعم", delivery: "يوجد توصيل", priceLevel: "متوسط $$", seating: "صالة وتراس", shopHours: "يفتح يومياً", deliveryFee: 1, minOrder: 10, deliveryTime: "35-50 دقيقة", desc: "بيتزا على الحطب وباستا، تراس مطل وقسم عائلي.", phone: "963988333555", menuItems: [{name:"بيتزا مارغريتا",category:"بيتزا",price:6,desc:"طماطم وموزاريلا وريحان",image:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80"},{name:"باستا ألفريدو",category:"باستا",price:7,desc:"كريمة ودجاج وفطر",image:"https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400&q=80"}] },
+      { id: 80, section: "jobs", title: "مطلوب بائع في متجر أدوات منزلية", price: 180, gov: "حلب", area: "حلب", condition: "", employerName: "متجر النور (تجريبي)", jobCategory: "مبيعات وتسويق", jobType: "دوام كامل", jobWorkMode: "في مقر العمل", jobExperience: "سنة على الأقل", jobEducation: "ثانوي", jobSalaryPeriod: "شهرياً", jobVacancies: 2, jobRequirements: "خبرة بالمبيعات والتعامل مع الزبائن، الالتزام بالدوام.", jobBenefits: "وجبة غداء وبدل مواصلات.", desc: "يبحث صاحب العمل عن بائع لخدمة الزبائن وترتيب البضاعة ومتابعة المخزون.", phone: "963944111444" },
+      { id: 81, section: "jobs", title: "مطلوب طبّاخ شاورما لمطعم", price: 300, gov: "دمشق", area: "المزة", condition: "", employerName: "مطعم الياسمين (تجريبي)", jobCategory: "مطاعم وضيافة", jobType: "دوام كامل", jobWorkMode: "في مقر العمل", jobExperience: "3 سنوات على الأقل", jobEducation: "لا يُشترط", jobSalaryPeriod: "شهرياً", jobVacancies: 1, jobRequirements: "خبرة بتحضير وتقطيع الشاورما والنظافة الغذائية.", jobBenefits: "سكن ووجبات.", desc: "فرصة عمل لدى صاحب مطعم، الدوام مسائي ويُتفق على التفاصيل عند المقابلة.", phone: "963944111555" },
+      { id: 82, section: "jobs", title: "مطلوب محاسب بدوام جزئي", price: 120, gov: "حمص", area: "حمص", condition: "", employerName: "شركة تجارية (تجريبي)", jobCategory: "محاسبة ومالية", jobType: "دوام جزئي", jobWorkMode: "مختلط", jobExperience: "سنتان على الأقل", jobEducation: "معهد", jobSalaryPeriod: "شهرياً", jobVacancies: 1, jobRequirements: "إتقان Excel ومتابعة الفواتير والمصروفات.", jobBenefits: "دوام مرن.", desc: "يبحث صاحب العمل عن محاسب لمتابعة القيود اليومية والتقارير الشهرية.", phone: "963944111666" },
       { id: 7, section: "store", title: "لابتوب 16GB RAM / 512GB SSD بحالة نظيفة", price: 410, gov: "طرطوس", area: "طرطوس", condition: "بيع خاص • لا ضمان", storeCat: "إلكترونيات", storeSub: "لابتوبات", storeBrand: "لينوفو", storeModel: "IdeaPad", storeSpec: "16GB", storeCapacity: "512GB SSD", storeSize: "15.6 بوصة", storeGrade: "جيدة جداً", storeWarranty: "بدون ضمان", desc: "مناسب للدراسة والعمل المكتبي والبرمجة، بطارية جيدة.", phone: "963999888999", tg: "seller_sy7" },
       { id: 50, section: "store", title: "سامسونج Galaxy A54 مع العلبة", price: 260, gov: "دمشق", area: "المزة", condition: "مستعمل", storeCat: "إلكترونيات", storeSub: "موبايلات", storeBrand: "سامسونج", storeModel: "Galaxy A54", storeCapacity: "128GB", storeGrade: "جيدة جداً", storeWarranty: "بدون ضمان", desc: "ذاكرة 128GB، بطارية 92%.", phone: "963999888001", tg: "seller_sy50" },
       { id: 51, section: "store", title: "طقم كنب 7 مقاعد", price: 550, gov: "حلب", area: "حلب", condition: "مستعمل", storeCat: "منزل وأثاث", storeSub: "كنب وصالونات", storeType: "طقم كنب", storeSize: "7", storeMaterial: "مخمل", desc: "قماش مخمل، نظيف جداً.", phone: "963999888002", tg: "seller_sy51" },
@@ -3674,7 +3675,7 @@
     ];
 
     
-    const SEED_BY_ID={"1": "1549317661-bd32c8ce0db2", "2": "1621007947382-bb3c3994e3fb", "3": "1533473359331-0135ef1b58bf", "21": "1549317661-bd32c8ce0db2", "22": "1618843479313-40f8afb4b4d8", "60": "1486262715619-67b85e0b08d3", "61": "1486262715619-67b85e0b08d3", "62": "1449965408869-eaa3f722e40d", "4": "1522708323590-d24dbb6b0267", "8": "1522708323590-d24dbb6b0267", "9": "1497366216548-37526070297c", "10": "1600585154340-be6161a56a0c", "11": "1500382017468-9049fed747ef", "12": "1600607687939-ce8a6c25118c", "13": "1512917774080-9991f1c4c750", "14": "1441986300917-64674bd600d8", "15": "1502672260266-1c1ef2d93688", "16": "1600596542815-ffad4c1539a9", "17": "1564013799919-ab600027ffc6", "18": "1570129477492-45c003edd2be", "19": "1500076656116-558758c991c1", "20": "1580587771525-78b9dba3b914", "5": "1509391366360-2e959784a276", "30": "1585704032915-c3400ca199e7", "31": "1600518464441-9306b8f1b4b1", "32": "1498050108023-c5249f4df085", "33": "1509228468518-180dd4864904", "6": "1556911220-bff31c812dba", "40": "1587854692152-cbe660dbde88", "41": "1542838132-92c53300491e", "42": "1486262715619-67b85e0b08d3", "43": "1445205170230-053b83016050", "7": "1496181133206-80ce9b88a853", "50": "1592750475338-74cb14b21085", "51": "1555041469-a586c61ea9bc", "52": "1571175443880-49e1d25b2bc5", "70": "1517248135467-4c7edcad34c4", "71": "1568901346375-23c9450c58cd", "72": "1513104890138-7c749659a591"};
+    const SEED_BY_ID={"1": "1549317661-bd32c8ce0db2", "2": "1621007947382-bb3c3994e3fb", "3": "1533473359331-0135ef1b58bf", "21": "1549317661-bd32c8ce0db2", "22": "1618843479313-40f8afb4b4d8", "60": "1486262715619-67b85e0b08d3", "61": "1486262715619-67b85e0b08d3", "62": "1449965408869-eaa3f722e40d", "4": "1522708323590-d24dbb6b0267", "8": "1522708323590-d24dbb6b0267", "9": "1497366216548-37526070297c", "10": "1600585154340-be6161a56a0c", "11": "1500382017468-9049fed747ef", "12": "1600607687939-ce8a6c25118c", "13": "1512917774080-9991f1c4c750", "14": "1441986300917-64674bd600d8", "15": "1502672260266-1c1ef2d93688", "16": "1600596542815-ffad4c1539a9", "17": "1564013799919-ab600027ffc6", "18": "1570129477492-45c003edd2be", "19": "1500076656116-558758c991c1", "20": "1580587771525-78b9dba3b914", "5": "1509391366360-2e959784a276", "30": "1585704032915-c3400ca199e7", "31": "1600518464441-9306b8f1b4b1", "32": "1498050108023-c5249f4df085", "33": "1509228468518-180dd4864904", "6": "1556911220-bff31c812dba", "40": "1587854692152-cbe660dbde88", "41": "1542838132-92c53300491e", "42": "1486262715619-67b85e0b08d3", "43": "1445205170230-053b83016050", "7": "1496181133206-80ce9b88a853", "50": "1592750475338-74cb14b21085", "51": "1555041469-a586c61ea9bc", "52": "1571175443880-49e1d25b2bc5", "80": "1441986300917-64674bd600d8", "81": "1556910103-1c02745aae4d", "82": "1554224155-6726b3ff858f", "70": "1517248135467-4c7edcad34c4", "71": "1568901346375-23c9450c58cd", "72": "1513104890138-7c749659a591"};
     BASE_LISTINGS.forEach(l=>{l.isDemo=true;const u=SEED_BY_ID[l.id];if(u)l.images=[{image_url:'https://images.unsplash.com/photo-'+u+'?w=800&q=80',is_main:true}];});
     // Seeds without stored coords get their approximate area centre.
     BASE_LISTINGS.forEach(l => {
@@ -3742,11 +3743,6 @@
       // search and admin keep the SECTIONS order.
       const order = ["real_estate", "cars", "store", "restaurants", "services", "jobs", "shops"];
       $("topNav").innerHTML = order.map(id => {
-        if (id === "jobs") return `
-        <button class="nav-btn ${state.currentSection === "jobs" ? "active" : ""}" onclick="openJobsSoon()"
-          ${state.currentSection === "jobs" ? 'aria-current="page"' : ""}>
-          <i data-lucide="briefcase"></i> بوابة العمل <span class="count">قريباً</span>
-        </button>`;
         const s = SECTIONS.find(x => x.id === id);
         return `<button class="nav-btn ${state.currentSection === s.id ? "active" : ""}" onclick="openSection('${s.id}')"
           ${state.currentSection === s.id ? 'aria-current="page"' : ""}>
@@ -3773,25 +3769,12 @@
         <div class="portal-body">
           <div class="portal-top">
             <div class="portal-title">${s.title}</div>
-            <span class="portal-count">${sectionCount(s.id)} ${s.id === "shops" ? "محل" : "إعلان"}</span>
+            <span class="portal-count">${sectionCount(s.id)} ${s.id === "shops" ? "محل" : s.id === "jobs" ? "فرصة عمل" : "إعلان"}</span>
           </div>
           <div class="portal-sub">${s.sub}</div>
         </div>
       </button>
-      `).join("") + `
-      <button class="portal-card has-img coming-soon" onclick="openJobsSoon()" aria-label="بوابة العمل (قريباً)">
-        <div class="portal-media">
-          <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=640&h=400&q=80&auto=format&fit=crop" alt="بوابة العمل (قريباً)" loading="lazy" width="640" height="400" decoding="async" onerror="this.style.display='none'" />
-          <div class="portal-icon"><i data-lucide="briefcase"></i></div>
-        </div>
-        <div class="portal-body">
-          <div class="portal-top">
-            <div class="portal-title">بوابة العمل (قريباً)</div>
-            <span class="portal-count">قريباً</span>
-          </div>
-          <div class="portal-sub">قسم جديد يُفتح قريباً</div>
-        </div>
-      </button>`;
+      `).join("");
       $("heroTotal").innerHTML = `<strong>${fmt(listings.length)}</strong> إعلان متوفر حالياً في ${new Set(listings.map(l => l.gov)).size} محافظات`;
       renderMovingAds();
       icons();
@@ -3802,8 +3785,8 @@
        sections, max 12. Duplicated once for a seamless loop; the copy is
        aria-hidden and not tabbable. Pauses on hover/touch/focus (CSS);
        prefers-reduced-motion shows a static scrollable row (CSS). */
-    function listingExpired(x){const d=(x&&x.details)||{};if(d.isBusinessProfile||x.section==="services"||x.section==="shops"||x.section==="restaurants"||x.offerType==="إيجار"||d.offerType==="إيجار")return false;const until=d.activeUntil?Date.parse(d.activeUntil):(x.createdAt||x.created_at?Date.parse(x.createdAt||x.created_at)+30*864e5:0);return until&&Date.now()>until;}
-function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.section==="restaurants"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
+    function listingExpired(x){const d=(x&&x.details)||{};const jd=d.jobDeadline||x.jobDeadline;if(x.section==="jobs"&&jd&&Date.parse(jd)<Date.now())return true;if(d.isBusinessProfile||x.section==="services"||x.section==="shops"||x.section==="restaurants"||x.offerType==="إيجار"||d.offerType==="إيجار")return false;const until=d.activeUntil?Date.parse(d.activeUntil):(x.createdAt||x.created_at?Date.parse(x.createdAt||x.created_at)+30*864e5:0);return until&&Date.now()>until;}
+function availBadge(item){if(!item||item.section==="services"||item.section==="shops"||item.section==="restaurants"||item.section==="jobs"||item.offerType==="إيجار"||(item.details&&item.details.isBusinessProfile))return "";const a=(item.details&&item.details.listingStatus)||item.listingStatus||"متوفر";const m={"متوفر":"badge-avail","محجوز":"badge-reserved","مباع":"badge-sold","غير متوفر مؤقتاً":"badge-unavail"};return `<span class="badge ${m[a]||"badge-avail"}">${esc(a)}</span>`;}
 function isFeaturedListing(item) {
       return !!item && item.featured === true;
     }
@@ -3908,7 +3891,6 @@ function isFeaturedListing(item) {
       const sec = $("heroSection").value;
       const gov = $("heroGov").value;
       const q = $("heroQuery").value;
-      if (sec === "jobs") { openJobsSoon(); return; }
       openSection(sec);
       $("filterGov").value = gov;
       populateDistrictSelect("filterGov", "filterDistrict", true);
@@ -3921,37 +3903,26 @@ function isFeaturedListing(item) {
       state.currentSection = null;
       hideRestaurantSuggestions();
       $("sectionView").classList.add("hidden");
-      $("jobsView").classList.add("hidden");
       $("homeView").classList.remove("hidden");
       renderTopNav();
       renderPortals();
     }
 
-    function openJobsSoon() {
-      state.currentSection = "jobs";
-      state.focusId = null;
-      hideRestaurantSuggestions();
-      $("homeView").classList.add("hidden");
-      $("sectionView").classList.add("hidden");
-      $("jobsView").classList.remove("hidden");
-      renderTopNav();
-      icons();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
 
     function openSection(sectionId) {
-      if (sectionId === "jobs") { openJobsSoon(); return; }
       state.currentSection = sectionId;
       state.focusId = null;
-      $("jobsView").classList.add("hidden");
       $("homeView").classList.add("hidden");
       $("sectionView").classList.remove("hidden");
       const sec = SECTIONS.find(s => s.id === sectionId);
       $("sectionHeading").innerHTML = `<i data-lucide="${sec.icon}"></i> ${sec.title}`;
-      $("filterQuery").placeholder = sectionId === "restaurants" ? "ابحث عن مطعم أو صنف… مثال: بيتزا" : sectionId === "store" ? "عن ماذا تبحث؟" : "ماذا تبحث؟";
+      $("filterQuery").placeholder = sectionId === "restaurants" ? "ابحث عن مطعم أو صنف… مثال: بيتزا" : sectionId === "store" ? "عن ماذا تبحث؟" : sectionId === "jobs" ? "ابحث عن وظيفة أو مجال… مثال: محاسب" : "ماذا تبحث؟";
       hideRestaurantSuggestions();
       $("priceGroup").classList.toggle("hidden", sectionId === "shops");
       $("chip_price").classList.toggle("hidden", sectionId === "shops");
+      const priceChipLabel = $("chip_price")?.querySelector("span"); if (priceChipLabel) priceChipLabel.textContent = sectionId === "jobs" ? "الراتب" : "السعر";
+      const priceTitle = $("priceGroup")?.querySelector(".filter-group-title"); if (priceTitle) priceTitle.textContent = sectionId === "jobs" ? "الراتب (USD)" : "السعر (USD)";
+      document.querySelectorAll('#sortBy option[value="price_asc"], #sortBy option[value="price_desc"]').forEach(o => { o.textContent = (sectionId === "jobs" ? "الراتب" : "السعر") + (o.value === "price_asc" ? ": الأقل أولاً" : ": الأعلى أولاً"); });
       closeFilterChips();
       $("fPriceMin").value = ""; $("fPriceMax").value = "";
       $("mapWrap").classList.remove("hidden");
@@ -4337,8 +4308,7 @@ function isFeaturedListing(item) {
       populateAreaSelect("filterGov", "filterArea", true, "filterDistrict");
 
       $("heroGov").innerHTML = `<option value="">كل المحافظات</option>` + govs.map(g => `<option value="${g}">${g}</option>`).join("");
-      $("heroSection").innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.title}</option>`).join("") +
-        `<option value="jobs">بوابة العمل (قريباً)</option>`;
+      $("heroSection").innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.title}</option>`).join("");
 
       $("pubGov").innerHTML = govs.map(g => `<option value="${g}">${g}</option>`).join("");
       populateDistrictSelect("pubGov", "pubDistrict", false);
@@ -5687,6 +5657,7 @@ function isFeaturedListing(item) {
       if (item.section === "services") return [itemProfessionGroup(item), itemProfessionLabel(item), item.serviceMode, item.availability].filter(Boolean).join(" • ");
       if (item.section === "shops") return [item.shopCat, item.delivery, item.shopHours].filter(Boolean).join(" • ");
       if (item.section === "restaurants") return [item.cuisine,item.deliveryMode,item.priceLevel,item.seating].filter(Boolean).join(" • ");
+      if (item.section === "jobs") return [item.employerName, item.jobCategory, item.jobType, item.jobWorkMode, item.jobExperience].filter(Boolean).join(" • ");
       if (item.section === "store") return [canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.delivery].filter(Boolean).join(" • ");
       return "";
     }
@@ -5807,7 +5778,7 @@ function isFeaturedListing(item) {
       const qRaw = normalizeDigits($("filterQuery").value).trim().toLowerCase();
       const q = item.section === "restaurants" ? restaurantSearchTerm(qRaw) : qRaw;
       if (q) {
-        const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.storeType, item.storeGender, item.storeAge, item.storeSize, item.storeCapacity, item.storeSpec, item.storeMaterial, item.storeColor, item.storeGrade, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, isPart(item) ? "قطعة غيار قطع غيار" : ""];
+        const rawFields = [item.title, item.desc, item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.storeType, item.storeGender, item.storeAge, item.storeSize, item.storeCapacity, item.storeSpec, item.storeMaterial, item.storeColor, item.storeGrade, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, item.employerName, item.jobCategory, item.jobType, item.jobWorkMode, item.jobExperience, item.jobEducation, item.jobSalaryPeriod, item.jobRequirements, item.jobBenefits, isPart(item) ? "قطعة غيار قطع غيار" : ""];
         let hay = rawFields.filter(Boolean).concat(rawFields.filter(Boolean).map(v => tPhrase(String(v)))).join(" ").toLowerCase();
         if (item.section === "restaurants") hay = normalizeAr(hay);
         if (!hay.includes(q)) return false;
@@ -5929,6 +5900,7 @@ function isFeaturedListing(item) {
     }
 
     function priceLabel(item) {
+      if (item.section === "jobs") return item.price > 0 ? `$${fmt(item.price)} <small>/ ${esc(item.jobSalaryPeriod || "شهرياً")}</small>` : `<span>الراتب حسب الاتفاق</span>`;
       if (item.section === "restaurants" && item.price > 0) return `<span>تبدأ من $${fmt(item.price)}</span>`;
       if (isBusinessProfile(item)) return `<span>حسب الاتفاق</span>`;
       if (item.section === "shops") return `<span>دليل محلات</span>`;
@@ -5943,6 +5915,7 @@ function isFeaturedListing(item) {
       const p = item.price;
       if (!(p > 0)) return "حسب الاتفاق";
       const s = p >= 1000 ? `${(p / 1000).toFixed(p >= 10000 ? 0 : 1).replace(/\.0$/, "")}k$` : `${p}$`;
+      if (item.section === "jobs") return s + "/" + ({"شهرياً":"شهر","أسبوعياً":"أسبوع","يومياً":"يوم","بالساعة":"ساعة"}[item.jobSalaryPeriod] || "شهر");
       return item.offerType === "إيجار" ? `${s}/ش` : s;
     }
 
@@ -5960,6 +5933,8 @@ function isFeaturedListing(item) {
       if (item && item.section === "restaurants")
         return { text: item.title || "مطعم", noI18n: true, restaurant: true,
           html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2"/><path d="M8 2v20"/><path d="M20 15V2a5 5 0 0 0-3 5v6a2 2 0 0 0 2 2h1Zm0 0v7"/></svg>' };
+      if (item && item.section === "jobs")
+        return { text: truncateMapLabel(zoom >= 12 && item.employerName ? item.employerName : (item.jobCategory || item.title || "فرصة عمل")), noI18n: zoom >= 12 && !!item.employerName };
       if (!item || item.section !== "services")
         return { text: shortPrice(item), noI18n: false };
       const profession = canonicalProfession(item.serviceCat);
@@ -6041,7 +6016,7 @@ function isFeaturedListing(item) {
         && (secId !== "restaurants" || isBusinessProfile(l))
         && (secId !== "cars" || carKindOf(l) === state.carKind)
         && (secId !== "real_estate" || propGroupOf(l) === state.reGroup)).length;
-      const unit = secId === "restaurants" ? "مطعم" : secId === "shops" ? "محل" : secId === "real_estate" ? "عقار" : secId === "store" ? "منتج" : secId === "services" ? "خدمة"
+      const unit = secId === "restaurants" ? "مطعم" : secId === "shops" ? "محل" : secId === "real_estate" ? "عقار" : secId === "store" ? "منتج" : secId === "services" ? "خدمة" : secId === "jobs" ? "فرصة عمل"
         : (secId === "cars" && state.carKind === "part") ? "قطعة" : "سيارة";
       if (secId === "cars") renderCarKindTabs();
       if (secId === "real_estate") renderReHierarchy();
@@ -6075,7 +6050,8 @@ function isFeaturedListing(item) {
         if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
       if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
         if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
-        if (item.section === "store") specs.push(canonicalStoreSub(item) || canonicalStoreCat(item), item.storeBrand, item.storeModel, item.storeType, item.storeCapacity, item.storeSize, item.storeColor, item.storeGrade ? "درجة الاستعمال: " + item.storeGrade : "", item.storeWarranty, item.delivery);
+        if (item.section === "jobs") specs.push(item.employerName, item.jobCategory, item.jobType, item.jobWorkMode, item.jobExperience, item.jobEducation, item.jobVacancies ? item.jobVacancies + " شواغر" : "", item.jobDeadline ? "آخر موعد: " + item.jobDeadline : "");
+      if (item.section === "store") specs.push(canonicalStoreSub(item) || canonicalStoreCat(item), item.storeBrand, item.storeModel, item.storeType, item.storeCapacity, item.storeSize, item.storeColor, item.storeGrade ? "درجة الاستعمال: " + item.storeGrade : "", item.storeWarranty, item.delivery);
         const specHtml = specs.filter(Boolean).map(s => `<span class="badge badge-neutral">${esc(s)}</span>`).join("");
         const condClass = String(item.condition).includes("لا ضمان") ? "badge-warn" : "badge-ok";
         const distBadge = dist != null ? `<span class="badge badge-dist">${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}</span>` : "";
@@ -6102,7 +6078,7 @@ function isFeaturedListing(item) {
               <p class="meta desc">${esc(item.desc)}</p>
             </div>
             <div class="card-actions" onclick="event.stopPropagation()">
-              <button class="btn-primary" onclick="openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
+              <button class="btn-primary" onclick="openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>
               ${favoriteBtnHtml(item.id)}
               <button type="button" class="btn-secondary btn-sm" onclick="shareListing('${esc(item.id)}',this)" aria-label="مشاركة الإعلان" title="مشاركة الإعلان"><i data-lucide="share-2"></i></button>
               ${mapBtn}
@@ -7785,7 +7761,12 @@ function isFeaturedListing(item) {
       store: () => STORE_CATEGORIES.map(c => ({
         label: c.id, base: { storeCat: c.id },
         leaves: c.subs.map(v => ({ label: v, f: { storeCat: c.id, storeSub: v } }))
-      }))
+      })),
+      jobs: () => [
+        { label: "مجال العمل", leaves: OPTIONS.jobCategory.map(v => ({ label: v, f: { jobCategory: v } })) },
+        { label: "نوع الدوام", leaves: OPTIONS.jobType.map(v => ({ label: v, f: { jobType: v } })) },
+        { label: "مكان العمل", leaves: OPTIONS.jobWorkMode.map(v => ({ label: v, f: { jobWorkMode: v } })) }
+      ]
     };
 
     function menuLoc() { return { gov: $("menuGov").value, area: $("menuArea").value }; }
@@ -7825,11 +7806,7 @@ function isFeaturedListing(item) {
             </div>
           </details>`).join("")}
         </details>`;
-      }).join("") + `
-        <details>
-          <summary><span class="s-left"><i data-lucide="briefcase"></i> بوابة العمل (قريباً)</span><i data-lucide="chevron-down" class="chev"></i></summary>
-          <div class="menu-leaves"><button type="button" class="leaf all" onclick="closeMenu();openJobsSoon()">العمل جاري على تطوير الصفحة</button></div>
-        </details>`;
+      }).join("");
       icons();
     }
 
@@ -8268,14 +8245,20 @@ function isFeaturedListing(item) {
     // for the technician, shops directory for a business profile,
     // restaurants profile-only. Jobs (when opened) is employer-only:
     // posting a vacancy, never a job-seeker ad.
+    function isEmployerAccount() {
+      if (typeof isModerator === "function" && isModerator()) return true;
+      const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
+      return ["technician", "store", "realEstateOffice", "carOffice", "restaurant"].includes(type);
+    }
     function publishSectionsForAccount() {
       const sale = ["cars", "real_estate", "store"];
       if (typeof isModerator === "function" && isModerator())
         return SECTIONS.map(s => s.id).filter(id => id !== "restaurants");
       const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
-      if (type === "technician") return [...sale, "services"];
-      if (["store", "realEstateOffice", "carOffice"].includes(type)) return [...sale, "shops"];
-      return sale; // private (and any unknown type): sale only
+      if (type === "technician") return [...sale, "services", "jobs"];
+      if (["store", "realEstateOffice", "carOffice"].includes(type)) return [...sale, "shops", "jobs"];
+      if (type === "restaurant") return ["jobs"];
+      return sale; // private (and any unknown type): sale only, never jobs
     }
     function canPublishSection(sec) {
       return publishSectionsForAccount().includes(sec);
@@ -8291,11 +8274,13 @@ function isFeaturedListing(item) {
       const hint = $("pubAccountHint");
       if (hint) {
         const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
-        hint.textContent = type === "technician"
-          ? "تقدر تنشر خدمة بمهنتك، أو سيارة / بيت / شي للبيع."
+        hint.textContent = type === "restaurant"
+          ? "بوابة العمل لأصحاب العمل فقط: انشر فرصة عمل عندك، وليس إعلان باحث عن عمل."
+          : type === "technician"
+          ? "تقدر تنشر خدمة بمهنتك، أو سيارة / بيت / شي للبيع، أو فرصة عمل بصفتك صاحب عمل."
           : type
-          ? "تقدر تنشر إعلانات بيع، وإعلاناً في دليل المحلات."
-          : "حسابك خاص: انشر سيارة أو بيت أو شي للبيع بالمتجر — بدون تحويل لحساب تجاري. الخدمات للفني، ودليل المحلات للملف التجاري.";
+          ? "تقدر تنشر إعلانات بيع، وإعلاناً في دليل المحلات، وفرصة عمل بصفتك صاحب عمل."
+          : "حسابك خاص: انشر سيارة أو بيت أو شي للبيع بالمتجر — بدون تحويل لحساب تجاري. الخدمات للفني، ودليل المحلات للملف التجاري، وبوابة العمل لأصحاب العمل فقط.";
       }
     }
     function handlePublishClick() {
@@ -8304,8 +8289,11 @@ function isFeaturedListing(item) {
       ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); if (typeof loadMemberProfile === "function") await loadMemberProfile().catch(()=>{}); const biz=accountBusinessRow();
         // Restaurants never publish ads: edit the restaurant profile
         // (offers + menu inside it), or register as a restaurant.
-        if (isRestaurantAccount()) { openAccountPanel(); return; }
-        if (state.currentSection === "jobs") { openJobsSoon(); return; }
+        if (isRestaurantAccount() && state.currentSection !== "jobs") { openAccountPanel(); return; }
+        if (state.currentSection === "jobs" && !canPublishSection("jobs")) {
+          alert("بوابة العمل لأصحاب العمل فقط. الحساب الخاص أو الباحث عن عمل لا ينشر إعلاناً هنا؛ سجّل حساباً تجارياً لتنشر فرصة عمل عندك.");
+          return;
+        }
         if (state.currentSection === "restaurants") {
           if (hasBusinessProfile()) { openAccountPanel(); return; }
           openBizModal("restaurant"); return;
@@ -8685,17 +8673,17 @@ function isFeaturedListing(item) {
         real_estate: "مثال: شقة 120 م² للبيع في دمشق",
         services: "مثال: صيانة وتركيب منظومة طاقة شمسية",
         shops: "مثال: متجر الأمل للأدوات المنزلية", restaurants: "مثال: مطعم الياسمين الشامي",
-        store: "مثال: هاتف سامسونج بحالة ممتازة"
+        store: "مثال: هاتف سامسونج بحالة ممتازة", jobs: "مثال: مطلوب بائع لمتجر في حلب"
       };
       $("pubTitle").placeholder = titleExamples[sec] || "اكتب عنواناً مناسباً للإعلان";
       // Shops are a directory (no price); condition has no filter for
       // shops/services, so neither field is asked there.
       $("pubPriceWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants");
       // Services are a person's trade, not a product: the fee is optional.
-      $("pubPrice").required = sec !== "shops" && sec !== "restaurants" && sec !== "services";
-      $("pubPriceLabel").textContent = sec === "services" ? "أجرة/سعر الخدمة (اختياري)" : "السعر (USD)";
-      $("pubConditionWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || sec === "store");
-      $("pubStatusWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || (sec==="real_estate" && state.pubReOffer==="إيجار"));
+      $("pubPrice").required = sec !== "shops" && sec !== "restaurants" && sec !== "services" && sec !== "jobs";
+      $("pubPriceLabel").textContent = sec === "services" ? "أجرة/سعر الخدمة (اختياري)" : sec === "jobs" ? "الراتب (USD، اختياري إذا حسب الاتفاق)" : "السعر (USD)";
+      $("pubConditionWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || sec === "store" || sec === "jobs");
+      $("pubStatusWrap").classList.toggle("hidden", sec === "shops" || sec === "restaurants" || sec === "services" || sec === "jobs" || (sec==="real_estate" && state.pubReOffer==="إيجار"));
       const carBox = $("publishCarFields");
       carBox.classList.toggle("hidden", sec !== "cars");
       if (sec === "cars") {
@@ -8781,6 +8769,17 @@ function isFeaturedListing(item) {
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubShopHours", "ساعات العمل", OPTIONS.shopHours)}</div>`;
       } else if (sec === "restaurants") {
         extra.innerHTML = `<div class="empty">المطاعم ما بتنشر إعلانات. العروض وقائمة الطعام بينحطوا داخل ملف المطعم من «تعديل ملف المطعم».</div>`;
+      } else if (sec === "jobs") {
+        extra.innerHTML = `<div class="empty" style="margin-bottom:12px">بوابة العمل لأصحاب العمل فقط: انشر فرصة عمل عندك، وليس إعلان باحث عن عمل.</div>
+          <div class="field"><label for="pubEmployerName">اسم صاحب العمل / الشركة</label><input id="pubEmployerName" maxlength="80" placeholder="مثال: متجر النور" /></div>
+          <div class="row-2">${selectField("pubJobCategory", "مجال الشغل", OPTIONS.jobCategory)}${selectField("pubJobType", "الدوام", OPTIONS.jobType)}</div>
+          <div class="pub-extra-specs"><div class="field"><label>تفاصيل إضافية (اختياري)</label></div>
+          <div class="row-2">${selectField("pubJobWorkMode", "مكان الشغل", OPTIONS.jobWorkMode, "اختياري")}${selectField("pubJobSalaryPeriod", "الراتب كل قديش", OPTIONS.jobSalaryPeriod, "اختياري")}</div>
+          <div class="row-2">${selectField("pubJobExperience", "الخبرة", OPTIONS.jobExperience, "اختياري")}${selectField("pubJobEducation", "الشهادة", OPTIONS.jobEducation, "اختياري")}</div></div>
+          <div class="row-2"><div class="field"><label for="pubJobVacancies">عدد الشواغر</label><input type="number" id="pubJobVacancies" min="1" max="1000" placeholder="1" /></div>
+          <div class="field"><label for="pubJobDeadline">آخر موعد للتقديم (اختياري)</label><input type="date" id="pubJobDeadline" /></div></div>
+          <div class="field"><label for="pubJobRequirements">المتطلبات (اختياري)</label><textarea id="pubJobRequirements" rows="3" maxlength="600" placeholder="مثال: خبرة بالمبيعات، إتقان Excel"></textarea></div>
+          <div class="field"><label for="pubJobBenefits">المزايا (اختياري)</label><textarea id="pubJobBenefits" rows="2" maxlength="400" placeholder="مثال: بدل مواصلات، وجبة غداء"></textarea></div>`;
       } else if (sec === "store") {
         extra.innerHTML = `<div class="pub-store" id="pubStoreFunnel"></div>`;
         renderPubStore();
@@ -8864,13 +8863,13 @@ function isFeaturedListing(item) {
       if (empty(v.area)) miss("pubArea", "المدينة / الناحية / البلدة");
       if (empty(v.title)) miss("pubTitle", "عنوان الإعلان");
       if (v.section !== "shops") {
-        const priceName = v.section === "services" ? "أجرة/سعر الخدمة (اختياري)" : "السعر (USD)";
-        if (empty(v.price) && v.section !== "services") miss("pubPrice", priceName);
+        const priceName = v.section === "services" ? "أجرة/سعر الخدمة (اختياري)" : v.section === "jobs" ? "الراتب (USD، اختياري إذا حسب الاتفاق)" : "السعر (USD)";
+        if (empty(v.price) && v.section !== "services" && v.section !== "jobs") miss("pubPrice", priceName);
         else if (!empty(v.price) && (!isFinite(num(v.price)) || num(v.price) < 0))
           bad("pubPrice", priceName, "(يجب أن يكون رقماً 0 أو أكثر)");
       }
       const part = v.section === "cars" && v.carKind === "part";
-      if (v.section !== "shops" && v.section !== "services" && !part && empty(v.condition))
+      if (v.section !== "shops" && v.section !== "services" && v.section !== "jobs" && !part && empty(v.condition))
         miss("pubCondition", "الحالة والضمان");
       if (v.section === "cars") {
         if (part) {
@@ -8927,6 +8926,14 @@ function isFeaturedListing(item) {
         if (empty(v.cuisine)) miss("pubCuisine", "نوع المطعم");
         if (empty(v.deliveryMode)) miss("pubDeliveryMode", "التوصيل / الاستلام");
         if (!v.menuCount) miss("pubMenuRows", "قائمة الطعام (صنف وسعر على الأقل)");
+      } else if (v.section === "jobs") {
+        if (empty(v.employerName)) miss("pubEmployerName", "اسم صاحب العمل / الشركة");
+        if (!OPTIONS.jobCategory.includes(v.jobCategory)) miss("pubJobCategory", "مجال الشغل");
+        if (!OPTIONS.jobType.includes(v.jobType)) miss("pubJobType", "الدوام");
+        if (!empty(v.jobVacancies) && (!isFinite(num(v.jobVacancies)) || num(v.jobVacancies) < 1 || num(v.jobVacancies) > 1000))
+          bad("pubJobVacancies", "عدد الشواغر", "(بين 1 و1000)");
+        if (!empty(v.jobDeadline) && isNaN(Date.parse(v.jobDeadline)))
+          bad("pubJobDeadline", "آخر موعد للتقديم (اختياري)", "(تاريخ غير صحيح)");
       } else if (v.section === "store") {
         if (!OPTIONS.storeCat.includes(v.storeCat)) miss("pubStoreCat", "الفئة");
         else if (!storeSubsOf(v.storeCat).includes(v.storeSub)) miss("pubStoreSub", "القسم الفرعي");
@@ -9078,7 +9085,7 @@ function isFeaturedListing(item) {
     async function submitNewListing(e) {
       e.preventDefault();
       if (!requireRealAccount("publish")) return;
-      if ($("pubSection").value === "restaurants" || isRestaurantAccount()) {
+      if ($("pubSection").value === "restaurants" || (isRestaurantAccount() && $("pubSection").value !== "jobs")) {
         closeModal("publishModal"); openAccountPanel(); return;
       }
       const editingSameSection = completeState.editingId && completeState.editingRow &&
@@ -9086,7 +9093,7 @@ function isFeaturedListing(item) {
       if (!editingSameSection && !canPublishSection($("pubSection").value)) {
         refreshPublishSectionOptions("cars");
         renderPublishFields();
-        setPubStatus("error", tPhrase("هذا القسم لملف تجاري/فني. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر بدون تحويل."));
+        setPubStatus("error", tPhrase($("pubSection").value === "jobs" ? "بوابة العمل لأصحاب العمل فقط، وليس للباحثين عن عمل." : "هذا القسم لملف تجاري/فني. بالحساب الخاص تقدر تنشر سيارة أو بيت أو شي للبيع بالمتجر بدون تحويل."));
         return;
       }
       await classifyImageList(pubImages, () =>
@@ -9141,6 +9148,10 @@ function isFeaturedListing(item) {
         rooms: fv("pubRooms"), size: fv("pubSize"), floor: fv("pubFloor"), frontage: fv("pubFrontage"), baths: fv("pubBaths"), buildingYear: fv("pubBuildingYear"),
         professionGroup: fv("pubProfessionGroup"), serviceCat: fv("pubServiceCat"), professionType: fv("pubProfessionType"), serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "),
         shopCat: fv("pubShopCat"), delivery: fv("pubDelivery"), cuisine: fv("pubCuisine"), deliveryMode: fv("pubDeliveryMode"), menuCount: sec==="restaurants" ? collectMenu("pub").length : 1,
+        employerName: fv("pubEmployerName"), jobCategory: fv("pubJobCategory"), jobType: fv("pubJobType"),
+        jobWorkMode: fv("pubJobWorkMode"), jobSalaryPeriod: fv("pubJobSalaryPeriod"),
+        jobExperience: fv("pubJobExperience"), jobEducation: fv("pubJobEducation"),
+        jobVacancies: fv("pubJobVacancies"), jobDeadline: fv("pubJobDeadline"),
         storeCat: state.pubStore.cat, storeSub: state.pubStore.sub,
         storeValues: state.pubStore.values, storeDelivery: state.pubStore.delivery,
         phoneRaw, videoRaw: $("pubVideo").value.trim(), villageProblem,
@@ -9172,7 +9183,7 @@ function isFeaturedListing(item) {
         village,
         title,
         price: Math.max(0, Number(normalizeDigits($("pubPrice").value) || 0)),
-        condition: (sec === "shops" || sec === "restaurants" || sec === "services") ? ""
+        condition: (sec === "shops" || sec === "restaurants" || sec === "services" || sec === "jobs") ? ""
           : sec === "store" ? state.pubStore.condition : $("pubCondition").value,
         desc: $("pubDesc").value.trim().slice(0, 600),
         seller: String((memberProfile && memberProfile.display_name) ||
@@ -9254,6 +9265,21 @@ function isFeaturedListing(item) {
         Object.assign(item, { shopCat: val("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
       } else if (sec === "restaurants") {
         Object.assign(item, collectRestaurant("pub"));
+      } else if (sec === "jobs") {
+        Object.assign(item, {
+          employerName: String(val("pubEmployerName") || "").replace(/[<>]/g, "").trim().slice(0, 80),
+          jobCategory: pickOption(OPTIONS.jobCategory, val("pubJobCategory")),
+          jobType: pickOption(OPTIONS.jobType, val("pubJobType")),
+          jobWorkMode: pickOption(OPTIONS.jobWorkMode, val("pubJobWorkMode")),
+          jobSalaryPeriod: pickOption(OPTIONS.jobSalaryPeriod, val("pubJobSalaryPeriod")) || "شهرياً",
+          jobExperience: pickOption(OPTIONS.jobExperience, val("pubJobExperience")),
+          jobEducation: pickOption(OPTIONS.jobEducation, val("pubJobEducation")),
+          jobVacancies: numInRange(normalizeDigits(val("pubJobVacancies")), 1, 1000) || 1,
+          jobDeadline: /^\d{4}-\d{2}-\d{2}$/.test(val("pubJobDeadline") || "") ? val("pubJobDeadline") : undefined,
+          jobRequirements: String(val("pubJobRequirements") || "").replace(/[<>]/g, "").trim().slice(0, 600) || undefined,
+          jobBenefits: String(val("pubJobBenefits") || "").replace(/[<>]/g, "").trim().slice(0, 400) || undefined
+        });
+        if (item.jobSalaryPeriod === "حسب الاتفاق") item.price = 0;
       } else if (sec === "store") {
         item.storeCat = state.pubStore.cat;
         item.storeSub = state.pubStore.sub;
@@ -9263,8 +9289,8 @@ function isFeaturedListing(item) {
         item.delivery = OPTIONS.delivery.includes(state.pubStore.delivery) ? state.pubStore.delivery : undefined;
       }
 
-      if(sec!=="services"&&sec!=="shops"&&sec!=="restaurants"&&!(sec==="real_estate"&&val("pubOfferType")==="إيجار")) item.listingStatus=val("pubListingStatus")||"متوفر";
-      const pubMod = moderationCheck([item.title, item.desc, item.seller, item.servicesOffered]);
+      if(sec!=="services"&&sec!=="shops"&&sec!=="restaurants"&&sec!=="jobs"&&!(sec==="real_estate"&&val("pubOfferType")==="إيجار")) item.listingStatus=val("pubListingStatus")||"متوفر";
+      const pubMod = moderationCheck([item.title, item.desc, item.seller, item.servicesOffered, item.employerName, item.jobRequirements, item.jobBenefits]);
       if (pubMod.blocked.length) {
         setPubStatus("error", tPhrase(moderationBlockedMessage()));
         markPublishProblems([{ id: "pubTitle", label: "عنوان الإعلان", kind: "invalid" },
@@ -9333,7 +9359,7 @@ function isFeaturedListing(item) {
     const SUPABASE_URL = "https://akfqmuyuqwibtkqazntj.supabase.co";
     const SUPABASE_KEY = "sb_publishable_Ov8sYKn-QR9o0_Veh0i1Xw_MdgYhxBF";
     const SUPABASE_BUCKET = "listing-images";
-    const ALLOWED_SECTIONS = ["cars", "real_estate", "services", "shops", "restaurants", "store"];
+    const ALLOWED_SECTIONS = ["cars", "real_estate", "services", "shops", "restaurants", "jobs", "store"];
     const MAX_PUB_IMAGES = 8;
     const MAX_IMAGE_BYTES = 8 * 1024 * 1024;      // largest original file accepted for selection
     const MAX_IMAGE_DIM = 1600;                    // stored images: max width/height (medium size)
@@ -9455,7 +9481,7 @@ function isFeaturedListing(item) {
         price: Number(row.price) || 0,
         gov: String(row.governorate || ""),
         area: String(row.city || ""),
-        condition: (row.section === "shops" || row.section === "services")
+        condition: (row.section === "shops" || row.section === "services" || row.section === "jobs")
           ? String(d.condition || "")
           : (d.kind === "part" && OPTIONS.partCondition.includes(d.partCondition))
             ? d.partCondition : String(d.condition || "جديد"),
@@ -9493,6 +9519,16 @@ function isFeaturedListing(item) {
         delivery: OPTIONS.delivery.includes(d.delivery) ? d.delivery : undefined,
         cuisine: OPTIONS.cuisine.includes(d.cuisine) ? d.cuisine : undefined, deliveryMode: OPTIONS.deliveryMode.includes(d.deliveryMode) ? d.deliveryMode : undefined,
         priceLevel: OPTIONS.priceLevel.includes(d.priceLevel) ? d.priceLevel : undefined, seating: OPTIONS.seating.includes(d.seating) ? d.seating : undefined,
+        employerName: String(d.employerName||"").replace(/[<>]/g,"").trim().slice(0,80),
+        jobCategory: OPTIONS.jobCategory.includes(d.jobCategory) ? d.jobCategory : undefined,
+        jobType: OPTIONS.jobType.includes(d.jobType) ? d.jobType : undefined,
+        jobWorkMode: OPTIONS.jobWorkMode.includes(d.jobWorkMode) ? d.jobWorkMode : undefined,
+        jobExperience: OPTIONS.jobExperience.includes(d.jobExperience) ? d.jobExperience : undefined,
+        jobEducation: OPTIONS.jobEducation.includes(d.jobEducation) ? d.jobEducation : undefined,
+        jobSalaryPeriod: OPTIONS.jobSalaryPeriod.includes(d.jobSalaryPeriod) ? d.jobSalaryPeriod : "شهرياً",
+        jobVacancies: numInRange(d.jobVacancies,1,1000), jobDeadline: /^\d{4}-\d{2}-\d{2}$/.test(d.jobDeadline||"") ? d.jobDeadline : undefined,
+        jobRequirements: String(d.jobRequirements||"").replace(/[<>]/g,"").trim().slice(0,600),
+        jobBenefits: String(d.jobBenefits||"").replace(/[<>]/g,"").trim().slice(0,400),
         deliveryFee: numInRange(d.deliveryFee,0,1000), minOrder: numInRange(d.minOrder,0,10000),
         deliveryTime: String(d.deliveryTime||"").replace(/[<>]/g,"").slice(0,40), deliveryPlatform: String(d.deliveryPlatform||"").replace(/[<>]/g,"").slice(0,60),
         deliveryPlatformUrl: /^https?:\/\//i.test(d.deliveryPlatformUrl||"") ? String(d.deliveryPlatformUrl).slice(0,300) : "", menuItems: sanitizeMenuItems(d.menuItems), restaurantOffers: sanitizeRestaurantOffers(d.restaurantOffers),
@@ -10369,7 +10405,7 @@ function isFeaturedListing(item) {
           d.village, d.bizType, d.serviceCat, d.profession, d.professionType,
           d.cuisine, d.storeCat, d.storeSub, d.storeBrand, d.storeModel, d.storeType,
           d.storeSize, d.storeCapacity, d.storeSpec, d.storeColor, d.storeGrade,
-          d.whatsappPhone, d.moderation_flag, d.moderation_reason
+          d.employerName, d.jobCategory, d.jobType, d.jobWorkMode, d.jobExperience, d.jobEducation, d.jobRequirements, d.jobBenefits, d.whatsappPhone, d.moderation_flag, d.moderation_reason
         ], adminAdsState.query);
       });
       const rank = r => r.status === "rejected" ? 1 : 0;
@@ -10437,7 +10473,7 @@ function isFeaturedListing(item) {
         const hidden = rejected;
         const bizProfile = !!(row.details && row.details.isBusinessProfile === true);
         const date = approvalMode ? adminRequestDateTime(row.created_at) : String(row.created_at || "").slice(0, 10);
-        const price = Number(row.price) > 0 ? "$" + fmt(row.price) : tPhrase("السعر حسب الاتفاق");
+        const price = Number(row.price) > 0 ? "$" + fmt(row.price) + (row.section === "jobs" ? " / " + ((row.details && row.details.jobSalaryPeriod) || "شهرياً") : "") : tPhrase(row.section === "jobs" ? "الراتب حسب الاتفاق" : "السعر حسب الاتفاق");
         const flag = cleanModerationText(row.details && row.details.moderation_flag);
         const reason = cleanModerationText(row.details && row.details.moderation_reason);
         const gallery = imgs.length ? `<div class="admin-gallery">${imgs.map(i =>
@@ -10691,6 +10727,7 @@ function isFeaturedListing(item) {
       if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
       if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
         if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
+      if (item.section === "jobs") specs.push(item.employerName ? "صاحب العمل: " + item.employerName : "", item.jobCategory, item.jobType, item.jobWorkMode, item.jobExperience ? "الخبرة: " + item.jobExperience : "", item.jobEducation ? "المؤهل: " + item.jobEducation : "", item.jobVacancies ? item.jobVacancies + " شواغر" : "", item.jobDeadline ? "آخر موعد للتقديم: " + item.jobDeadline : "");
       if (item.section === "store") specs.push(canonicalStoreSub(item) || canonicalStoreCat(item), item.storeBrand, item.storeModel, item.storeType, item.storeCapacity, item.storeSize, item.storeColor, item.storeGrade ? "درجة الاستعمال: " + item.storeGrade : "", item.storeWarranty, item.delivery);
       return specs.filter(Boolean);
     }
@@ -10811,7 +10848,6 @@ function isFeaturedListing(item) {
       const q = params.get("q");
       if (!section && !q) { initialUrlHandled = true; return; }
       initialUrlHandled = true;
-      if (section === "jobs") { openJobsSoon(); return; }
       const sec = SECTIONS.some(x => x.id === section) ? section : "cars";
       openSection(sec);
       if (q) { $("filterQuery").value = q.slice(0, 120); renderListings(); }
@@ -11022,7 +11058,8 @@ function isFeaturedListing(item) {
       const phone = String(item.phone || "").replace(/[^0-9]/g, "");
       const sellerLine = (item.section === "services" || isBusinessProfile(item))
         ? `<div class="meta" style="margin-top:6px;"><button type="button" class="btn-secondary btn-sm" onclick="openProfile('${esc(item.id)}')"><i data-lucide="user"></i> <span data-no-i18n>${esc(isBusinessProfile(item) ? item.title : (item.seller || item.title))}</span> — ${isBusinessProfile(item) ? "ملف تجاري" : "الملف الشخصي"}</button></div>`
-        : (item.seller ? `<div class="meta" style="margin-top:6px;">البائع: <strong data-no-i18n>${esc(item.seller)}</strong>${item.emailVerified ? ` <span class="badge badge-part">بريد مؤكد</span>` : ""}</div>` : "");
+        : (item.section === "jobs" ? `<div class="meta" style="margin-top:6px;">صاحب العمل: <strong data-no-i18n>${esc(item.employerName || item.seller || "")}</strong>${item.emailVerified ? ` <span class="badge badge-part">بريد مؤكد</span>` : ""}</div>`
+        : (item.seller ? `<div class="meta" style="margin-top:6px;">البائع: <strong data-no-i18n>${esc(item.seller)}</strong>${item.emailVerified ? ` <span class="badge badge-part">بريد مؤكد</span>` : ""}</div>` : ""));
       const offered = sanitizeServicesOffered(item.servicesOffered);
       const offeredHtml = (item.section === "services" && offered.length)
         ? `<div style="margin-top:10px;"><strong>الخدمات التي يقدمها</strong><div class="badges" style="margin-top:6px;">${offered.map(x => `<span class="badge badge-neutral" data-no-i18n>${esc(x)}</span>`).join("")}</div></div>` : "";
@@ -11045,12 +11082,14 @@ function isFeaturedListing(item) {
         ${sellerLine}
         ${(callBtn||waBtn)?`<div style="margin-top:10px"><strong>للتواصل</strong><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${callBtn}${waBtn}</div></div>`:""}
         ${offeredHtml}
+        ${item.section === "jobs" && item.jobRequirements ? `<div style="margin-top:10px;"><strong>المتطلبات</strong><p class="meta" data-no-i18n style="white-space:pre-wrap;">${esc(item.jobRequirements)}</p></div>` : ""}
+        ${item.section === "jobs" && item.jobBenefits ? `<div style="margin-top:10px;"><strong>المزايا</strong><p class="meta" data-no-i18n style="white-space:pre-wrap;">${esc(item.jobBenefits)}</p></div>` : ""}
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
         <div class="detail-translate-row"><button type="button" class="btn-secondary" id="detailTranslateBtn" onclick="translateDetail()"><i data-lucide="languages"></i> ${detailTranslated ? "عرض الأصل" : "ترجمة الإعلان"}</button></div>
         ${videoHtml(item)}
         ${detailMapHtml(item)}
         <div class="detail-actions">
-          <button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> محادثة البائع</button>
+          <button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>
           ${tgBtn}
           ${favoriteBtnHtml(item.id)}
           <button type="button" class="btn-secondary" onclick="reportListing('${esc(item.id)}')"><i data-lucide="flag"></i> إبلاغ عن هذا الإعلان</button>
@@ -11294,7 +11333,7 @@ function isFeaturedListing(item) {
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "kind", "vehicleType", "partCat", "partCondition", "make", "model", "year", "mileage", "gear", "fuel", "body", "drive", "doors", "seats", "color", "power", "engine",
          "offerType", "propGroup", "propType", "deedType", "shares", "rooms", "floor", "frontage", "size", "sizeUnit", "furnished", "pool", "baths", "buildingYear", "heating", "balcony", "elevator", "parking", "garden", "seaView", "roadAccess", "water", "electricity", "lat", "lng", "locExact",
-         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "district", "emailVerified", "moderation_flag"]
+         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "district", "emailVerified", "moderation_flag"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         try {
         await sbFetch("/rest/v1/listings", {
@@ -12361,7 +12400,7 @@ function isFeaturedListing(item) {
         pubWater: item.water ? "yes" : "", pubElectricity: item.electricity ? "yes" : "",
         pubProfessionGroup: item.professionGroup, pubServiceMode: item.serviceMode,
         pubAvailability: item.availability, pubListingStatus: item.listingStatus || (item.details&&item.details.listingStatus) || "متوفر", pubShopCat: item.shopCat,
-        pubDelivery: item.delivery, pubShopHours: item.shopHours,
+        pubDelivery: item.delivery, pubShopHours: item.shopHours, pubEmployerName: item.employerName, pubJobCategory: item.jobCategory, pubJobType: item.jobType, pubJobWorkMode: item.jobWorkMode, pubJobSalaryPeriod: item.jobSalaryPeriod, pubJobExperience: item.jobExperience, pubJobEducation: item.jobEducation, pubJobVacancies: item.jobVacancies, pubJobDeadline: item.jobDeadline, pubJobRequirements: item.jobRequirements, pubJobBenefits: item.jobBenefits,
 pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: item.priceLevel, pubSeating: item.seating, pubShopHours: item.shopHours, pubDeliveryFee: item.deliveryFee, pubMinOrder: item.minOrder, pubDeliveryTime: item.deliveryTime, pubDeliveryPlatform: item.deliveryPlatform, pubDeliveryPlatformUrl: item.deliveryPlatformUrl };
       Object.entries(map).forEach(([k, v]) => setFieldValue(k, v));
       if (row.section === "cars") {
@@ -12416,7 +12455,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
        "size","sizeUnit","furnished","pool","baths","buildingYear","heating","balcony","elevator",
        "parking","garden","seaView","roadAccess","water","electricity","lat","lng","locExact",
        "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","availability", "listingStatus",
-       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty","village","whatsappPhone","district","emailVerified","moderation_flag"]
+       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty","village","whatsappPhone","district","emailVerified","moderation_flag"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return details;
     }
