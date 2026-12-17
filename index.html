@@ -630,8 +630,8 @@
     .pp-pin.rent { background: var(--brass); }
     .pp-pin.restaurant { width:38px;height:38px;padding:7px;border-radius:999px;display:flex;align-items:center;justify-content:center; }
     .pp-pin.restaurant svg { width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
-    .pp-pin.shop { width:38px;height:38px;padding:7px;border-radius:999px;display:flex;align-items:center;justify-content:center; }
-    .pp-pin.shop svg { width:22px;height:22px;stroke:#fff; }
+    .pp-pin.shop, .pp-pin.service { width:38px;height:38px;padding:7px;border-radius:999px;display:flex;align-items:center;justify-content:center; }
+    .pp-pin.shop svg, .pp-pin.service svg { width:22px;height:22px;stroke:#fff; }
     .pp-pin.approx { border-style: dashed; opacity: 0.88; }
     .pp-pin.exact { box-shadow: 0 0 0 3px rgba(184,134,43,0.45), 0 2px 6px rgba(0,0,0,0.25); }
     .view-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -5938,10 +5938,16 @@ function isFeaturedListing(item) {
       return chars.length > max ? chars.slice(0, max - 1).join("").trimEnd() + "…" : chars.join("");
     }
 
-    // Shops-directory markers: from far away an icon for the shop
-    // type (pharmacy cross, shirt, basket…), never a price — shops
-    // have no price, so «حسب الاتفاق» must not appear on their map.
-    // Zooming in (14+) replaces the icon with the shop name.
+    // Profile markers (shops, restaurants, services): from far away
+    // an icon for the type/profession (pharmacy cross, pizza, wrench…),
+    // never a price. Zooming in close (14+, where clustering has split
+    // to the single profile) replaces the icon with the profile name.
+    const PROFILE_NAME_ZOOM = 14;
+    function profileIconLabel(name, detail, icon, kind) {
+      return { text: truncateMapLabel(detail ? `${name} — ${detail}` : name, 60),
+        noI18n: true, [kind]: true,
+        html: `<i data-lucide="${icon}" aria-hidden="true"></i>` };
+    }
     const SHOP_MAP_ICONS = {
       "منزليات وأدوات": "armchair",
       "ملابس وأحذية": "shirt",
@@ -5957,23 +5963,55 @@ function isFeaturedListing(item) {
     };
     function shopMapMarkerLabel(item, zoom) {
       const name = item.title || item.seller || "محل";
-      if (zoom >= 14)
+      if (zoom >= PROFILE_NAME_ZOOM)
         return { text: truncateMapLabel(name), noI18n: true };
-      const icon = SHOP_MAP_ICONS[item.shopCat] || "store";
-      return { text: truncateMapLabel(item.shopCat ? `${name} — ${item.shopCat}` : name, 60),
-        noI18n: true, shop: true,
-        html: `<i data-lucide="${icon}" aria-hidden="true"></i>` };
+      return profileIconLabel(name, item.shopCat,
+        SHOP_MAP_ICONS[item.shopCat] || "store", "shop");
     }
 
-    // Services markers name the trade first (حداد، كهربائي منازل), not
-    // the price or «ملف تجاري». Once the visitor searches that trade
-    // (or the project name), or picks the profession filter, the marker
-    // switches to the business/project name; at zoom 12+ the project
-    // name always shows. Other sections show the price only.
+    const RESTAURANT_MAP_ICONS = {
+      "سوري / شامي": "utensils", "شاورما": "sandwich", "فلافل": "salad",
+      "مشاوي": "flame", "شرقي": "soup", "برغر وغربي": "beef",
+      "بيتزا وإيطالي": "pizza", "آسيوي": "cooking-pot",
+      "مأكولات بحرية": "fish", "فطور": "croissant",
+      "حلويات ومقهى": "cake-slice", "صحي": "leaf", "أخرى": "utensils"
+    };
+    function restaurantMapMarkerLabel(item, zoom) {
+      const name = item.title || item.seller || "مطعم";
+      if (zoom >= PROFILE_NAME_ZOOM)
+        return { text: truncateMapLabel(name), noI18n: true };
+      return profileIconLabel(name, item.cuisine,
+        RESTAURANT_MAP_ICONS[item.cuisine] || "utensils", "restaurant");
+    }
+
+    const PROFESSION_MAP_ICONS = {
+      "ميكانيكي": "wrench", "كهربائي": "zap", "دهان": "paint-roller",
+      "تكييف": "snowflake", "إطارات وبنشر": "circle-dot",
+      "غسيل وتلميع سيارات": "sparkles", "سباك": "droplets",
+      "نجار": "axe", "حداد": "hammer", "بلاط": "layout-grid",
+      "بناء/معلم عمار": "hard-hat", "ألمنيوم وزجاج": "app-window",
+      "جبصين وديكور": "paintbrush", "عزل أسطح": "layers",
+      "طاقة شمسية وبطاريات": "sun", "صيانة أجهزة منزلية": "washing-machine",
+      "تنظيف منازل": "spray-can", "تنظيف سجاد وكنب": "brush",
+      "خياط": "shirt", "طباخ وحلويات": "chef-hat", "بستنة وحدائق": "sprout",
+      "صيانة موبايلات": "smartphone", "صيانة كمبيوتر": "monitor",
+      "مبرمج": "code", "مصمم": "pen-tool", "مصور": "camera",
+      "نقل وعفش": "truck", "سائق خاص": "car", "توصيل طلبات": "package",
+      "حلاق": "scissors", "تجميل": "sparkles", "طبيب/عيادة": "stethoscope",
+      "طبيب أسنان": "cross", "صيدلية": "pill", "بيطري": "paw-print",
+      "علاج طبيعي": "heart-pulse", "مدرس خصوصي": "graduation-cap",
+      "محامي": "scale", "محاسب": "calculator", "مترجم": "languages",
+      "مهندس": "ruler", "معقب معاملات": "clipboard-list", "أخرى": "briefcase"
+    };
+
+    // Services markers show the profession icon from far away, not the
+    // price or «ملف تجاري». Once the visitor searches that trade (or
+    // the project name), or picks the profession filter, the marker
+    // switches to the business/project name; zooming in close (14+)
+    // always shows the name. Other sections show the price only.
     function mapMarkerLabel(item, zoom = 12) {
       if (item && item.section === "restaurants")
-        return { text: item.title || "مطعم", noI18n: true, restaurant: true,
-          html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2"/><path d="M8 2v20"/><path d="M20 15V2a5 5 0 0 0-3 5v6a2 2 0 0 0 2 2h1Zm0 0v7"/></svg>' };
+        return restaurantMapMarkerLabel(item, zoom);
       if (item && item.section === "shops")
         return shopMapMarkerLabel(item, zoom);
       if (item && item.section === "jobs")
@@ -5998,9 +6036,13 @@ function isFeaturedListing(item) {
         professionTerms.concat(professionTerms.map(v => tPhrase(String(v || "")))));
       const nameHit = matchesQuery([item.title, item.seller, projectName]);
       const filterHit = !!selectedProfession && profession === selectedProfession;
-      if ((zoom >= 12 || keywordHit || nameHit || filterHit) && projectName)
+      if ((zoom >= PROFILE_NAME_ZOOM || keywordHit || nameHit || filterHit) && projectName)
         return { text: truncateMapLabel(projectName), noI18n: true };
-      return { text: truncateMapLabel(professionText), noI18n: false };
+      const icon = type === "دراجات نارية" ? "bike"
+        : type === "شاحنات" ? "truck"
+        : (PROFESSION_MAP_ICONS[profession] || "briefcase");
+      return profileIconLabel(projectName || professionText,
+        projectName ? professionText : "", icon, "service");
     }
 
     let listingsPage = 1;
@@ -6551,7 +6593,7 @@ function isFeaturedListing(item) {
 
       plan.individuals.forEach(({ item, coord: c }) => {
         const markerLabel = mapMarkerLabel(item, zoom);
-        const cls = `pp-pin${markerLabel.restaurant ? " restaurant" : ""}${markerLabel.shop ? " shop" : ""}${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
+        const cls = `pp-pin${markerLabel.restaurant ? " restaurant" : ""}${markerLabel.shop ? " shop" : ""}${markerLabel.service ? " service" : ""}${item.offerType === "إيجار" ? " rent" : ""}${c.exact ? " exact" : " approx"}${String(state.focusId) === String(item.id) ? " focus" : ""}`;
         const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="${cls}"${markerLabel.noI18n ? " data-no-i18n" : ""} role="img" aria-label="${esc(markerLabel.text)}">${markerLabel.html || esc(markerLabel.text)}</div>` });
         const cover = coverImage(item);
         const marker = L.marker([c.lat, c.lng], { icon, title: markerLabel.text, keyboard: true })
