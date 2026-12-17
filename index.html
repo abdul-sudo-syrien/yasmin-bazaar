@@ -1363,7 +1363,7 @@
         <div class="search-sort-block">
           <div class="section-search">
             <label class="sr-only" for="filterQuery">بحث بالكلمات</label>
-            <input type="search" id="filterQuery" placeholder="ماذا تبحث؟" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="restaurantSuggest" aria-autocomplete="list" oninput="onFilterQueryInput()" onfocus="updateRestaurantSuggestions()" onkeydown="onFilterQueryKeydown(event)" onblur="hideRestaurantSuggestions()" />
+            <input type="search" id="filterQuery" placeholder="ماذا تبحث؟" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="restaurantSuggest" aria-autocomplete="list" oninput="onFilterQueryInput()" onfocus="updateSearchSuggestions()" onkeydown="onFilterQueryKeydown(event)" onblur="hideRestaurantSuggestions()" />
             <button type="button" class="search-clear" id="filterQueryClear" aria-label="مسح البحث" title="مسح البحث" hidden onclick="clearFilterQuery()">✕</button>
             <div class="search-suggest" id="restaurantSuggest" role="listbox" aria-label="اقتراحات البحث" hidden></div>
           </div>
@@ -4936,18 +4936,148 @@ function isFeaturedListing(item) {
           || a.value.localeCompare(b.value, "ar"))
         .slice(0, 8);
     }
-    function updateRestaurantSuggestions() {
+    /* Store search suggestions: typing a product word (e.g. لابتوب)
+       suggests searching inside its category/subcategory (إلكترونيات
+       ← لابتوبات). Picking one sets the funnel to that place and
+       opens its next precise list; ignoring it keeps plain keyword
+       search over the whole store. */
+    const STORE_SEARCH_ALIASES = {
+      "موبايلات": ["موبايل", "هاتف", "جوال", "تلفون", "phone", "mobile"],
+      "تابلت": ["تاب", "ايباد", "tablet", "ipad"],
+      "لابتوبات": ["لابتوب", "حاسوب محمول", "كمبيوتر محمول", "laptop", "notebook", "macbook"],
+      "كمبيوترات مكتبية": ["كمبيوتر", "حاسوب", "بي سي", "pc", "desktop"],
+      "تلفزيونات": ["تلفزيون", "تلفاز", "شاشة", "tv"],
+      "صوتيات": ["سماعات", "مكبر صوت", "سبيكر", "speaker"],
+      "كاميرات": ["كاميرا", "تصوير", "camera"],
+      "ألعاب فيديو": ["بلايستيشن", "اكس بوكس", "نينتندو", "playstation", "xbox"],
+      "ساعات ذكية وسماعات": ["ساعة ذكية", "ايربودز", "airpods", "smartwatch"],
+      "ملحقات وإكسسوارات": ["شاحن", "كفر", "جراب", "وصلة"],
+      "أجهزة منزلية": ["براد", "ثلاجة", "غسالة", "مكيف", "فرن", "غاز", "مكنسة", "مايكروويف"],
+      "كنب وصالونات": ["كنب", "كنبة", "صالون", "أريكة", "sofa"],
+      "غرف نوم": ["سرير", "تخت", "خزانة", "فرشة"],
+      "طاولات وكراسي": ["طاولة", "كرسي", "مكتب"],
+      "مطبخ وحمام": ["مطبخ", "حمام", "مغسلة"],
+      "ديكور وإضاءة": ["ديكور", "إضاءة", "لمبة", "ثريا"],
+      "سجاد وستائر": ["سجاد", "سجادة", "ستائر", "برداية"],
+      "حديقة وخارجي": ["حديقة", "شواء", "منقل"],
+      "ملابس رجالية": ["قميص", "بنطلون", "جاكيت رجالي"],
+      "ملابس نسائية": ["فستان", "عباية", "جاكيت نسائي"],
+      "أحذية": ["حذاء", "بوط", "صندل", "شوز", "shoes"],
+      "حقائب": ["حقيبة", "شنطة", "جزدان"],
+      "ساعات وإكسسوارات": ["ساعة", "نظارة", "حزام"],
+      "أزياء تقليدية": ["عباية", "جلابية", "ثوب"],
+      "عربات وكراسي": ["عربة أطفال", "عرباية", "كرسي أطفال"],
+      "ألعاب أطفال": ["لعبة", "ألعاب", "دمية"],
+      "ملابس أطفال": ["ملابس أطفال", "بيبي"],
+      "مستلزمات رضّع": ["رضيع", "حفاضات", "بيبرونة"],
+      "غرف أطفال": ["سرير أطفال", "غرفة أطفال"],
+      "مدرسة وحقائب": ["حقيبة مدرسة", "قرطاسية", "شنطة مدرسة"],
+      "دراجات": ["دراجة", "بسكليت", "bike", "bicycle"],
+      "أجهزة لياقة": ["مشاية", "أثقال", "دمبل", "treadmill"],
+      "تخييم وصيد": ["خيمة", "صيد", "تخييم"],
+      "رياضات كرة": ["كرة", "طابة", "مضرب"],
+      "آلات موسيقية": ["عود", "غيتار", "بيانو", "كمان", "guitar", "piano"],
+      "كتب ومقتنيات": ["كتاب", "كتب", "تحفة", "عملات"],
+      "عدد كهربائية": ["مثقاب", "دريل", "منشار", "جلخ", "drill"],
+      "عدد يدوية": ["مفك", "مطرقة", "مفتاح ربط"],
+      "مولدات وبطاريات وطاقة شمسية": ["مولدة", "مولد", "بطارية", "طاقة شمسية", "انفرتر", "لوح شمسي"],
+      "مواد بناء ودهانات": ["دهان", "اسمنت", "بلاط", "سيراميك"],
+      "سباكة وكهرباء": ["حنفية", "خلاط", "قاطع", "كابل"],
+      "معدات مهنية وزراعية": ["جرار", "تراكتور", "محرك", "مضخة"],
+      "طعام ومستلزمات": ["طعام قطط", "طعام كلاب", "رمل قطط"],
+      "أقفاص وأحواض": ["قفص", "حوض سمك", "اكواريوم"],
+      "عناية وإكسسوارات": ["طوق", "مقود"],
+      "حيوانات أليفة": ["قطة", "قط", "كلب", "عصفور", "سمك"],
+      "أغذية ومؤونة": ["زيت زيتون", "عسل", "مؤونة"],
+      "صحة وجمال": ["عطر", "مكياج", "كريم"]
+    };
+    function storeSuggestions(raw) {
+      const term = normalizeAr(normalizeDigits(raw || ""));
+      if (!term || term.length < 2 || state.currentSection !== "store") return [];
+      const words = term.split(" ");
+      const scoreOf = names => {
+        let best = 9;
+        names.forEach(n => {
+          const name = normalizeAr(n);
+          if (!name) return;
+          if (name === term || words.includes(name)) best = Math.min(best, 0);
+          else if (name.startsWith(term) || term.startsWith(name)) best = Math.min(best, 1);
+          else if (name.split(" ").some(w => w.startsWith(term) || term.startsWith(w))) best = Math.min(best, 2);
+          else if (name.includes(term) || words.some(w => w.length >= 3 && name.includes(w))) best = Math.min(best, 3);
+        });
+        return best;
+      };
+      const items = [];
+      STORE_CATEGORIES.forEach(c => {
+        const catCount = listings.filter(l => l.section === "store" && canonicalStoreCat(l) === c.id).length;
+        const catScore = scoreOf([c.id]);
+        if (catScore < 9 && !(state.store.cat === c.id && state.store.catDone))
+          items.push({ type: "storeCat", cat: c.id, sub: "", score: catScore + 1,
+            value: "ابحث داخل " + c.id, subLabel: "كل فئة " + c.id, extra: catCount ? String(catCount) : "" });
+        c.subs.forEach(sub => {
+          if (state.store.cat === c.id && state.store.sub === sub) return;
+          const score = scoreOf([sub, ...(STORE_SEARCH_ALIASES[sub] || [])]);
+          if (score >= 9) return;
+          const count = listings.filter(l => l.section === "store" &&
+            canonicalStoreCat(l) === c.id && canonicalStoreSub(l) === sub).length;
+          items.push({ type: "storeSub", cat: c.id, sub, score,
+            value: "ابحث داخل " + sub, subLabel: c.id + " ← " + sub,
+            extra: count ? String(count) : "" });
+        });
+      });
+      return items.sort((a, b) => a.score - b.score
+        || (a.type === b.type ? 0 : a.type === "storeSub" ? -1 : 1)
+        || a.value.localeCompare(b.value, "ar")).slice(0, 6);
+    }
+    function pickStoreSuggestion(btn) {
+      const input = $("filterQuery");
+      if (!btn) return;
+      const cat = btn.dataset.cat || "", sub = btn.dataset.sub || "";
+      if (!OPTIONS.storeCat.includes(cat)) return;
+      // Keep any extra words as keyword inside the chosen place:
+      // «لابتوب لينوفو» -> funnel لابتوبات + keyword «لينوفو».
+      if (input) {
+        const drop = new Set([cat, sub, ...(STORE_SEARCH_ALIASES[sub] || [])]
+          .flatMap(n => normalizeAr(n).split(" ")));
+        input.value = input.value.split(/\s+/).filter(w =>
+          w && !drop.has(normalizeAr(w)) &&
+          ![...drop].some(d => d.length >= 3 && normalizeAr(w).startsWith(d))).join(" ");
+      }
+      const st = state.store;
+      st.cat = cat; st.catDone = true;
+      st.sub = storeSubsOf(cat).includes(sub) ? sub : "";
+      st.subDone = !!st.sub;
+      st.values = {}; st.touched = [];
+      st.open = storeNextOpen(st);
+      hideRestaurantSuggestions();
+      closeFilterChips();
+      renderListings();
+      if (input) input.focus();
+    }
+    function updateSearchSuggestions() {
       const box = $("restaurantSuggest"), input = $("filterQuery");
-      if (!box || !input || state.currentSection !== "restaurants") { hideRestaurantSuggestions(); return; }
-      const items = restaurantSuggestions(input.value);
+      if (!box || !input || !["restaurants", "store"].includes(state.currentSection)) {
+        hideRestaurantSuggestions(); return;
+      }
+      const items = state.currentSection === "store"
+        ? storeSuggestions(input.value) : restaurantSuggestions(input.value);
       if (!items.length) { hideRestaurantSuggestions(); return; }
-      box.innerHTML = items.map((item, i) => `<button type="button" class="search-suggest-option" id="restaurantSuggest${i}" role="option" aria-selected="false" data-value="${esc(item.value)}" onmousedown="event.preventDefault();pickRestaurantSuggestion(this)"><span class="search-suggest-badge">${item.type === "dish" ? "صنف" : "مطعم"}</span><span class="search-suggest-main"><strong data-no-i18n>${esc(item.value)}</strong>${item.sub ? `<small data-no-i18n>${esc(item.sub)}</small>` : ""}</span>${item.extra ? `<span class="search-suggest-extra" data-no-i18n>${esc(item.extra)}</span>` : ""}</button>`).join("");
+      box.innerHTML = items.map((item, i) => {
+        const badge = item.type === "dish" ? "صنف" : item.type === "restaurant" ? "مطعم" : "قسم";
+        const pick = item.type.startsWith("store") ? "pickStoreSuggestion" : "pickRestaurantSuggestion";
+        const data = item.type.startsWith("store")
+          ? `data-cat="${esc(item.cat)}" data-sub="${esc(item.sub)}"`
+          : `data-value="${esc(item.value)}"`;
+        const sub = item.subLabel || item.sub;
+        return `<button type="button" class="search-suggest-option" id="restaurantSuggest${i}" role="option" aria-selected="false" ${data} onmousedown="event.preventDefault();${pick}(this)"><span class="search-suggest-badge">${badge}</span><span class="search-suggest-main"><strong data-no-i18n>${esc(item.value)}</strong>${sub ? `<small data-no-i18n>${esc(sub)}</small>` : ""}</span>${item.extra ? `<span class="search-suggest-extra" data-no-i18n>${esc(item.extra)}</span>` : ""}</button>`;
+      }).join("");
       box.hidden = false;
       restaurantSuggestIndex = -1;
       input.setAttribute("aria-expanded", "true");
       input.removeAttribute("aria-activedescendant");
     }
-    function onFilterQueryInput() { renderListings(); updateRestaurantSuggestions(); }
+    function updateRestaurantSuggestions() { updateSearchSuggestions(); }
+    function onFilterQueryInput() { renderListings(); updateSearchSuggestions(); }
     function pickRestaurantSuggestion(btn) {
       const input = $("filterQuery");
       if (!input || !btn) return;
@@ -4970,18 +5100,19 @@ function isFeaturedListing(item) {
       active.scrollIntoView({ block: "nearest" });
     }
     function onFilterQueryKeydown(e) {
-      if (state.currentSection !== "restaurants") return;
+      if (!["restaurants", "store"].includes(state.currentSection)) return;
       const box = $("restaurantSuggest");
       if (e.key === "Escape") { hideRestaurantSuggestions(); return; }
       if (!box || box.hidden) {
-        if (e.key === "ArrowDown") { e.preventDefault(); updateRestaurantSuggestions(); setRestaurantSuggestIndex(0); }
+        if (e.key === "ArrowDown") { e.preventDefault(); updateSearchSuggestions(); setRestaurantSuggestIndex(0); }
         return;
       }
       if (e.key === "ArrowDown") { e.preventDefault(); setRestaurantSuggestIndex(restaurantSuggestIndex + 1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setRestaurantSuggestIndex(restaurantSuggestIndex - 1); }
       else if (e.key === "Enter" && restaurantSuggestIndex >= 0) {
         e.preventDefault();
-        pickRestaurantSuggestion(box.querySelectorAll(".search-suggest-option")[restaurantSuggestIndex]);
+        const opt = box.querySelectorAll(".search-suggest-option")[restaurantSuggestIndex];
+        if (opt && opt.dataset.cat) pickStoreSuggestion(opt); else pickRestaurantSuggestion(opt);
       }
     }
     document.addEventListener("click", e => {
