@@ -8406,6 +8406,7 @@ function isFeaturedListing(item) {
       const p = memberProfile || {};
       const type = biz ? (businessAccountType() || p.account_type) : p.account_type;
       const confirmed = !!(adminSession && adminSession.emailConfirmed);
+      const ce=$("accountContactEmail"); if(ce&&!ce.value&&adminSession&&adminSession.email)ce.value=adminSession.email;
       const box = $("accountProfileBox");
       if (box && adminSession) box.innerHTML = `
         <div class="badges">
