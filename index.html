@@ -8397,7 +8397,6 @@ function isFeaturedListing(item) {
       const biz = hasBusinessProfile();
       const title = $("accountTitle");
       if (title) title.textContent = biz ? businessEditLabel() : "ملفي الشخصي";
-      if(prevBtn)prevBtn.hidden=!isRestaurant;
       refreshRequiredMarks();
       const bizTitle = $("accountBizTitle");
       if (bizTitle) bizTitle.textContent = businessEditLabel();
