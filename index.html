@@ -1630,6 +1630,7 @@
               <i data-lucide="user-round"></i><strong id="menuAuthLabel">إنشاء حساب</strong><span id="menuAuthSub" hidden></span>
             </button>
           </div>
+          <button type="button" class="act-card" id="menuHomeBtn" hidden onclick="closeMenu();goHome()"><span class="biz-head"><i data-lucide="home"></i><strong>الصفحة الرئيسية</strong></span><span>ارجع لبداية المنصة</span></button>
           <button class="btn-brass" id="createListingBtn" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> إنشاء إعلان</button>
           <button class="act-card" id="menuMessagesBtn" hidden onclick="closeMenu();openInbox()">
             <span class="biz-head"><i data-lucide="message-circle"></i><strong>رسائلي</strong><span class="unread-badge" id="menuUnreadBadge" hidden>0</span></span><span>محادثاتك مع الأعضاء</span>
@@ -5745,7 +5746,7 @@ function isFeaturedListing(item) {
       const district = districtSelectId ? ($(districtSelectId)?.value || "") : "";
       $(areaSelectId + "Wrap")?.classList.remove("hidden");
       if (!gov || !SYRIA_ADMIN[gov]) {
-        areaSel.innerHTML = includeAll ? optionHtml("", "") : `<option value="">اختر المحافظة أولاً</option>`;
+        areaSel.innerHTML = includeAll ? optionHtml("", "كل المدن والبلدات") : `<option value="">اختر المحافظة أولاً</option>`;
         if (govSelectId === "filterGov") { const fv = $("filterVillage"); if (fv) fv.value = ""; fillVillageList("villageList", "", ""); updatePubVillageHint(); }
         if (govSelectId === "pubGov") { const pv = $("pubVillage"); if (pv) pv.value = ""; fillVillageList("pubVillageList", "", ""); updatePubVillageHint(); }
         return;
@@ -5768,7 +5769,7 @@ function isFeaturedListing(item) {
       } else {
         areas = admin; // menu/business flat list unchanged
       }
-      areaSel.innerHTML = (includeAll ? optionHtml("", "") : "") +
+      areaSel.innerHTML = (includeAll ? optionHtml("", "كل المدن والبلدات") : "") +
         areas.map(a => includeAll ? optionHtml(a, a) : `<option value="${esc(a)}">${esc(a)}</option>`).join("");
       // District-level centre: hidden area select must actually hold the
       // centre, not the "" كل option, or neighbourhoods never load.
@@ -8884,6 +8885,7 @@ function isFeaturedListing(item) {
       if (createBtn) createBtn.innerHTML = (auth && isRestaurantAccount())
         ? '<i data-lucide="utensils"></i> تعديل ملف المطعم والعروض'
         : '<i data-lucide="plus"></i> إنشاء إعلان';
+      const homeBtn = $("menuHomeBtn"); if (homeBtn) homeBtn.hidden = !auth;
       const messagesBtn = $("menuMessagesBtn");
       if (messagesBtn) messagesBtn.hidden = !auth;
       const favBtn = $("menuFavoritesBtn"); if (favBtn) favBtn.hidden = !auth; const myBtn=$("menuMyListingsBtn"); if(myBtn) myBtn.hidden=!auth;
