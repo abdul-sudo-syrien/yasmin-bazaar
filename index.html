@@ -5022,7 +5022,14 @@ function isFeaturedListing(item) {
     // and every deeper level is optional. The FIRST ticked is the main
     // location (gov/area), the rest are stored as serviceAreas.
     function serviceAreaPickerHtml(prefix) {
-      return `<div class="field" id="${prefix}ServiceLocPicker"><label>اختر الموقع الرئيسي ثم نطاق الخدمة</label><div class="hint">اضغط النجمة لجعله العنوان الرئيسي، والخيارات الأخرى نطاق الخدمة.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div id="${prefix}ServiceAreasOptions" class="svc-tree" role="tree" aria-label="المحافظات والمناطق والبلدات"></div></div>`;
+      return `<div class="field" id="${prefix}ServiceLocPicker"><label style="display:flex;align-items:center;gap:7px">اختر الموقع الرئيسي ثم نطاق الخدمة<button type="button" id="${prefix}ServiceLocHelpBtn" aria-label="شرح اختيار المواقع" aria-expanded="false" onclick="toggleSvcLocHelp('${prefix}')" style="width:20px;height:20px;padding:0;border:1px solid var(--line,#ccc);border-radius:50%;background:none;color:var(--muted,#666);font:inherit;font-size:.78rem;font-weight:700;line-height:1;cursor:pointer">!</button></label><div class="hint hidden" id="${prefix}ServiceLocHelp" style="margin-top:5px">حدّد موقعك الأساسي بالنجمة، وأضف المناطق التي تغطّيها خدمتك بعلامة ✓. اختيار المحافظة أو المنطقة يشمل جميع المواقع التابعة لها.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="margin:6px 0"></div><div id="${prefix}ServiceAreasOptions" class="svc-tree" role="tree" aria-label="المحافظات والمناطق والبلدات"></div></div>`;
+    }
+    function toggleSvcLocHelp(prefix){
+      const help=$(prefix+"ServiceLocHelp"), btn=$(prefix+"ServiceLocHelpBtn");
+      if(!help)return;
+      const show=help.classList.contains("hidden");
+      help.classList.toggle("hidden",!show);
+      if(btn)btn.setAttribute("aria-expanded",show?"true":"false");
     }
     function svcAreaKey(x){return x.gov+"|"+normalizeAr(x.district||"")+"|"+normalizeAr(x.area||"");}
     // Which tree branches are expanded (several may be open at once;
@@ -5060,7 +5067,8 @@ function isFeaturedListing(item) {
     function renderServiceAreaSelected(prefix){
       const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
       const items=collectServiceAreas(prefix);
-      box.innerHTML=items.length?items.map((x,i)=>`<button type="button" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة" style="background:none;border:0;padding:2px 4px;font:inherit;font-size:.82rem;color:var(--ink);cursor:pointer">${i===0?"⭐ العنوان الرئيسي: ":"✓ نطاق الخدمة: "}${esc(svcLocLabel(x))} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً بعد — اضغط محافظة أو منطقة أو بلدة من القائمة تحت</span>`;
+      const removeBtn=(x,prefixText)=>`<button type="button" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة" style="display:block;background:none;border:0;padding:2px 4px;font:inherit;font-size:.82rem;color:var(--ink);cursor:pointer;text-align:right">${prefixText}${esc(svcLocLabel(x))} ✕</button>`;
+      box.innerHTML=items.length?removeBtn(items[0],"⭐ العنوان الرئيسي: ")+(items.length>1?`<div style="font-size:.82rem;font-weight:700;margin-top:5px;padding:0 4px">نطاق الخدمة:</div>`+items.slice(1).map(x=>removeBtn(x,"✓ ")).join(""):""):`<span class="hint">لم تختر موقعاً بعد — اضغط محافظة أو منطقة أو بلدة من القائمة تحت</span>`;
       box.querySelectorAll("[data-svc-remove]").forEach(b=>b.onclick=()=>toggleServiceArea(prefix,b.dataset.svcRemove));
     }
     // Keep the (hidden) native gov/area selects in sync with the first
