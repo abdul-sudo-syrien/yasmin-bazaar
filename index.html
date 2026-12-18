@@ -4941,6 +4941,7 @@ function isFeaturedListing(item) {
             </div>
             <div class="proxy-detail-actions">
               <button type="button" class="btn-primary" data-proxy-publish>＋ نشر إعلان / ملف جديد عنه</button>
+              ${p.rows.length ? `<button type="button" class="btn-secondary" onclick="closeModal('adminPanelModal');openEditListing('${esc(p.rows[0].id)}')">✎ تعديل الملف والصور</button>` : ""}
             </div>
           </div>
         </div>
@@ -4959,7 +4960,7 @@ function isFeaturedListing(item) {
             <div class="admin-row-meta"><span>${esc(tPhrase(adminSectionTitle(row.section)))}</span>${proxyStatusBadge(row)}
               ${row.created_at ? `<span dir="ltr">${esc(String(row.created_at).slice(0, 10))}</span>` : ""}</div>
             <div class="admin-row-actions">
-              <button type="button" class="admin-btn" onclick="closeModal('adminPanelModal');openEditListing('${esc(row.id)}')">تعديل</button>
+              <button type="button" class="btn-primary btn-sm" onclick="closeModal('adminPanelModal');openEditListing('${esc(row.id)}')">✎ تعديل الملف والصور (${fmt((row.listing_images||[]).length)} صورة)</button>
               <button type="button" class="admin-btn danger" data-account-action="delete" data-account-id="${esc(row.id)}">حذف</button>
             </div>
           </div></div>`).join("")}</div>`;
