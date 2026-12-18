@@ -600,6 +600,9 @@
     .field label.svc-row-area { display:flex; align-items:center; gap:7px; margin:0; padding-top:4px; padding-bottom:4px; padding-inline-end:8px; font-size:.82rem; font-weight:500; cursor:pointer; }
     .field label.svc-row-area.is-checked { color:var(--primary); font-weight:700; }
     .svc-tree-empty { padding:10px 12px; font-size:.85rem; color:var(--muted); }
+    .svc-star { flex:0 0 28px; width:28px; display:flex; align-items:center; justify-content:center; background:none; border:0; padding:0; font-size:1rem; line-height:1; color:#b8b8b8; cursor:pointer; }
+    .svc-star.is-main { color:#f5b301; }
+    .svc-row-area .svc-area-name { flex:1; cursor:pointer; }
 
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
@@ -5019,7 +5022,7 @@ function isFeaturedListing(item) {
     // and every deeper level is optional. The FIRST ticked is the main
     // location (gov/area), the rest are stored as serviceAreas.
     function serviceAreaPickerHtml(prefix) {
-      return `<div class="field" id="${prefix}ServiceLocPicker"><label>العنوان / المواقع (اختر أكثر من خيار)</label><div class="hint">اضغط اسم المحافظة فتنسدل مناطقها تحتها، واضغط اسم المنطقة فتنسدل بلداتها. ضع ✓ بجانب أي خيار، ويمكنك اختيار أكثر من خيار. اختيار المحافظة وحدها يكفي، وليس شرطاً أن تتابع للمنطقة أو البلدة. الموقع الرئيسي يكون حسب مكان الدبوس على الخريطة.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div id="${prefix}ServiceAreasOptions" class="svc-tree" role="tree" aria-label="المحافظات والمناطق والبلدات"></div></div>`;
+      return `<div class="field" id="${prefix}ServiceLocPicker"><label>اختر الموقع الرئيسي ثم نطاق الخدمة</label><div class="hint">اضغط النجمة لجعله العنوان الرئيسي، والخيارات الأخرى نطاق الخدمة.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div id="${prefix}ServiceAreasOptions" class="svc-tree" role="tree" aria-label="المحافظات والمناطق والبلدات"></div></div>`;
     }
     function svcAreaKey(x){return x.gov+"|"+normalizeAr(x.district||"")+"|"+normalizeAr(x.area||"");}
     // Which tree branches are expanded (several may be open at once;
@@ -5057,7 +5060,7 @@ function isFeaturedListing(item) {
     function renderServiceAreaSelected(prefix){
       const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
       const items=collectServiceAreas(prefix);
-      box.innerHTML=items.length?items.map((x,i)=>`<button type="button" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة" style="background:none;border:0;padding:2px 4px;font:inherit;font-size:.82rem;color:var(--ink);cursor:pointer">${i===0?"⭐ رئيسي: ":"✓ "}${esc(svcLocLabel(x))} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً بعد — اضغط محافظة أو منطقة أو بلدة من القائمة تحت</span>`;
+      box.innerHTML=items.length?items.map((x,i)=>`<button type="button" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة" style="background:none;border:0;padding:2px 4px;font:inherit;font-size:.82rem;color:var(--ink);cursor:pointer">${i===0?"⭐ العنوان الرئيسي: ":"✓ نطاق الخدمة: "}${esc(svcLocLabel(x))} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً بعد — اضغط محافظة أو منطقة أو بلدة من القائمة تحت</span>`;
       box.querySelectorAll("[data-svc-remove]").forEach(b=>b.onclick=()=>toggleServiceArea(prefix,b.dataset.svcRemove));
     }
     // Keep the (hidden) native gov/area selects in sync with the first
@@ -5101,6 +5104,23 @@ function isFeaturedListing(item) {
       renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
       syncPrimaryLocation(prefix);
     }
+    // Star = the ONE main address. Tapping a star selects that
+    // location (if needed) and moves it to the front; every other
+    // ticked location stays as service range. Only one yellow star.
+    function setMainServiceArea(prefix,key,data){
+      const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
+      const items=collectServiceAreas(prefix);
+      const existing=items.find(x=>svcAreaKey(x)===key);
+      const main=existing||data;
+      if(!main)return;
+      const next=[main,...items.filter(x=>svcAreaKey(x)!==key)];
+      box.dataset.items=JSON.stringify(sanitizeServiceAreas(next));
+      box.classList.remove("field-invalid");
+      const wrap=box.closest?box.closest(".field"):null;
+      if(wrap){wrap.classList.remove("field-error");wrap.querySelectorAll(".field-error-mark").forEach(m=>m.remove());}
+      renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
+      syncPrimaryLocation(prefix);
+    }
     // Towns belonging to one district (its centre first). مركز حلب is
     // a district-level centre: its only town is itself.
     function svcAreasOfDistrict(gov,district){
@@ -5121,7 +5141,9 @@ function isFeaturedListing(item) {
       // ✓ count on the branch row, so nothing looks lost.
       const underGov=g=>chosenItems.filter(x=>x.gov===g&&!(x.district===""&&x.area==="")).length;
       const underDistrict=(g,d)=>chosenItems.filter(x=>x.gov===g&&normalizeAr(x.district)===normalizeAr(d)&&x.area!=="").length;
+      const mainKey=chosenItems.length?svcAreaKey(chosenItems[0]):"";
       const check=(key,data,label)=>`<label class="svc-check"><input type="checkbox" data-svc-check="${esc(key)}" data-svc-data="${esc(JSON.stringify(data))}" aria-label="${esc(label)}"${chosen.has(key)?" checked":""}></label>`;
+      const star=(key,data,label)=>`<button type="button" class="svc-star${key===mainKey?" is-main":""}" data-svc-star="${esc(key)}" data-svc-data="${esc(JSON.stringify(data))}" title="جعله العنوان الرئيسي" aria-label="جعله العنوان الرئيسي: ${esc(label)}" aria-pressed="${key===mainKey}">${key===mainKey?"★":"☆"}</button>`;
       const count=n=>n?`<span class="svc-count">✓ ${n}</span>`:"";
       box.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>{
         const govOpen=open.govs.has(g), govOn=chosen.has(g+"||");
@@ -5131,11 +5153,11 @@ function isFeaturedListing(item) {
           const towns=!distOpen?"":`<div class="svc-children">${svcAreasOfDistrict(g,d).map(a=>{
             const x={gov:g,district:districtOfArea(g,a)||d,area:a};
             const on=chosen.has(svcAreaKey(x));
-            return `<label class="svc-row svc-row-area${on?" is-checked":""}"><input type="checkbox" data-svc-check="${esc(svcAreaKey(x))}" data-svc-data="${esc(JSON.stringify(x))}" aria-label="اختيار ${esc(a)}"${on?" checked":""}><span>${esc(a)}</span></label>`;
+            return `<div class="svc-row svc-row-area${on?" is-checked":""}"><label class="svc-check"><input type="checkbox" data-svc-check="${esc(svcAreaKey(x))}" data-svc-data="${esc(JSON.stringify(x))}" aria-label="اختيار ${esc(a)}"${on?" checked":""}></label>${star(svcAreaKey(x),x,a)}<span class="svc-area-name" data-svc-name="${esc(svcAreaKey(x))}" data-svc-data="${esc(JSON.stringify(x))}">${esc(a)}</span></div>`;
           }).join("")||`<div class="svc-tree-empty">لا بلدات هنا</div>`}</div>`;
-          return `<div class="svc-node"><div class="svc-row svc-row-district${distOn?" is-checked":""}">${check(g+"|"+normalizeAr(d)+"|",{gov:g,district:d,area:""},"اختيار كل منطقة "+d)}<button type="button" class="svc-expand" data-svc-expand-district="${esc(dKey)}" aria-expanded="${distOpen}"><span class="svc-name">${esc(d)}</span><span class="svc-sub">كل المنطقة</span>${count(underDistrict(g,d))}<span class="svc-chevron">▾</span></button></div>${towns}</div>`;
+          return `<div class="svc-node"><div class="svc-row svc-row-district${distOn?" is-checked":""}">${check(g+"|"+normalizeAr(d)+"|",{gov:g,district:d,area:""},"اختيار كل منطقة "+d)}${star(g+"|"+normalizeAr(d)+"|",{gov:g,district:d,area:""},d)}<button type="button" class="svc-expand" data-svc-expand-district="${esc(dKey)}" aria-expanded="${distOpen}"><span class="svc-name">${esc(d)}</span><span class="svc-sub">كل المنطقة</span>${count(underDistrict(g,d))}<span class="svc-chevron">▾</span></button></div>${towns}</div>`;
         }).join("")}</div>`;
-        return `<div class="svc-node"><div class="svc-row svc-row-gov${govOn?" is-checked":""}">${check(g+"||",{gov:g,district:"",area:""},"اختيار كل محافظة "+g)}<button type="button" class="svc-expand" data-svc-expand-gov="${esc(g)}" aria-expanded="${govOpen}"><span class="svc-name">${esc(g)}</span><span class="svc-sub">كل المحافظة</span>${count(underGov(g))}<span class="svc-chevron">▾</span></button></div>${districts}</div>`;
+        return `<div class="svc-node"><div class="svc-row svc-row-gov${govOn?" is-checked":""}">${check(g+"||",{gov:g,district:"",area:""},"اختيار كل محافظة "+g)}${star(g+"||",{gov:g,district:"",area:""},g)}<button type="button" class="svc-expand" data-svc-expand-gov="${esc(g)}" aria-expanded="${govOpen}"><span class="svc-name">${esc(g)}</span><span class="svc-sub">كل المحافظة</span>${count(underGov(g))}<span class="svc-chevron">▾</span></button></div>${districts}</div>`;
       }).join("");
       // Tapping the NAME expands/collapses the branch only; ticking
       // the CHECKBOX selects that whole level. Neither forces the
@@ -5145,6 +5167,14 @@ function isFeaturedListing(item) {
       box.querySelectorAll("[data-svc-check]").forEach(c=>c.onchange=()=>{
         let data=null; try{data=JSON.parse(c.dataset.svcData||"null");}catch(e){}
         toggleServiceArea(prefix,c.dataset.svcCheck,data);
+      });
+      box.querySelectorAll("[data-svc-name]").forEach(n=>n.onclick=()=>{
+        let data=null; try{data=JSON.parse(n.dataset.svcData||"null");}catch(e){}
+        toggleServiceArea(prefix,n.dataset.svcName,data);
+      });
+      box.querySelectorAll("[data-svc-star]").forEach(b=>b.onclick=()=>{
+        let data=null; try{data=JSON.parse(b.dataset.svcData||"null");}catch(e){}
+        setMainServiceArea(prefix,b.dataset.svcStar,data);
       });
     }
     // Main (centre) location follows the map pin: nearest known
