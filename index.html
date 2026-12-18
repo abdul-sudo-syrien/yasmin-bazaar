@@ -8426,7 +8426,7 @@ function isFeaturedListing(item) {
       const p = memberProfile || {};
       refreshAccountIdentity();
       $("accountName").value = p.display_name || (state.user && state.user.name) || "";
-      $("accountPhone").value = p.phone || ""; const _br=accountListings.find(r=>r.details&&r.details.isBusinessProfile); const _waSaved=(_br&&_br.details.whatsappPhone)||p.whatsapp_phone||""; $("accountWhatsappPhone").value=(_waSaved&&normalizePhone(_waSaved)!==normalizePhone(p.phone||""))?_waSaved:"";
+      $("accountPhone").value = p.phone || ""; const _br=accountListings.find(r=>r.details&&r.details.isBusinessProfile&&!isProxyListing(r)); const _waSaved=(_br&&_br.details.whatsappPhone)||p.whatsapp_phone||""; $("accountWhatsappPhone").value=(_waSaved&&normalizePhone(_waSaved)!==normalizePhone(p.phone||""))?_waSaved:"";
       const methods = Array.isArray(p.contact_methods) ? p.contact_methods : [];
       $("accountWhatsapp").checked = methods.includes("whatsapp");
       $("accountTelegram").checked = methods.includes("telegram");
@@ -8444,8 +8444,8 @@ function isFeaturedListing(item) {
     }
     function accountBusinessRow() {
       const bizId = memberProfile && memberProfile.business_listing_id;
-      return accountListings.find(r => bizId && String(r.id) === String(bizId)) ||
-        accountListings.find(r => r.details && r.details.isBusinessProfile === true) || null;
+      return accountListings.find(r => bizId && String(r.id) === String(bizId) && !isProxyListing(r)) ||
+        accountListings.find(r => r.details && r.details.isBusinessProfile === true && !isProxyListing(r)) || null;
     }
     function onAccountProfessionGroupChange() {
       syncProfessionSelect("accountProfessionGroup", "accountProfession");
@@ -8827,8 +8827,8 @@ function isFeaturedListing(item) {
         ["technician", "carOffice", "realEstateOffice", "store", "restaurant"].includes(memberProfile.account_type))) return true;
       if (!adminSession || !adminSession.userId) return false;
       const uid = String(adminSession.userId);
-      return (accountListings || []).some(r => r && r.details && r.details.isBusinessProfile === true) ||
-        (listings || []).some(l => isBusinessProfile(l) && l.owner_id && String(l.owner_id) === uid);
+      return (accountListings || []).some(r => r && r.details && r.details.isBusinessProfile === true && !isProxyListing(r)) ||
+        (listings || []).some(l => isBusinessProfile(l) && !isProxyListing(l) && l.owner_id && String(l.owner_id) === uid);
     }
     // Business/technician replaces personal: once an account has a
     // business profile there is no personal profile entry any more.
@@ -8844,7 +8844,7 @@ function isFeaturedListing(item) {
       } catch (e) { /* account listings not loaded yet */ }
       if (adminSession && adminSession.userId) {
         const uid = String(adminSession.userId);
-        const owned = (listings || []).find(l => isBusinessProfile(l) &&
+        const owned = (listings || []).find(l => isBusinessProfile(l) && !isProxyListing(l) &&
           l.owner_id && String(l.owner_id) === uid);
         if (owned) return map[owned.bizType] ||
           (owned.section === "services" ? "technician" : "store");
