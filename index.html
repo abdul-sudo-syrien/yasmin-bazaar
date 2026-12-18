@@ -8425,14 +8425,14 @@ function isFeaturedListing(item) {
       formMsg("accountMsg", "");
       const p = memberProfile || {};
       refreshAccountIdentity();
-      $("accountName").value = p.display_name || (state.user && state.user.name) || "";
+      $("accountName").value = p.display_name || (state.user && state.user.name) || ((adminSession.email||"").split("@")[0] || "");
       $("accountPhone").value = p.phone || ""; const _br=accountListings.find(r=>r.details&&r.details.isBusinessProfile&&!isProxyListing(r)); const _waSaved=(_br&&_br.details.whatsappPhone)||p.whatsapp_phone||""; $("accountWhatsappPhone").value=(_waSaved&&normalizePhone(_waSaved)!==normalizePhone(p.phone||""))?_waSaved:"";
       const methods = Array.isArray(p.contact_methods) ? p.contact_methods : [];
       $("accountWhatsapp").checked = methods.includes("whatsapp");
       $("accountTelegram").checked = methods.includes("telegram");
       if ($("accountExternalOnly")) $("accountExternalOnly").checked = methods.includes("external_only");
       $("accountTelegramUsername").value = p.telegram_username ? "@" + p.telegram_username : "";
-      if ($("accountContactEmail")) $("accountContactEmail").value = cleanContactEmail(p.contact_email);
+      if ($("accountContactEmail")) $("accountContactEmail").value = cleanContactEmail(p.contact_email) || (adminSession.email || "");
       $("accountServices").value = p.services_offered || "";
       $("accountModal").classList.add("open");
       icons();
