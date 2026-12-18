@@ -1207,6 +1207,7 @@
     .menu-tree summary::-webkit-details-marker { display: none; }
     .menu-tree details details > summary { font-weight: 600; font-size: 0.9rem; padding: 9px 12px; color: var(--primary); }
     .menu-tree summary .s-left { display: flex; align-items: center; gap: 8px; }
+    .menu-tree summary * { pointer-events: none; }
     .menu-tree summary svg { width: 18px; height: 18px; }
     .menu-tree summary .chev { transition: transform .2s ease; color: var(--muted); }
     .menu-tree details[open] > summary .chev { transform: rotate(180deg); }
@@ -9025,10 +9026,10 @@ function isFeaturedListing(item) {
       $("menuTree").innerHTML = SECTIONS.map(s => {
         const groups = MENU_TREE[s.id]();
         return `<details>
-          <summary><span class="s-left"><i data-lucide="${s.icon}"></i> ${s.title} <span class="leaf"><span class="n">${menuCount(s.id, {})}</span></span></span><i data-lucide="chevron-down" class="chev"></i></summary>
+          <summary onclick="event.preventDefault();this.parentElement.open=!this.parentElement.open"><span class="s-left"><i data-lucide="${s.icon}"></i> ${s.title} <span class="leaf"><span class="n">${menuCount(s.id, {})}</span></span></span><i data-lucide="chevron-down" class="chev"></i></summary>
           <div class="menu-leaves">${leafBtn(s.id, `كل ${s.title}`, {}, true)}</div>
           ${groups.map(g => `<details>
-            <summary><span>${esc(g.label)}</span><i data-lucide="chevron-down" class="chev"></i></summary>
+            <summary onclick="event.preventDefault();this.parentElement.open=!this.parentElement.open"><span>${esc(g.label)}</span><i data-lucide="chevron-down" class="chev"></i></summary>
             <div class="menu-leaves">
               ${g.base ? leafBtn(s.id, `الكل`, g.base, true) : ""}
               ${g.leaves.map(l => leafBtn(s.id, l.label, l.f)).join("")}
