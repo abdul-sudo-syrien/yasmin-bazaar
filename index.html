@@ -2228,6 +2228,7 @@
         </div>
         <button type="submit" class="btn-primary" style="width:100%;" id="accountSaveBtn">حفظ ملفي</button>
       </form>
+      <div id="accountLoginEmail" class="meta" style="margin:16px 0 4px"></div>
       <h3 style="margin:16px 0 8px;">تعيين / تغيير كلمة السر</h3>
       <div class="hint">اختر كلمة سر للحساب، ثم استخدمها مع البريد الإلكتروني لتسجيل الدخول. لا تشاركها مع أي شخص.</div>
       <div class="admin-msg error" id="accountPasswordMsg" hidden></div>
@@ -8405,7 +8406,7 @@ function isFeaturedListing(item) {
       const p = memberProfile || {};
       const type = biz ? (businessAccountType() || p.account_type) : p.account_type;
       const confirmed = !!(adminSession && adminSession.emailConfirmed);
-      const ce=$("accountContactEmail"); if(ce&&!ce.value&&adminSession&&adminSession.email)ce.value=adminSession.email;
+      const le=$("accountLoginEmail"); if(le)le.innerHTML=adminSession&&adminSession.email?esc(tPhrase("إيميل التسجيل (خاص، لا يظهر للزوار):"))+' <span data-no-i18n dir="ltr">'+esc(adminSession.email)+'</span>':"";
       const box = $("accountProfileBox");
       if (box && adminSession) box.innerHTML = `
         <div class="badges">
@@ -8414,7 +8415,7 @@ function isFeaturedListing(item) {
           ${adminSession.role ? `<span class="badge badge-part">${esc(tPhrase(adminSession.role === "owner" ? "مالك" : "مشرف"))}</span>` : ""}
           ${p.banned ? `<span class="badge badge-warn">${esc(tPhrase("محظور"))}</span>` : ""}
         </div>
-        <div class="meta" data-no-i18n dir="ltr" style="margin:6px 0;">${esc(adminSession.email)}</div>`;
+        <div class="meta" style="margin:6px 0;">${esc(tPhrase("إيميل التسجيل (خاص، لا يظهر للزوار):"))} <span data-no-i18n dir="ltr">${esc(adminSession.email)}</span></div>`;
     }
     function syncWaCheck(i,c){const v=$(i).value.trim();const x=$(c);if(!x)return;if(v){x.checked=false;x.disabled=true;}else x.disabled=false;} function syncAccountWhatsapp(){const v=$("accountWhatsappPhone").value.trim();const c=$("accountWhatsapp");if(v){c.checked=false;c.disabled=true;}else c.disabled=false;} async function openMyListings(){if(!adminSession){openMemberLogin();return;} $("myListingsModal").classList.add("open"); await loadAccountListings(); icons();} async function openAccountPanel() {
       if (!adminSession) { openMemberLogin(); return; }
@@ -8432,7 +8433,7 @@ function isFeaturedListing(item) {
       $("accountTelegram").checked = methods.includes("telegram");
       if ($("accountExternalOnly")) $("accountExternalOnly").checked = methods.includes("external_only");
       $("accountTelegramUsername").value = p.telegram_username ? "@" + p.telegram_username : "";
-      if ($("accountContactEmail")) $("accountContactEmail").value = cleanContactEmail(p.contact_email) || (adminSession.email || "");
+      if ($("accountContactEmail")) $("accountContactEmail").value = cleanContactEmail(p.contact_email) || "";
       $("accountServices").value = p.services_offered || "";
       $("accountModal").classList.add("open");
       icons();
