@@ -4946,33 +4946,49 @@ function isFeaturedListing(item) {
       return serviceLocations(item).find(loc=>locationEntryMatches(loc,f))||null;
     }
     function serviceAreaPickerHtml(prefix) {
-      return `<div class="field"><label>مناطق تقديم الخدمة (يمكن اختيار أكثر من بلدة)</label><div class="hint">مهم خاصة للزيارة المنزلية أو خدمة عند السيارة: اختر حلب مثلاً وأضف بلدات أخرى تصل إليها.</div><div id="${prefix}ServiceAreas"></div><button type="button" class="btn-secondary btn-sm" onclick="addServiceAreaRow('${prefix}')">+ إضافة بلدة / موقع</button></div>`;
+      return `<div class="field"><label>مناطق تقديم الخدمة (اختر أكثر من موقع)</label><div class="hint">اضغط على كل بلدة تصل إليها، فتوضع علامة ✓ وتنضاف للقائمة. مهم خاصة للزيارة المنزلية أو خدمة عند السيارة.</div><div id="${prefix}ServiceAreasSelected" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div class="row-2"><div class="field"><label>المحافظة</label><select id="${prefix}SvcGov"></select></div><div class="field"><label>المنطقة</label><select id="${prefix}SvcDistrict"></select></div></div><div id="${prefix}ServiceAreasOptions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>`;
     }
-    let serviceAreaSeq=0;
-    function addServiceAreaRow(prefix,data) {
-      const box=$(prefix+"ServiceAreas"); if(!box)return;
-      const n=++serviceAreaSeq, gid=prefix+"SvcGov"+n, did=prefix+"SvcDistrict"+n, aid=prefix+"SvcArea"+n;
-      const row=document.createElement("div"); row.className="row-2 service-area-row"; row.style.alignItems="end";
-      row.innerHTML=`<div class="field"><label>المحافظة</label><select id="${gid}" class="svc-gov"></select></div><div class="field"><label>المنطقة</label><select id="${did}" class="svc-district"></select></div><div class="field" id="${aid}Wrap"><label>البلدة / المدينة</label><select id="${aid}" class="svc-area"></select></div><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.service-area-row').remove()">حذف</button>`;
-      box.appendChild(row);
-      const govSel=$(gid); govSel.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
-      govSel.value=(data&&data.gov)||$(prefix==="pub"?"pubGov":prefix==="biz"?"bizGov":"accountGov")?.value||Object.keys(SYRIA_ADMIN)[0];
-      const syncArea=()=>populateAreaSelect(gid,aid,false,did);
-      govSel.onchange=()=>{populateDistrictSelect(gid,did,false);syncArea();};
-      $(did).onchange=syncArea;
-      populateDistrictSelect(gid,did,false);
-      if(data&&data.district&&[...$(did).options].some(o=>o.value===data.district))$(did).value=data.district;
-      syncArea();
-      if(data&&data.area&&[...$(aid).options].some(o=>o.value===data.area))$(aid).value=data.area;
+    function svcAreaKey(x){return x.gov+"|"+normalizeAr(x.area);}
+    function renderServiceAreaSelected(prefix){
+      const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
+      const items=collectServiceAreas(prefix);
+      box.innerHTML=items.length?items.map(x=>`<button type="button" class="btn-secondary btn-sm" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة">✓ ${esc(x.area)} – ${esc(x.gov)} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً إضافياً بعد</span>`;
+      box.querySelectorAll("[data-svc-remove]").forEach(b=>b.onclick=()=>toggleServiceArea(prefix,b.dataset.svcRemove));
+    }
+    function toggleServiceArea(prefix,key,data){
+      const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
+      let items=collectServiceAreas(prefix);
+      if(items.some(x=>svcAreaKey(x)===key)) items=items.filter(x=>svcAreaKey(x)!==key);
+      else if(data) items.push(data);
+      box.dataset.items=JSON.stringify(sanitizeServiceAreas(items));
+      renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
+    }
+    function renderServiceAreaOptions(prefix){
+      const box=$(prefix+"ServiceAreasOptions"); if(!box)return;
+      const gov=$(prefix+"SvcGov")?.value||"", district=$(prefix+"SvcDistrict")?.value||"";
+      if(!gov){box.innerHTML="";return;}
+      let areas;
+      if(isCentreDistrict(gov,district)) areas=[district];
+      else if(district){const centre=districtCentre(gov,district);areas=(SYRIA_ADMIN[gov]||[]).filter(a=>districtOfArea(gov,a)===district&&a!==centre);if(centre&&!isCentreDistrict(gov,centre))areas=[centre,...areas];}
+      else areas=SYRIA_ADMIN[gov]||[];
+      const chosen=new Set(collectServiceAreas(prefix).map(svcAreaKey));
+      box.innerHTML=areas.map(a=>{const x={gov,district:districtOfArea(gov,a)||district,area:a};const on=chosen.has(svcAreaKey(x));return `<button type="button" class="${on?"btn-primary":"btn-secondary"} btn-sm" data-svc-area="${esc(a)}" aria-pressed="${on}">${on?"✓ ":""}${esc(a)}</button>`;}).join("")||`<span class="hint">لا بلدات هنا</span>`;
+      box.querySelectorAll("[data-svc-area]").forEach(b=>b.onclick=()=>{const a=b.dataset.svcArea;toggleServiceArea(prefix,gov+"|"+normalizeAr(a),{gov,district:districtOfArea(gov,a)||district,area:a});});
     }
     function setServiceAreaRows(prefix,areas) {
-      const box=$(prefix+"ServiceAreas"); if(!box)return; box.innerHTML="";
-      sanitizeServiceAreas(areas).forEach(x=>addServiceAreaRow(prefix,x));
+      const govSel=$(prefix+"SvcGov"), distSel=$(prefix+"SvcDistrict"), box=$(prefix+"ServiceAreasSelected");
+      if(!govSel||!distSel||!box)return;
+      box.dataset.items=JSON.stringify(sanitizeServiceAreas(areas));
+      govSel.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+      govSel.value=$(prefix==="pub"?"pubGov":prefix==="biz"?"bizGov":"accountGov")?.value||Object.keys(SYRIA_ADMIN)[0];
+      const sync=()=>{populateDistrictSelect(prefix+"SvcGov",prefix+"SvcDistrict",false);renderServiceAreaOptions(prefix);};
+      govSel.onchange=sync; distSel.onchange=()=>renderServiceAreaOptions(prefix);
+      populateDistrictSelect(prefix+"SvcGov",prefix+"SvcDistrict",false);
+      renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
     }
     function collectServiceAreas(prefix) {
-      const box=$(prefix+"ServiceAreas"); if(!box)return [];
-      return sanitizeServiceAreas([...box.querySelectorAll(".service-area-row")].map(r=>({
-        gov:r.querySelector(".svc-gov")?.value,district:r.querySelector(".svc-district")?.value,area:r.querySelector(".svc-area")?.value})));
+      const box=$(prefix+"ServiceAreasSelected"); if(!box)return [];
+      try{return sanitizeServiceAreas(JSON.parse(box.dataset.items||"[]"));}catch(e){return [];}
     }
     // Resolve an area to its single subdistrict key in places.json, or null
     // when there is no known village list (e.g. Damascus neighbourhoods).
@@ -8622,6 +8638,7 @@ function isFeaturedListing(item) {
           <div class="field"><label for="bizLicense">رقم الترخيص (اختياري)</label><input type="text" id="bizLicense" maxlength="30" /></div></div>`;
       }
       $("bizExtra").innerHTML = extra;
+      if (type === "tech") setServiceAreaRows("biz", []);
       $("bizSubmit").textContent = isConvertingToBusiness()
         ? ({ tech: "تحويل إلى ملف فني", shop: "تحويل إلى ملف متجر",
              office: "تحويل إلى ملف مكتب عقاري",
@@ -9446,6 +9463,7 @@ function isFeaturedListing(item) {
           ${serviceAreaPickerHtml("pub")}<div class="field"><label for="pubServicesOffered">خدماتي</label>
           <textarea id="pubServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${multiCheckField("pubAvailability", "التوفر", OPTIONS.availability)}</div>`;
+        setServiceAreaRows("pub", []);
       } else if (sec === "shops") {
         extra.innerHTML = `${multiCheckField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubShopHours", "ساعات العمل", OPTIONS.shopHours)}</div>`;
