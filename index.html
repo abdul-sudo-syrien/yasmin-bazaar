@@ -6580,7 +6580,10 @@ function isFeaturedListing(item) {
         const distBadge = dist != null ? `<span class="badge badge-dist">${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}</span>` : "";
         const videoBadge = sanitizeVideoUrl(item.video_url || "") ? `<span class="badge badge-neutral">▶ فيديو</span>` : "";
         const mapBtn = item.section !== "jobs" && displayCoord(item)
-          ? `<button class="btn-secondary btn-sm" onclick="focusOnMap('${esc(item.id)}')" aria-label="عرض على الخريطة"><i data-lucide="map"></i></button>` : "";
+          ? `<button type="button" class="btn-secondary btn-sm" onclick="event.stopPropagation();focusOnMap('${esc(item.id)}')" aria-label="عرض على الخريطة"><i data-lucide="map"></i></button>` : "";
+        const proxyPhone = isProxyListing(item) && !isSoldListing(item) ? String(item.phone || "").replace(/[^0-9]/g, "") : "";
+        const proxyWa = isProxyListing(item) && !isSoldListing(item) ? String(item.whatsappPhone || item.phone || "").replace(/[^0-9]/g, "") : "";
+        const proxyContactHtml = (proxyPhone || proxyWa) ? `<span style="display:flex;gap:6px;flex-wrap:wrap;flex:1;">${proxyPhone ? `<a class="btn-primary btn-sm" style="flex:1;justify-content:center;text-decoration:none;" href="tel:+${esc(proxyPhone)}" onclick="event.stopPropagation()"><i data-lucide="phone"></i> اتصال: <bdi dir="ltr">${esc(proxyPhone)}</bdi></a>` : ""}${proxyWa ? `<a class="btn-secondary btn-sm" style="flex:1;justify-content:center;text-decoration:none;" href="https://wa.me/${esc(proxyWa)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">واتساب${proxyWa !== proxyPhone ? `: <bdi dir="ltr">${esc(proxyWa)}</bdi>` : ""}</a>` : ""}</span>` : `<span class="badge">التواصل بالهاتف / واتساب فقط</span>`;
 
         const cover = coverImage(item);
         const coverHtml = cover
@@ -6600,10 +6603,10 @@ function isFeaturedListing(item) {
               ${(item.section === "services" || isBusinessProfile(item)) ? `<div class="meta" style="margin-top:6px;"><button type="button" class="btn-secondary btn-sm" onclick="event.stopPropagation();openProfile('${esc(item.id)}')"><i data-lucide="user"></i> <span data-no-i18n>${esc(isBusinessProfile(item) ? item.title : (item.seller || item.title))}</span></button></div>` : ""}
               <p class="meta desc">${esc(item.desc)}</p>
             </div>
-            <div class="card-actions" onclick="event.stopPropagation()">
-              ${isSoldListing(item) ? `<span class="badge badge-sold">مباع — معلومات البائع مخفية</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">إعلان تجريبي — لا يوجد بائع</span>` : isProxyListing(item) ? `<span class="badge">التواصل بالهاتف / واتساب فقط</span>` : `<button class="btn-primary" onclick="openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
+            <div class="card-actions">
+              ${isSoldListing(item) ? `<span class="badge badge-sold">مباع — معلومات البائع مخفية</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">إعلان تجريبي — لا يوجد بائع</span>` : isProxyListing(item) ? proxyContactHtml : `<button type="button" class="btn-primary" onclick="event.stopPropagation();openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
               ${favoriteBtnHtml(item.id)}
-              <button type="button" class="btn-secondary btn-sm" onclick="shareListing('${esc(item.id)}',this)" aria-label="مشاركة الإعلان" title="مشاركة الإعلان"><i data-lucide="share-2"></i></button>
+              <button type="button" class="btn-secondary btn-sm" onclick="event.stopPropagation();shareListing('${esc(item.id)}',this)" aria-label="مشاركة الإعلان" title="مشاركة الإعلان"><i data-lucide="share-2"></i></button>
               ${mapBtn}
             </div>
           </article>`;
@@ -11597,7 +11600,7 @@ function isFeaturedListing(item) {
     function openProfile(id, imgIdx) {
       const item = listings.find(l => String(l.id) === String(id));
       if (!item) return;
-      const ownProfile = adminSession && ((item.owner_id && String(item.owner_id) === String(adminSession.userId)) ||
+      const ownProfile = !isProxyListing(item) && adminSession && ((item.owner_id && String(item.owner_id) === String(adminSession.userId)) ||
         (memberProfile && memberProfile.business_listing_id &&
           String(memberProfile.business_listing_id) === String(item.id)));
       if (ownProfile && imgIdx == null) {
@@ -11608,10 +11611,13 @@ function isFeaturedListing(item) {
       const phone = phoneOf(item);
       // All of the owner's listings: by owner_id when present, else the
       // legacy fallback of same seller name / same phone.
-      const owned = item.owner_id
-        ? listings.filter(l => l.owner_id && String(l.owner_id) === String(item.owner_id))
-        : listings.filter(l => (item.seller && l.seller === item.seller) ||
-            (phone && phoneOf(l) === phone));
+      const owned = isProxyListing(item)
+        ? listings.filter(l => isProxyListing(l) && (item.seller && l.seller === item.seller) &&
+            (!phone || !phoneOf(l) || phoneOf(l) === phone))
+        : item.owner_id
+        ? listings.filter(l => !isProxyListing(l) && l.owner_id && String(l.owner_id) === String(item.owner_id))
+        : listings.filter(l => !isProxyListing(l) && ((item.seller && l.seller === item.seller) ||
+            (phone && phoneOf(l) === phone)));
       const bizItem = isBusinessProfile(item) ? item
         : owned.find(l => isBusinessProfile(l)) || item;
       const biz = isBusinessProfile(bizItem);
@@ -11620,9 +11626,11 @@ function isFeaturedListing(item) {
       const group = bizItem.section === "services" ? itemProfessionGroup(bizItem) : "";
       const offered = sanitizeServicesOffered(bizItem.servicesOffered);
       const bizPhone = phoneOf(bizItem) || phone;
-      const methods = Array.isArray(bizItem.contact_methods) ? bizItem.contact_methods
+      const methods = isProxyListing(bizItem)
+        ? ["whatsapp"]
+        : Array.isArray(bizItem.contact_methods) ? bizItem.contact_methods
         : (bizPhone ? ["whatsapp", "telegram"] : []);
-      const tgUser = String(bizItem.tg || "").replace(/^@/, "");
+      const tgUser = isProxyListing(bizItem) ? "" : String(bizItem.tg || "").replace(/^@/, "");
       const contact = [
         bizPhone ? `<a class="btn-secondary" style="flex:1 1 100%" href="tel:+${esc(bizPhone)}"><i data-lucide="phone"></i> اتصال: <bdi dir="ltr">${esc(bizPhone)}</bdi></a>` : "",
         (bizPhone && methods.includes("whatsapp")) ? `<a class="btn-secondary" style="flex:1 1 100%" href="https://wa.me/${esc(String(bizItem.whatsappPhone||bizPhone).replace(/[^0-9]/g,""))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="#25D366" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35M12.04 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 1 1 8.38 4.63m8.42-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.48-8.41"/></svg> واتساب: <bdi dir="ltr">${esc(String(bizItem.whatsappPhone||bizPhone))}</bdi></a>` : "",
@@ -11650,12 +11658,13 @@ function isFeaturedListing(item) {
         <h3 data-no-i18n style="margin:10px 0 6px;">${esc(name)}</h3>
         <div class="badges">${bizItem.section === "restaurants" ? `<span class="badge badge-part">مطعم</span>` : biz ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${bizItem.emailVerified ? `<span class="badge badge-part">بريد مؤكد</span>` : ""}${group ? `<span class="badge badge-neutral">${esc(group)}</span>` : ""}${profession ? `<span class="badge badge-part">${esc(profession)}</span>` : ""}${bizItem.shopCat ? `<span class="badge badge-neutral">${esc(bizItem.shopCat)}</span>` : ""}${bizItem.serviceMode ? `<span class="badge badge-neutral">${esc(bizItem.serviceMode)}</span>` : ""}${bizItem.availability ? `<span class="badge badge-neutral">${esc(bizItem.availability)}</span>` : ""}</div>
         <div class="meta loc" style="margin:8px 0;"><i data-lucide="map-pin"></i> ${esc(locationLabel(bizItem, false))}</div>
+        ${contact ? `<div style="margin:10px 0;"><strong>للتواصل</strong><div class="detail-actions" style="margin-top:6px;">${contact}</div></div>` : ""}
         ${address ? `<div class="meta" style="margin:4px 0;"><strong>${esc(tPhrase("العنوان"))}:</strong> <span data-no-i18n>${esc(address)}</span></div>` : ""}
         ${bizItem.desc ? `<p data-no-i18n style="white-space:pre-wrap;">${esc(bizItem.desc)}</p>` : ""}
         ${offered.length
           ? `<strong>الخدمات التي يقدمها</strong><ul data-no-i18n style="margin:6px 0 10px;padding-inline-start:20px;">${offered.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
           : ""}
-        ${restaurantOffersHtml(bizItem)}${deliveryHtml(bizItem)}${menuHtml(bizItem)}${contact ? `<div class="detail-actions">${contact}</div>` : ""}
+        ${restaurantOffersHtml(bizItem)}${deliveryHtml(bizItem)}${menuHtml(bizItem)}
         ${biz ? shareRowHtml(bizItem) : ""}${bizItem.section === "restaurants" ? "" : `<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>`}
         ${ownListings.length
           ? `<div style="display:grid;gap:8px;margin-top:8px;">${ownListings.map(l => {
@@ -11790,7 +11799,9 @@ function isFeaturedListing(item) {
         ? `<div style="margin-top:10px;"><strong>الخدمات التي يقدمها</strong><div class="badges" style="margin-top:6px;">${offered.map(x => `<span class="badge badge-neutral" data-no-i18n>${esc(x)}</span>`).join("")}</div></div>` : "";
       const svcAreasHtml = (item.section==="services" && serviceAreasLabel(item))
         ? `<div style="margin-top:10px;"><strong>مناطق تقديم الخدمة</strong><div class="meta" data-no-i18n>${esc([locationLabel(item,false),serviceAreasLabel(item)].filter(Boolean).join("، "))}</div></div>` : "";
-      const methods = Array.isArray(item.contact_methods)
+      const methods = isProxyListing(item)
+        ? ["whatsapp"]
+        : Array.isArray(item.contact_methods)
         ? item.contact_methods
         : (phone ? ["whatsapp", "telegram"] : []);
       const waNum=(sold||item.isDemo)?"":String(item.whatsappPhone||phone).replace(/[^0-9]/g,"");
