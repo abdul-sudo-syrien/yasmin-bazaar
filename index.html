@@ -2234,6 +2234,10 @@
       <div class="admin-msg error" id="accountPasswordMsg" hidden></div>
       <form onsubmit="accountSetPasswordSubmit(event)">
         <div class="field">
+          <label for="accountCurrentPassword">كلمة السر الحالية</label>
+          <input type="password" id="accountCurrentPassword" autocomplete="current-password" dir="ltr" />
+        </div>
+        <div class="field">
           <label for="accountNewPassword">كلمة السر الجديدة</label>
           <input type="password" id="accountNewPassword" autocomplete="new-password" dir="ltr" />
         </div>
@@ -8379,9 +8383,15 @@ function isFeaturedListing(item) {
     }
     async function accountSetPasswordSubmit(e) {
       e.preventDefault();
+      const cur=$("accountCurrentPassword").value;
+      if(!cur){formMsg("accountPasswordMsg",tPhrase("أدخل كلمة السر الحالية أولاً."));return;}
+      try{
+        await adminFetch("/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:adminSession.email,password:cur})});
+      }catch(err){formMsg("accountPasswordMsg",tPhrase("كلمة السر الحالية غير صحيحة."));return;}
       const ok = await changeOwnPassword($("accountNewPassword").value, $("accountNewPasswordConfirm").value,
         "accountPasswordMsg", "accountPasswordBtn");
       if (!ok) return;
+      $("accountCurrentPassword").value = "";
       $("accountNewPassword").value = "";
       $("accountNewPasswordConfirm").value = "";
       formMsg("accountPasswordMsg", tPhrase("تم حفظ كلمة السر. ادخل بها مع بريدك من الآن."), true);
