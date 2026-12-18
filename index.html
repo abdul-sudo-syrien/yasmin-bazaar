@@ -14677,7 +14677,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
       function enhance(root){
         (root||document).querySelectorAll('.hint:not([data-hint-ready])').forEach(h=>{
           if(h.id && /ServiceLocHelp$/.test(h.id)) return;
-          if(!h.textContent.trim()) return;
+          if(!h.textContent.trim() && h.id!=='pubAccountHint') return;
           h.dataset.hintReady='1';
           if(!h.id) h.id='hint-'+(++seq);
           h.classList.add('hint-collapsed');
