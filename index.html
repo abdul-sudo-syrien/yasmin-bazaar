@@ -2276,9 +2276,9 @@
       </div>
       <form novalidate onsubmit="submitNewListing(event)"><div class="required-hint"><span class="req-star" aria-hidden="true">*</span> الحقول المعلّمة بنجمة إجبارية.</div>
         <div class="field">
-          <label for="pubSection">القسم</label>
+          <label for="pubSection" style="display:flex;align-items:center;gap:8px">القسم <button type="button" class="hint-toggle" style="margin:0" aria-label="إظهار الشرح" aria-expanded="false" aria-controls="pubAccountHint" onclick="event.preventDefault();var h=document.getElementById('pubAccountHint');var open=h.classList.toggle('hint-collapsed')===false;this.setAttribute('aria-expanded',String(open));">!</button></label>
           <select id="pubSection" onchange="renderPublishFields()"></select>
-          <div class="hint" id="pubAccountHint"></div>
+          <div class="hint hint-collapsed" id="pubAccountHint" data-hint-ready="1" style="margin-top:8px"></div>
         </div>
         <div class="field" id="pubProxyWrap" hidden style="border:1px solid var(--line);border-radius:12px;padding:10px">
           <label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer">
