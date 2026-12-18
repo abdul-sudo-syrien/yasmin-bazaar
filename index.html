@@ -8397,8 +8397,6 @@ function isFeaturedListing(item) {
       const biz = hasBusinessProfile();
       const title = $("accountTitle");
       if (title) title.textContent = biz ? businessEditLabel() : "ملفي الشخصي";
-      let prevBtn=$("accountRestaurantPreviewBtn");
-      if(isRestaurant&&!prevBtn){prevBtn=document.createElement("button");prevBtn.type="button";prevBtn.id="accountRestaurantPreviewBtn";prevBtn.className="btn-secondary";prevBtn.style.cssText="width:100%;margin-top:8px";prevBtn.textContent="تعديل قائمة الطعام والعروض — بأي وقت";prevBtn.onclick=()=>openOwnRestaurantPreview();restBox.parentNode.insertBefore(prevBtn,restBox);}
       if(prevBtn)prevBtn.hidden=!isRestaurant;
       refreshRequiredMarks();
       const bizTitle = $("accountBizTitle");
@@ -8420,7 +8418,8 @@ function isFeaturedListing(item) {
     }
     function syncWaCheck(i,c){const v=$(i).value.trim();const x=$(c);if(!x)return;if(v){x.checked=false;x.disabled=true;}else x.disabled=false;} function syncAccountWhatsapp(){const v=$("accountWhatsappPhone").value.trim();const c=$("accountWhatsapp");if(v){c.checked=false;c.disabled=true;}else c.disabled=false;} async function openMyListings(){if(!adminSession){openMemberLogin();return;} $("myListingsModal").classList.add("open"); await loadAccountListings(); icons();} async function openAccountPanel() {
       if (!adminSession) { openMemberLogin(); return; }
-      await ensureAdminSession();
+      $("accountModal").classList.add("open"); icons();
+      try { await ensureAdminSession(); } catch(e) {}
       if (!adminSession) { openMemberLogin(); return; }
       try { await loadMemberProfile(); } catch(e) {}
       formMsg("accountMsg", "");
