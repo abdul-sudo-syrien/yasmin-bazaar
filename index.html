@@ -1620,7 +1620,8 @@
             <input type="tel" id="bizPhone" required maxlength="20" pattern="[0-9+\s]{8,20}" placeholder="09xxxxxxxx" dir="ltr" />
           </div><div class="field"><label for="bizWhatsappPhone">رقم واتساب</label><input type="tel" id="bizWhatsappPhone" oninput="syncWaCheck('bizWhatsappPhone','bizWhatsapp')" maxlength="20" placeholder="رقم واتساب (إذا مختلف عن الاتصال)" dir="ltr" /></div>
         </div>
-        <div class="row-2">
+        <div id="bizServiceLocWrap"></div>
+        <div class="row-2" id="bizLocationRow">
           <div class="field">
             <label for="bizGov">المحافظة</label>
             <select id="bizGov" onchange="populateAreaSelect('bizGov','bizArea',false);moveBizMap();syncVillageChevron('bizVillage')"></select>
@@ -1630,7 +1631,7 @@
             <select id="bizArea" onchange="moveBizMap();syncVillageChevron('bizVillage');$('bizVillage').value=''"></select>
           </div>
         </div>
-        <div class="field"><label for="bizVillage">الحي / البلدة / القرية</label><div class="village-picker" id="bizVillagePicker"><input type="text" id="bizVillage" autocomplete="off" maxlength="60" placeholder="اكتب أو اختر الحي من القائمة..." /><button type="button" class="village-chevron hidden" id="bizVillageBtn" tabindex="-1">▾</button><div class="village-menu hidden" id="bizVillageMenu"></div></div><div class="hint">تظهر أحياء وبلدات المدينة/الناحية التي اخترتها.</div></div><div class="field">
+        <div class="field" id="bizVillageField"><label for="bizVillage">الحي / البلدة / القرية</label><div class="village-picker" id="bizVillagePicker"><input type="text" id="bizVillage" autocomplete="off" maxlength="60" placeholder="اكتب أو اختر الحي من القائمة..." /><button type="button" class="village-chevron hidden" id="bizVillageBtn" tabindex="-1">▾</button><div class="village-menu hidden" id="bizVillageMenu"></div></div><div class="hint">تظهر أحياء وبلدات المدينة/الناحية التي اخترتها.</div></div><div class="field">
           <label for="bizAddress">الشارع / وصف العنوان</label>
           <input type="text" id="bizAddress" required maxlength="160" placeholder="مثال: شارع الحمراء، قرب السوق، بناء 5" oninput="clearFieldMark(this)" />
           <div class="hint">إلزامي: اكتب الشارع أو وصفاً واضحاً للعنوان بعد اختيار المحافظة والمدينة.</div>
@@ -2068,7 +2069,8 @@
         </div>
         <div id="accountBizFields" hidden>
           <h3 style="margin:16px 0 8px;" id="accountBizTitle">تعديل ملفي التجاري</h3>
-          <div class="row-2">
+          <div id="accountServiceLocWrap"></div>
+          <div class="row-2" id="accountLocationRow">
             <div class="field">
               <label for="accountGov">المحافظة</label>
               <select id="accountGov" onchange="populateAreaSelect('accountGov','accountArea',false);moveAccountMap()"></select>
@@ -2175,7 +2177,8 @@
             <input type="email" id="pubProxyEmail" dir="ltr" style="text-align:left" placeholder="email@example.com" />
           </div>
         </div>
-        <div class="row-2">
+        <div id="pubServiceLocWrap"></div>
+        <div class="row-2" id="pubLocationRow">
           <div class="field">
             <label for="pubGov">المحافظة</label>
             <select id="pubGov" onchange="onPubGovChange()"></select>
@@ -4600,10 +4603,15 @@ function isFeaturedListing(item) {
     function openProxyPublish(person) {
       if (!isSiteOwner()) return;
       proxyPublishRequested = true;
+      const _prow = person && Array.isArray(person.rows) ? (person.rows.find(r => r.section === "services") || person.rows[0]) : null;
       proxyPublishPrefill = person ? {
         name: person.name || "", phone: person.phone || "",
         whatsapp: person.whatsapp || "", email: person.email || "",
-        section: (person.type && person.type.section) || person.section || ""
+        section: (person.type && person.type.section) || person.section || "",
+        locations: _prow && _prow.governorate && _prow.city
+          ? [{gov:_prow.governorate,district:(_prow.details&&_prow.details.district)||districtOfArea(_prow.governorate,_prow.city),area:_prow.city},
+             ...(((_prow.details&&_prow.details.serviceAreas)||[]))]
+          : []
       } : null;
       closeModal("adminPanelModal");
       handlePublishClick();
@@ -4912,8 +4920,9 @@ function isFeaturedListing(item) {
              normalizeAr(canonicalArea(gov, filterArea ?? ""));
     }
     // Services: provider may serve several towns (home visit / roadside).
-    // Primary gov/area stays the profile location; serviceAreas are extra
-    // {gov,district,area} places, and search/map match ANY of them.
+    // The multi-check picker selects them all: first = primary gov/area,
+    // the rest are stored as serviceAreas {gov,district,area};
+    // search/map match ANY of them.
     function sanitizeServiceAreas(v) {
       if (!Array.isArray(v)) return [];
       const out=[], seen=new Set();
@@ -4945,15 +4954,58 @@ function isFeaturedListing(item) {
     function matchedServiceLocation(item,f) {
       return serviceLocations(item).find(loc=>locationEntryMatches(loc,f))||null;
     }
+    // ONE multi-check location picker for services/technicians: it IS
+    // the primary location (no native single select). Tap a town -> ✓
+    // and it joins the selected list; the FIRST selected is the main
+    // location (gov/area), the rest are stored as serviceAreas.
+    // Browsing governorate/district is in-page chips too, never a
+    // native dropdown.
     function serviceAreaPickerHtml(prefix) {
-      return `<div class="field"><label>مناطق تقديم الخدمة (اختر أكثر من موقع)</label><div class="hint">اضغط على كل بلدة تصل إليها، فتوضع علامة ✓ وتنضاف للقائمة. مهم خاصة للزيارة المنزلية أو خدمة عند السيارة.</div><div id="${prefix}ServiceAreasSelected" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div class="row-2"><div class="field"><label>المحافظة</label><select id="${prefix}SvcGov"></select></div><div class="field"><label>المنطقة</label><select id="${prefix}SvcDistrict"></select></div></div><div id="${prefix}ServiceAreasOptions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>`;
+      return `<div class="field" id="${prefix}ServiceLocPicker"><label>الموقع / مناطق تقديم الخدمة (اختر أكثر من موقع)</label><div class="hint">اضغط على كل بلدة تصل إليها، فتوضع علامة ✓ وتنضاف للقائمة. أول موقع تختاره هو الرئيسي، والباقي مناطق تصل إليها — مهم خاصة للزيارة المنزلية أو خدمة عند السيارة.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div class="hint">المحافظة</div><div id="${prefix}SvcGovChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0"></div><div class="hint">المنطقة</div><div id="${prefix}SvcDistrictChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0"></div><div class="hint">المدينة / الناحية / البلدة — اضغط للاختيار ✓</div><div id="${prefix}ServiceAreasOptions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>`;
     }
     function svcAreaKey(x){return x.gov+"|"+normalizeAr(x.area);}
+    function svcBrowse(prefix){
+      const root=$(prefix+"ServiceLocPicker");
+      return {gov:(root&&root.dataset.gov)||"",district:(root&&root.dataset.district)||""};
+    }
+    function setSvcBrowse(prefix,gov,district){
+      const root=$(prefix+"ServiceLocPicker"); if(!root)return;
+      root.dataset.gov=gov||""; root.dataset.district=district||"";
+      renderServiceAreaOptions(prefix);
+    }
     function renderServiceAreaSelected(prefix){
       const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
       const items=collectServiceAreas(prefix);
-      box.innerHTML=items.length?items.map(x=>`<button type="button" class="btn-secondary btn-sm" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة">✓ ${esc(x.area)} – ${esc(x.gov)} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً إضافياً بعد</span>`;
+      box.innerHTML=items.length?items.map((x,i)=>`<button type="button" class="${i===0?"btn-primary":"btn-secondary"} btn-sm" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة">${i===0?"⭐ رئيسي: ":"✓ "}${esc(x.area)} – ${esc(x.gov)} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً بعد — اضغط بلدة من القائمة تحت</span>`;
       box.querySelectorAll("[data-svc-remove]").forEach(b=>b.onclick=()=>toggleServiceArea(prefix,b.dataset.svcRemove));
+    }
+    // Keep the (hidden) native gov/area selects in sync with the first
+    // selected location, so map pin, village list and every existing
+    // save path keep working unchanged.
+    function syncPrimaryLocation(prefix){
+      const first=collectServiceAreas(prefix)[0]||null;
+      const ids={pub:["pubGov","pubArea","pubDistrict"],biz:["bizGov","bizArea",""],account:["accountGov","accountArea",""]}[prefix]||[];
+      const govSel=$(ids[0]), areaSel=$(ids[1]), distSel=ids[2]?$(ids[2]):null;
+      if(!govSel||!areaSel)return;
+      const villageEl=$(prefix==="pub"?"pubVillage":prefix==="biz"?"bizVillage":"");
+      const villageVal=villageEl?villageEl.value:"";
+      if(!first){ govSel.value=""; areaSel.value=""; if(distSel)distSel.value=""; return; }
+      if(![...govSel.options].some(o=>o.value===first.gov))
+        govSel.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+      govSel.value=first.gov;
+      if(distSel){
+        populateDistrictSelect(ids[0],ids[2],false);
+        distSel.value=first.district||districtOfArea(first.gov,first.area);
+        populateAreaSelect(ids[0],ids[1],false,ids[2]);
+      } else populateAreaSelect(ids[0],ids[1],false);
+      if(![...areaSel.options].some(o=>o.value===first.area)){
+        const opt=document.createElement("option"); opt.value=first.area; opt.textContent=first.area; areaSel.appendChild(opt);
+      }
+      areaSel.value=first.area;
+      if(villageEl)villageEl.value=villageVal;
+      if(prefix==="pub"){ updatePubVillageHint(); syncVillageChevron("pubVillage"); if(typeof syncPubMapCenter==="function")syncPubMapCenter(); if($("pubServiceLocPicker")){$("pubLocationRow")?.classList.add("hidden");$("pubAreaWrap")?.classList.add("hidden");} }
+      if(prefix==="biz"){ syncVillageChevron("bizVillage"); if(typeof moveBizMap==="function"&&!bizPinManual)moveBizMap(); }
+      if(prefix==="account"&&typeof moveAccountMap==="function"&&!accountPinManual)moveAccountMap();
     }
     function toggleServiceArea(prefix,key,data){
       const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
@@ -4961,12 +5013,21 @@ function isFeaturedListing(item) {
       if(items.some(x=>svcAreaKey(x)===key)) items=items.filter(x=>svcAreaKey(x)!==key);
       else if(data) items.push(data);
       box.dataset.items=JSON.stringify(sanitizeServiceAreas(items));
+      box.classList.remove("field-invalid");
+      const wrap=box.closest?box.closest(".field"):null;
+      if(wrap){wrap.classList.remove("field-error");wrap.querySelectorAll(".field-error-mark").forEach(m=>m.remove());}
       renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
+      syncPrimaryLocation(prefix);
     }
     function renderServiceAreaOptions(prefix){
-      const box=$(prefix+"ServiceAreasOptions"); if(!box)return;
-      const gov=$(prefix+"SvcGov")?.value||"", district=$(prefix+"SvcDistrict")?.value||"";
-      if(!gov){box.innerHTML="";return;}
+      const govBox=$(prefix+"SvcGovChips"), distBox=$(prefix+"SvcDistrictChips"), box=$(prefix+"ServiceAreasOptions");
+      if(!govBox||!distBox||!box)return;
+      const {gov,district}=svcBrowse(prefix);
+      govBox.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<button type="button" class="${g===gov?"btn-primary":"btn-secondary"} btn-sm" data-svc-gov="${esc(g)}" aria-pressed="${g===gov}">${esc(g)}</button>`).join("");
+      govBox.querySelectorAll("[data-svc-gov]").forEach(b=>b.onclick=()=>setSvcBrowse(prefix,b.dataset.svcGov,""));
+      if(!gov){distBox.innerHTML="";box.innerHTML=`<span class="hint">اختر المحافظة أولاً</span>`;return;}
+      distBox.innerHTML=districtOptions(gov).map(d=>`<button type="button" class="${d===district?"btn-primary":"btn-secondary"} btn-sm" data-svc-district="${esc(d)}" aria-pressed="${d===district}">${esc(d)}</button>`).join("");
+      distBox.querySelectorAll("[data-svc-district]").forEach(b=>b.onclick=()=>setSvcBrowse(prefix,gov,b.dataset.svcDistrict===district?"":b.dataset.svcDistrict));
       let areas;
       if(isCentreDistrict(gov,district)) areas=[district];
       else if(district){const centre=districtCentre(gov,district);areas=(SYRIA_ADMIN[gov]||[]).filter(a=>districtOfArea(gov,a)===district&&a!==centre);if(centre&&!isCentreDistrict(gov,centre))areas=[centre,...areas];}
@@ -4975,20 +5036,49 @@ function isFeaturedListing(item) {
       box.innerHTML=areas.map(a=>{const x={gov,district:districtOfArea(gov,a)||district,area:a};const on=chosen.has(svcAreaKey(x));return `<button type="button" class="${on?"btn-primary":"btn-secondary"} btn-sm" data-svc-area="${esc(a)}" aria-pressed="${on}">${on?"✓ ":""}${esc(a)}</button>`;}).join("")||`<span class="hint">لا بلدات هنا</span>`;
       box.querySelectorAll("[data-svc-area]").forEach(b=>b.onclick=()=>{const a=b.dataset.svcArea;toggleServiceArea(prefix,gov+"|"+normalizeAr(a),{gov,district:districtOfArea(gov,a)||district,area:a});});
     }
+    // areas = FULL selected list (first = main). Browse starts at the
+    // main location's governorate/district, else the native gov value.
     function setServiceAreaRows(prefix,areas) {
-      const govSel=$(prefix+"SvcGov"), distSel=$(prefix+"SvcDistrict"), box=$(prefix+"ServiceAreasSelected");
-      if(!govSel||!distSel||!box)return;
-      box.dataset.items=JSON.stringify(sanitizeServiceAreas(areas));
-      govSel.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
-      govSel.value=$(prefix==="pub"?"pubGov":prefix==="biz"?"bizGov":"accountGov")?.value||Object.keys(SYRIA_ADMIN)[0];
-      const sync=()=>{populateDistrictSelect(prefix+"SvcGov",prefix+"SvcDistrict",false);renderServiceAreaOptions(prefix);};
-      govSel.onchange=sync; distSel.onchange=()=>renderServiceAreaOptions(prefix);
-      populateDistrictSelect(prefix+"SvcGov",prefix+"SvcDistrict",false);
+      const root=$(prefix+"ServiceLocPicker"), box=$(prefix+"ServiceAreasSelected");
+      if(!root||!box)return;
+      const items=sanitizeServiceAreas(areas);
+      box.dataset.items=JSON.stringify(items);
+      const browseGov=(items[0]&&items[0].gov)||$(prefix==="pub"?"pubGov":prefix==="biz"?"bizGov":"accountGov")?.value||Object.keys(SYRIA_ADMIN)[0];
+      root.dataset.gov=SYRIA_ADMIN[browseGov]?browseGov:Object.keys(SYRIA_ADMIN)[0];
+      root.dataset.district=(items[0]&&items[0].district)||"";
       renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
+      syncPrimaryLocation(prefix);
     }
+    // Full selected list incl. main: [0] = primary gov/area,
+    // slice(1) = serviceAreas to store.
     function collectServiceAreas(prefix) {
       const box=$(prefix+"ServiceAreasSelected"); if(!box)return [];
       try{return sanitizeServiceAreas(JSON.parse(box.dataset.items||"[]"));}catch(e){return [];}
+    }
+    // Show the multi-check picker instead of the native single
+    // location selects (services/technician), or restore them.
+    function syncServiceLocationUI(prefix,on,seed){
+      const wrap=$(prefix+"ServiceLocWrap"), row=$(prefix+"LocationRow");
+      if(row)row.classList.toggle("hidden",!!on);
+      if(prefix==="pub")$("pubAreaWrap")?.classList.toggle("hidden",!!on);
+      if(!wrap)return;
+      if(!on){
+        wrap.innerHTML="";
+        // Picker may have cleared the native selects (no selection):
+        // restore a valid default for the other sections/types.
+        const ids={pub:["pubGov","pubArea","pubDistrict"],biz:["bizGov","bizArea",""],account:["accountGov","accountArea",""]}[prefix]||[];
+        const govSel=$(ids[0]), areaSel=$(ids[1]);
+        if(govSel&&areaSel&&!SYRIA_ADMIN[govSel.value]){
+          if(!govSel.options.length)govSel.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+          govSel.value=Object.keys(SYRIA_ADMIN)[0];
+          if(ids[2]){populateDistrictSelect(ids[0],ids[2],false);populateAreaSelect(ids[0],ids[1],false,ids[2]);}
+          else populateAreaSelect(ids[0],ids[1],false);
+        }
+        return;
+      }
+      const existing=collectServiceAreas(prefix);
+      wrap.innerHTML=serviceAreaPickerHtml(prefix);
+      setServiceAreaRows(prefix,seed!==undefined?seed:existing);
     }
     // Resolve an area to its single subdistrict key in places.json, or null
     // when there is no known village list (e.g. Damascus neighbourhoods).
@@ -7742,7 +7832,7 @@ function isFeaturedListing(item) {
         console.warn("تعذّر قراءة رابط الدخول:", e);
         return false;
       } finally {
-        try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+        try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* ignore */ }
       }
       await afterAuthLogin();
       if (type === "invite" || type === "recovery" || type === "magiclink") {
@@ -7902,7 +7992,8 @@ function isFeaturedListing(item) {
       const svcWrap = $("accountServicesWrap");
       if (svcWrap) svcWrap.hidden = !isTech;
       const svcAreasWrap=$("accountServiceAreasWrap");
-      if(svcAreasWrap){svcAreasWrap.innerHTML=isTech?serviceAreaPickerHtml("account"):""; if(isTech)setServiceAreaRows("account",d.serviceAreas);}
+      if(svcAreasWrap)svcAreasWrap.innerHTML="";
+      syncServiceLocationUI("account",isTech,isTech?[{gov:$("accountGov").value,district:districtOfArea($("accountGov").value,area),area},...(d.serviceAreas||[])]:undefined);
       const isRestaurant = p.account_type === "restaurant" || d.bizType === "restaurant" || (row && row.section === "restaurants");
       const restBox = $("accountRestaurantFields");
       if (restBox) {
@@ -8016,6 +8107,10 @@ function isFeaturedListing(item) {
         return;
       }
       const isTech = bizVisible && !$("accountProfessionFields").hidden;
+      const accountLocs = isTech ? collectServiceAreas("account") : [];
+      if (isTech && !accountLocs.length) { markFieldError("accountServiceAreasSelected", "الموقع (اختر موقعاً واحداً على الأقل من القائمة)", "accountMsg"); return; }
+      const accountGovVal = accountLocs[0] ? accountLocs[0].gov : $("accountGov").value;
+      const accountAreaVal = accountLocs[0] ? accountLocs[0].area : $("accountArea").value;
       const professionGroup = isTech ? canonicalProfessionGroup($("accountProfessionGroup").value,
         $("accountProfession").value, $("accountProfessionType").value) : "";
       const profession = isTech ? canonicalProfession($("accountProfession").value) : "";
@@ -8034,8 +8129,8 @@ function isFeaturedListing(item) {
       });
       if (bizVisible) Object.assign(profile, {
         address: address || null,
-        governorate: $("accountGov").value || null,
-        city: $("accountArea").value || null,
+        governorate: accountGovVal || null,
+        city: accountAreaVal || null,
         profession_group: professionGroup || (memberProfile && memberProfile.profession_group) || null,
         profession: profession || (memberProfile && memberProfile.profession) || null,
         profession_type: professionType || null
@@ -8058,11 +8153,11 @@ function isFeaturedListing(item) {
             tg: profile.telegram_username || "",
             servicesOffered: services,
             address,
-            district: districtOfArea($("accountGov").value, $("accountArea").value), ...((accountPinManual&&accountPin) ? propertyCoordsToStore(accountPin, (document.querySelector('input[name="accountLocExact"]:checked') || {}).value !== "approx") : { lat: undefined, lng: undefined, locExact: undefined })
+            district: accountLocs[0] ? (accountLocs[0].district || districtOfArea(accountGovVal, accountAreaVal)) : districtOfArea(accountGovVal, accountAreaVal), ...((accountPinManual&&accountPin) ? propertyCoordsToStore(accountPin, (document.querySelector('input[name="accountLocExact"]:checked') || {}).value !== "approx") : { lat: undefined, lng: undefined, locExact: undefined })
           });
           if (isTech) Object.assign(details, {
             professionGroup, serviceCat: profession,
-            professionType: professionType || undefined, serviceAreas: collectServiceAreas("account")
+            professionType: professionType || undefined, serviceAreas: accountLocs.slice(1)
           });
           if (isRestaurant) { Object.assign(details, restaurantData, { bizType: "restaurant", isBusinessProfile: true }); if (isModerator()) Object.assign(details, approveDishImages(details)); }
           await adminFetch("/rest/v1/listings?id=eq." + encodeURIComponent(bizId), {
@@ -8080,8 +8175,8 @@ function isFeaturedListing(item) {
               description: $("accountDesc").value.trim().slice(0, 400) || null,
               ...(isRestaurant ? { section: "restaurants", price: restaurantData.price || 0 } : {}),
               owner_phone: phone || null,
-              governorate: $("accountGov").value || null,
-              city: $("accountArea").value || null,
+              governorate: accountGovVal || null,
+              city: accountAreaVal || null,
               details
             })
           });
@@ -8092,8 +8187,8 @@ function isFeaturedListing(item) {
           const item = Object.assign({
             id: newUuid(), owner_id: adminSession.userId, section: "restaurants",
             title: name, seller: name, desc: $("accountDesc").value.trim().slice(0, 400),
-            gov: $("accountGov").value, area: $("accountArea").value,
-            district: districtOfArea($("accountGov").value, $("accountArea").value),
+            gov: accountGovVal, area: accountAreaVal,
+            district: accountLocs[0] ? (accountLocs[0].district || districtOfArea(accountGovVal, accountAreaVal)) : districtOfArea(accountGovVal, accountAreaVal),
             phone, contact_methods: profile.contact_methods,
             whatsappPhone: normalizePhone($("accountWhatsappPhone").value) || phone,
             tg: profile.telegram_username || "", address,
@@ -8624,7 +8719,7 @@ function isFeaturedListing(item) {
       let extra = "";
       if (type === "tech") {
         extra = `${selectField("bizProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onBizProfessionGroupChange()")}${selectField("bizCat", "مهنتك", PROFESSION_GROUPS[0].professions, "", "onBizProfessionChange()")}<div id="bizProfessionTypeWrap">${selectField("bizProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة الخدمة (يمكن اختيار أكثر من واحدة)</label><div id="bizModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="bizModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
-          ${serviceAreaPickerHtml("biz")}<div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
+          <div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
           <textarea id="bizServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>`;
       } else if (type === "restaurant") {
         extra = restaurantFieldsHtml("biz",{},true);
@@ -8638,7 +8733,16 @@ function isFeaturedListing(item) {
           <div class="field"><label for="bizLicense">رقم الترخيص (اختياري)</label><input type="text" id="bizLicense" maxlength="30" /></div></div>`;
       }
       $("bizExtra").innerHTML = extra;
-      if (type === "tech") setServiceAreaRows("biz", []);
+      // Technician: primary location is the multi-check picker. Seed
+      // from an existing selection, else the converting profile's
+      // location, else empty (user taps; no fake default main).
+      if (type === "tech") {
+        const existing = collectServiceAreas("biz");
+        const seed = existing.length ? existing
+          : (isConvertingToBusiness() && memberProfile && memberProfile.governorate && memberProfile.city)
+            ? [{gov:memberProfile.governorate,district:districtOfArea(memberProfile.governorate,memberProfile.city),area:memberProfile.city}] : [];
+        syncServiceLocationUI("biz", true, seed);
+      } else syncServiceLocationUI("biz", false);
       $("bizSubmit").textContent = isConvertingToBusiness()
         ? ({ tech: "تحويل إلى ملف فني", shop: "تحويل إلى ملف متجر",
              office: "تحويل إلى ملف مكتب عقاري",
@@ -8753,10 +8857,13 @@ function isFeaturedListing(item) {
         markFieldError("bizBrokerConfirm", "إقرار الوساطة", "bizMsg"); return;
       }
       const mode = document.querySelectorAll(".bizModeCheck:checked").length?[...document.querySelectorAll(".bizModeCheck:checked")].map(x=>x.value).join(" + "):($("bizMode")?.value);
-      const gov = $("bizGov").value, area = $("bizArea").value;
+      const bizLocs = bizType === "tech" ? collectServiceAreas("biz") : [];
+      if (bizType === "tech" && !bizLocs.length) { markFieldError("bizServiceAreasSelected", "الموقع (اختر موقعاً واحداً على الأقل من القائمة)", "bizMsg"); return; }
+      const gov = bizLocs[0] ? bizLocs[0].gov : $("bizGov").value;
+      const area = bizLocs[0] ? bizLocs[0].area : $("bizArea").value;
       const item = {
         id: newUuid(), section: t.section, title: name, price: 0,
-        gov, area, district: districtOfArea(gov, area), condition: "",
+        gov, area, district: bizLocs[0] ? (bizLocs[0].district || districtOfArea(gov, area)) : districtOfArea(gov, area), condition: "",
         desc: $("bizDesc").value.trim().slice(0, 400) || `${t.title.replace("تسجيل ك", "")} — ${owner}`,
         seller: owner, ownerContact: phone,
         phone: normalizePhone(phone),
@@ -8770,7 +8877,7 @@ function isFeaturedListing(item) {
         serviceCat: canonicalProfession($("bizCat").value),
         professionType: canonicalProfessionType($("bizCat").value, $("bizProfessionType")?.value, $("bizProfessionGroup")?.value) || undefined,
         serviceMode: mode,
-        servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value), serviceAreas: collectServiceAreas("biz")
+        servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value), serviceAreas: bizLocs.slice(1)
       });
       if (bizType === "shop") Object.assign(item, { shopCat: checkedMultiField("bizCat") || OPTIONS.shopCat[0], delivery: mode });
       if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); item.menuItems=[]; item.restaurantOffers=[]; item.price=0; }
@@ -8958,6 +9065,7 @@ function isFeaturedListing(item) {
         refreshPublishSectionOptions(
           canPublishSection(state.currentSection) ? state.currentSection : "cars");
         state.pubCarKind = state.currentSection === "cars" ? state.carKind : "car";
+        if ($("pubServiceLocWrap")) $("pubServiceLocWrap").innerHTML = "";
         renderPublishFields();
         // Prefill the optional listing phone from the registered contact only if it looks like a phone.
         const contact = String((memberProfile && memberProfile.phone) ||
@@ -8988,6 +9096,16 @@ function isFeaturedListing(item) {
           togglePubContactMethods();
         }
         syncPubProxy();
+        // Services publish: seed the multi-check location picker from
+        // the proxy person's locations, else own technician profile.
+        if ($("pubSection").value === "services") {
+          if (_proxyPre && _proxyPre.locations && _proxyPre.locations.length)
+            setServiceAreaRows("pub", _proxyPre.locations);
+          else if (!_proxyPre && biz && biz.governorate && biz.city &&
+                   (biz.section === "services" || (biz.details && biz.details.bizType === "tech")))
+            setServiceAreaRows("pub", [{gov:biz.governorate,district:(biz.details&&biz.details.district)||districtOfArea(biz.governorate,biz.city),area:biz.city},
+              ...(((biz.details&&biz.details.serviceAreas)||[]))]);
+        }
         clearPublishMarks(); hidePubStatus();
         pubPinManual = !!pubPin;
         $("publishModal").classList.add("open");
@@ -9460,10 +9578,9 @@ function isFeaturedListing(item) {
         togglePubDeedFields();
       } else if (sec === "services") {
         extra.innerHTML = `${selectField("pubProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onPubProfessionGroupChange()")}${selectField("pubServiceCat", "المهنة", PROFESSION_GROUPS[0].professions, "", "onPubProfessionChange()")}<div id="pubProfessionTypeWrap">${selectField("pubProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة التقديم (يمكن اختيار أكثر من واحدة)</label><div id="pubModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="pubModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
-          ${serviceAreaPickerHtml("pub")}<div class="field"><label for="pubServicesOffered">خدماتي</label>
+          <div class="field"><label for="pubServicesOffered">خدماتي</label>
           <textarea id="pubServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${multiCheckField("pubAvailability", "التوفر", OPTIONS.availability)}</div>`;
-        setServiceAreaRows("pub", []);
       } else if (sec === "shops") {
         extra.innerHTML = `${multiCheckField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubShopHours", "ساعات العمل", OPTIONS.shopHours)}</div>`;
@@ -9486,6 +9603,9 @@ function isFeaturedListing(item) {
       } else {
         extra.innerHTML = "";
       }
+      // Services: primary location is the multi-check picker (first =
+      // main, rest = serviceAreas); other sections keep native selects.
+      syncServiceLocationUI("pub", sec === "services");
       // Pin + GPS + exact/approx choice for every section except jobs
       // (بوابة العمل بلا خريطة، حتى في النشر والتعديل).
       if (sec !== "jobs") extra.insertAdjacentHTML("beforeend", `
@@ -9558,9 +9678,14 @@ function isFeaturedListing(item) {
       const empty = x => x === undefined || x === null || String(x).trim() === "";
       const num = x => Number(normalizeDigits(String(x ?? "")).trim());
       if (!ALLOWED_SECTIONS.includes(v.section)) miss("pubSection", "القسم");
-      if (empty(v.gov)) miss("pubGov", "المحافظة");
-      if (empty(v.district)) miss("pubDistrict", "المنطقة");
-      if (empty(v.area)) miss("pubArea", "المدينة / الناحية / البلدة");
+      if (v.section === "services") {
+        if (empty(v.gov) || empty(v.area))
+          miss("pubServiceAreasSelected", "الموقع (اختر موقعاً واحداً على الأقل من القائمة)");
+      } else {
+        if (empty(v.gov)) miss("pubGov", "المحافظة");
+        if (empty(v.district)) miss("pubDistrict", "المنطقة");
+        if (empty(v.area)) miss("pubArea", "المدينة / الناحية / البلدة");
+      }
       if (empty(v.title)) miss("pubTitle", "عنوان الإعلان");
       if (v.section !== "shops") {
         const priceName = v.section === "services" ? "أجرة/سعر الخدمة (اختياري)" : v.section === "jobs" ? "الراتب (USD، اختياري إذا حسب الاتفاق)" : "السعر (USD)";
@@ -9821,8 +9946,11 @@ function isFeaturedListing(item) {
       // Village must belong to the chosen subdistrict (normalized Arabic
       // matching). No known list (e.g. Damascus حي) -> free text allowed.
       await loadPlaces();
-      const pubGov = $("pubGov").value, pubArea = $("pubArea").value;
-      const pubDistrict = $("pubDistrict").value || districtOfArea(pubGov, pubArea);
+      const pubLocs = sec === "services" ? collectServiceAreas("pub") : [];
+      const pubGov = pubLocs[0] ? pubLocs[0].gov : $("pubGov").value;
+      const pubArea = pubLocs[0] ? pubLocs[0].area : $("pubArea").value;
+      const pubDistrict = pubLocs[0] ? (pubLocs[0].district || districtOfArea(pubGov, pubArea))
+        : ($("pubDistrict").value || districtOfArea(pubGov, pubArea));
       let village = $("pubVillage").value.trim().replace(/[<>]/g, "").slice(0, 60);
       let villageProblem = "";
       if (village && isCityCentre(pubGov, pubArea)) {
@@ -9849,7 +9977,7 @@ function isFeaturedListing(item) {
       // first one, and do not attempt any upload until they are fixed.
       const fv = id => { const el = $(id); return el ? el.value : ""; };
       const problems = publishProblemsFromValues({
-        section: sec, gov: pubGov, district: $("pubDistrict").value, area: pubArea,
+        section: sec, gov: pubGov, district: pubDistrict, area: pubArea,
         title, price: fv("pubPrice"),
         condition: sec === "store" ? state.pubStore.condition : fv("pubCondition"),
         carKind: state.pubCarKind, vehicleType: fv("carVehicleType"), make: fv("carMake"), model: fv("carModel"),
@@ -9984,7 +10112,7 @@ function isFeaturedListing(item) {
           pool: poolApplies(reGroup, val("pubPropType")) ? val("pubPool") === "yes" : undefined
         });
       } else if (sec === "services") {
-        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), serviceAreas: collectServiceAreas("pub"), availability: checkedMultiField("pubAvailability") || undefined });
+        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), serviceAreas: pubLocs.slice(1), availability: checkedMultiField("pubAvailability") || undefined });
       } else if (sec === "shops") {
         Object.assign(item, { shopCat: checkedMultiField("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
       } else if (sec === "restaurants") {
@@ -11558,7 +11686,7 @@ function isFeaturedListing(item) {
         setMetaContent('meta[property="og:image"]', cover);
         setMetaContent('meta[name="twitter:image"]', cover);
       }
-      try { history.replaceState(null, "", "?listing=" + encodeURIComponent(String(item.id))); } catch (e) {}
+      try { history.replaceState(history.state, "", "?listing=" + encodeURIComponent(String(item.id))); } catch (e) {}
     }
     function restoreSiteMeta() {
       if (!($("detailModal") && $("detailModal").classList.contains("open") && detailItem)) {
@@ -11569,7 +11697,8 @@ function isFeaturedListing(item) {
       setMetaContent('meta[property="og:url"]', SITE_URL);
       try {
         if (new URLSearchParams(location.search).has("listing"))
-          history.replaceState(null, "", location.pathname);
+          history.replaceState(history.state, "", location.pathname +
+            (state.currentSection ? "?section=" + encodeURIComponent(state.currentSection) : ""));
       } catch (e) {}
     }
     let initialUrlHandled = false;
@@ -13185,7 +13314,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
         setFieldValue("pubProfessionType", item.professionType);
         setFieldValue("pubServicesOffered",
           Array.isArray(item.servicesOffered) ? item.servicesOffered.join("، ") : "");
-        setServiceAreaRows("pub", item.serviceAreas);
+        setServiceAreaRows("pub", [{gov:row.governorate,district:item.district||districtOfArea(row.governorate,row.city),area:row.city},...(item.serviceAreas||[])]);
       }
       if (row.section === "restaurants" && $("pubMenuRows")) $("pubMenuRows").innerHTML = (sanitizeMenuItems(item.menuItems).length ? sanitizeMenuItems(item.menuItems) : [{}]).map(x=>menuRowHtml("pub",x)).join("");
       pubImages = (Array.isArray(row.listing_images) ? row.listing_images : [])
@@ -13664,6 +13793,280 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
         alert(tPhrase("تعذّرت الترجمة حالياً. حاول مرة أخرى لاحقاً."));
       }
     }
+
+    /* ---------- Browser / phone back button ----------
+       The site is one page: sections, modals, the menu, admin sub-views,
+       proxy-person pages and chat inbox/thread are all in-page views.
+       Without history entries the phone back button left the site at
+       once. Now every view change pushes a history entry, so back
+       returns step by step (listing -> section -> home -> exit), and
+       closing a view with its x consumes its entry instead of leaving
+       a dead step behind. */
+    (() => {
+      const stack = [{ kind: "home" }];
+      let depth = 0;
+      let applying = false;       // applying a popstate destination
+      let expectedDepth = null;   // programmatic history.go() in flight
+      const pendingPushes = [];   // pushes queued while that go() lands
+      let knownOpen = new Set();
+
+      const top = () => stack[depth];
+      const modalEntry = id => {
+        const e = { kind: "modal", id };
+        if (id === "chatModal" && typeof chatState !== "undefined") e.chatMode = chatState.mode;
+        return e;
+      };
+      const urlFor = entry => {
+        if (entry.kind === "section") return location.pathname + "?section=" + encodeURIComponent(entry.id);
+        if (entry.kind === "home") return location.pathname;
+        return location.pathname + location.search;
+      };
+      function push(entry) {
+        if (expectedDepth !== null) { pendingPushes.push(entry); return; }
+        stack.length = depth + 1;
+        stack.push(entry);
+        depth++;
+        try { history.pushState({ symartNav: depth }, "", urlFor(entry)); } catch (e) { /* ignore */ }
+      }
+      function replaceTop(entry) {
+        stack[depth] = entry;
+        try { history.replaceState({ symartNav: depth }, "", urlFor(entry)); } catch (e) { /* ignore */ }
+      }
+      function consume(n) {
+        if (n <= 0 || depth - n < 0) return;
+        expectedDepth = depth - n;
+        history.go(-n);
+      }
+      function markStale(id) {
+        for (let i = depth; i > 0; i--) {
+          const e = stack[i];
+          if (e.kind === "modal" && e.id === id && !e.stale) { e.stale = true; return; }
+        }
+      }
+
+      const origOpenSection = openSection;
+      const origGoHome = goHome;
+      const origShowAdminView = showAdminView;
+      const origOpenProxyPerson = openProxyPerson;
+      const origShowProxyAddPerson = showProxyAddPerson;
+      const origBackToProxyPeople = backToProxyPeople;
+      const origCancelProxyAddPerson = cancelProxyAddPerson;
+      const origChatShow = chatShow;
+
+      function closeModalEl(id) {
+        if (id === "mainMenu") { closeMenu(); return; }
+        const el = $(id);
+        if (el && el.classList.contains("open")) closeModal(id);
+      }
+      function openModalEl(entry) {
+        const el = $(entry.id);
+        if (!el || el.classList.contains("open")) return;
+        if (entry.id === "mainMenu") { openMenu(); return; }
+        el.classList.add("open");
+        if (entry.id === "detailModal" && typeof detailItem !== "undefined" && detailItem)
+          updateListingMeta(detailItem);
+        if (entry.id === "chatModal" && entry.chatMode) origChatShow(entry.chatMode);
+        icons();
+      }
+      function ensure(entry) {
+        if (!entry) return;
+        if (entry.kind === "home") {
+          if (state.currentSection) origGoHome();
+        } else if (entry.kind === "section") {
+          if (state.currentSection !== entry.id) origOpenSection(entry.id);
+        } else if (entry.kind === "modal") {
+          openModalEl(entry);
+        } else if (entry.kind === "adminView") {
+          openModalEl({ kind: "modal", id: "adminPanelModal" });
+          if (entry.view === "proxy") { proxySelectedKey = ""; proxyAdding = false; }
+          origShowAdminView(entry.view, entry.returnView || "");
+        } else if (entry.kind === "proxy") {
+          openModalEl({ kind: "modal", id: "adminPanelModal" });
+          if (adminView !== "proxy") origShowAdminView("proxy", "");
+          proxySelectedKey = entry.key || "";
+          proxyAdding = !!entry.adding;
+          renderProxyPeople();
+        } else if (entry.kind === "chat") {
+          openModalEl({ kind: "modal", id: "chatModal" });
+          if (entry.mode === "inbox") openInbox();
+          else origChatShow(entry.mode);
+        }
+      }
+      function undo(entry, dest) {
+        if (entry.kind === "modal") {
+          closeModalEl(entry.id);
+        } else if (entry.kind === "adminView" || entry.kind === "proxy") {
+          if (dest && (dest.kind === "adminView" || dest.kind === "proxy" ||
+              (dest.kind === "modal" && dest.id === "adminPanelModal")))
+            ensure(dest.kind === "modal" ? { kind: "adminView", view: "", returnView: "" } : dest);
+        } else if (entry.kind === "chat") {
+          if (dest && dest.kind === "chat") ensure(dest);
+          else if (dest && dest.kind === "modal" && dest.id === "chatModal") {
+            if (dest.chatMode === "inbox") openInbox();
+            else if (dest.chatMode) origChatShow(dest.chatMode);
+          }
+        }
+        // section/home: ensure(dest) below switches the underlying view
+      }
+      function syncKnownOpen() {
+        knownOpen = new Set(modalEls().filter(el => el.classList.contains("open")).map(el => el.id));
+      }
+      function applyTo(target) {
+        const dest = stack[target];
+        if (!dest) { depth = target; return; }
+        if (dest.stale) {
+          const dir = target < depth ? -1 : 1;
+          depth = target;
+          history.go(dir); // skip the superseded view entirely
+          return;
+        }
+        applying = true;
+        try {
+          if (target < depth) {
+            for (let i = depth; i > target; i--) undo(stack[i], dest);
+            ensure(dest);
+          } else {
+            for (let i = depth + 1; i <= target; i++) ensure(stack[i]);
+          }
+        } finally {
+          applying = false;
+          syncKnownOpen();
+        }
+        depth = target;
+      }
+      window.addEventListener("popstate", e => {
+        const target = e.state && typeof e.state.symartNav === "number" ? e.state.symartNav : null;
+        if (target === null) return;
+        if (expectedDepth !== null && target === expectedDepth) {
+          // Our own consume landed; the UI was already updated.
+          depth = target;
+          expectedDepth = null;
+          syncKnownOpen();
+          while (pendingPushes.length) push(pendingPushes.shift());
+          return;
+        }
+        expectedDepth = null;
+        applyTo(target);
+      });
+
+      /* Modals + menu: watch the open class so every opener is covered,
+         including ones that add the class directly. */
+      const modalEls = () =>
+        [...document.querySelectorAll(".modal-backdrop[id]"), $("mainMenu")].filter(Boolean);
+      syncKnownOpen();
+      new MutationObserver(() => {
+        const now = new Set(modalEls().filter(el => el.classList.contains("open")).map(el => el.id));
+        const opened = [...now].filter(id => !knownOpen.has(id));
+        const closed = [...knownOpen].filter(id => !now.has(id));
+        knownOpen = now;
+        if (applying || (!opened.length && !closed.length)) return;
+        if (opened.length && closed.length) {
+          // One view replaced another (profile -> listing, admin -> publish):
+          // reuse the closed view's history step for the new one.
+          const t = top();
+          if (t && t.kind === "modal" && closed.includes(t.id)) {
+            replaceTop(modalEntry(opened.shift()));
+            closed.splice(closed.indexOf(t.id), 1);
+          }
+          closed.forEach(markStale);
+          opened.forEach(id => push(modalEntry(id)));
+          return;
+        }
+        if (opened.length) {
+          opened.forEach(id => {
+            const t = top();
+            if (!(t && t.kind === "modal" && t.id === id && !t.stale)) push(modalEntry(id));
+          });
+          return;
+        }
+        // Closed with the x / backdrop / Escape: consume those steps so
+        // back does not land on a view that is already gone.
+        let n = 0;
+        while (depth - n > 0) {
+          const e = stack[depth - n];
+          if (e.kind === "modal" && closed.includes(e.id)) n++;
+          else break;
+        }
+        const consumedIds = stack.slice(depth - n + 1, depth + 1).map(e => e.id);
+        closed.filter(id => !consumedIds.includes(id)).forEach(markStale);
+        if (n) consume(n);
+      }).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+
+      /* Sections / home */
+      openSection = function (sectionId) {
+        origOpenSection(sectionId);
+        if (applying) return;
+        const t = top();
+        if (t && t.kind === "section" && t.id === sectionId) return;
+        push({ kind: "section", id: sectionId });
+      };
+      goHome = function () {
+        origGoHome();
+        if (applying) return;
+        const t = top();
+        if (t && t.kind === "home") return;
+        push({ kind: "home" });
+      };
+
+      /* Admin sub-views (options -> approvals/ads/proxy/...) */
+      showAdminView = function (view, returnView) {
+        const panel = $("adminPanelModal");
+        const panelOpen = !!(panel && panel.classList.contains("open"));
+        const before = adminView;
+        origShowAdminView(view, returnView);
+        if (applying || !panelOpen || adminView === before) return;
+        const t = top();
+        const below = stack[depth - 1];
+        const goingBack = t && (t.kind === "adminView" || t.kind === "proxy") &&
+          ((adminView === "" && below && below.kind === "modal" && below.id === "adminPanelModal") ||
+           (below && below.kind === "adminView" && below.view === adminView));
+        if (goingBack) { consume(1); return; }
+        if (t && ((t.kind === "modal" && t.id === "adminPanelModal") ||
+                  t.kind === "adminView" || t.kind === "proxy"))
+          push({ kind: "adminView", view: adminView, returnView: adminReturnView || "" });
+      };
+
+      /* نشر بالوكالة: people list -> person page / new person */
+      openProxyPerson = function (key) {
+        origOpenProxyPerson(key);
+        if (applying) return;
+        const t = top();
+        if (t && ((t.kind === "adminView" && t.view === "proxy") || t.kind === "proxy"))
+          push({ kind: "proxy", key, adding: false });
+      };
+      showProxyAddPerson = function () {
+        origShowProxyAddPerson();
+        if (applying) return;
+        const t = top();
+        if (t && ((t.kind === "adminView" && t.view === "proxy") || t.kind === "proxy"))
+          push({ kind: "proxy", key: "", adding: true });
+      };
+      backToProxyPeople = function () {
+        origBackToProxyPeople();
+        if (!applying && top() && top().kind === "proxy") consume(1);
+      };
+      cancelProxyAddPerson = function () {
+        origCancelProxyAddPerson();
+        if (!applying && top() && top().kind === "proxy") consume(1);
+      };
+
+      /* Chat: inbox -> thread inside the same modal */
+      chatShow = function (mode) {
+        const el = $("chatModal");
+        const wasOpen = !!(el && el.classList.contains("open"));
+        const prevMode = typeof chatState !== "undefined" ? chatState.mode : "";
+        origChatShow(mode);
+        if (applying || !wasOpen || prevMode === mode) return;
+        const t = top();
+        if (t && ((t.kind === "modal" && t.id === "chatModal") || t.kind === "chat"))
+          push({ kind: "chat", mode });
+      };
+
+      try { history.scrollRestoration = "manual"; } catch (e) { /* ignore */ }
+      try {
+        history.replaceState({ symartNav: 0 }, "", location.pathname + location.search);
+      } catch (e) { /* ignore */ }
+    })();
 
     setupI18n();
     init();
