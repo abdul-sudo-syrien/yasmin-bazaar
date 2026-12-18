@@ -3724,6 +3724,7 @@
       radiusOn: false,
       radiusKm: 5,
       centerMode: "pin",
+      pinArmed: false, // map tap places pin only after explicit radius/pin choice
       focusId: null,
       displayMode: (() => { try { const v = localStorage.getItem("shamel_display_mode"); return ["cards", "grid", "list"].includes(v) ? v : "cards"; } catch (e) { return "cards"; } })()
     };
@@ -3957,7 +3958,7 @@ function isFeaturedListing(item) {
       const distOpt = document.querySelector('#sortBy option[value="dist"]');
       if (distOpt) distOpt.hidden = noMap;
       if (noMap) {
-        state.radiusOn = false; state.pin = null;
+        state.radiusOn = false; state.pin = null; state.pinArmed = false;
         if ($("sortBy").value === "dist") $("sortBy").value = "new";
         syncMapControls();
       }
@@ -5210,7 +5211,7 @@ function isFeaturedListing(item) {
         renderListings();
       });
       if (state.radiusOn) add(`ضمن ${state.radiusKm} كم`, () => {
-        state.radiusOn = false; if (map) syncMapControls(); renderListings();
+        state.radiusOn = false; state.pinArmed = false; if (map) syncMapControls(); renderListings();
       });
       const pMin = $("fPriceMin")?.value, pMax = $("fPriceMax")?.value;
       // Held back and inserted at its chip-bar position (after the
@@ -5500,6 +5501,7 @@ function isFeaturedListing(item) {
       $("sortBy").value = "new";
       state.pin = null;
       state.radiusOn = false;
+      state.pinArmed = false;
       state.centerMode = "pin";
       state.radiusKm = 5;
       if (map) syncMapControls();
@@ -6225,9 +6227,13 @@ function isFeaturedListing(item) {
         }, 150);
       });
       map.on("click", e => {
+        // Accidental map taps must never start radius filtering.
+        // A pin is placed only after the user explicitly chooses
+        // radius search / pin mode (pinArmed), then disarms so a
+        // later stray tap cannot move it and hide results.
+        if (!state.radiusOn || !state.pinArmed || state.centerMode !== "pin") return;
         state.pin = [e.latlng.lat, e.latlng.lng];
-        state.centerMode = "pin";
-        state.radiusOn = true;
+        state.pinArmed = false;
         syncMapControls();
         renderListings(false);
       });
@@ -6243,12 +6249,13 @@ function isFeaturedListing(item) {
       $("radiusSelect").value = String(state.radiusKm);
     }
 
-    function onRadiusToggle() { state.radiusOn = $("radiusToggle").checked; renderListings(); }
+    function onRadiusToggle() { state.radiusOn = $("radiusToggle").checked; state.pinArmed = state.radiusOn && state.centerMode === "pin" && !state.pin; renderListings(); }
     function onRadiusChange() { state.radiusKm = Number($("radiusSelect").value); renderListings(); }
-    function setCenterMode(mode) { state.centerMode = mode; state.radiusOn = true; syncMapControls(); renderListings(); }
+    function setCenterMode(mode) { state.centerMode = mode; state.radiusOn = true; state.pinArmed = mode === "pin"; syncMapControls(); renderListings(); }
 
     function clearPin() {
       state.pin = null;
+      state.pinArmed = false;
       if (state.centerMode === "pin") state.radiusOn = false;
       if (map) syncMapControls();
       renderListings();
@@ -6722,7 +6729,7 @@ function isFeaturedListing(item) {
       if (state.pin) {
         const pinIcon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="search-pin"><i data-lucide="map-pin"></i></div>` });
         L.marker(state.pin, { icon: pinIcon, draggable: true, title: "دبوس البحث" })
-          .on("dragend", e => { const p = e.target.getLatLng(); state.pin = [p.lat, p.lng]; renderListings(false); })
+          .on("dragend", e => { if (!state.radiusOn) return; const p = e.target.getLatLng(); state.pin = [p.lat, p.lng]; renderListings(false); })
           .addTo(pinLayer);
       }
       if (radiusActive()) {
