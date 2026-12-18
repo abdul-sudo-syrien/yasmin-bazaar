@@ -14691,7 +14691,10 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
             b.setAttribute('aria-expanded',String(open));
             b.setAttribute('aria-label',open?'إخفاء الشرح':'إظهار الشرح');
           };
-          h.parentNode.insertBefore(b,h);
+          const field=h.closest('.field');
+          const lab=field?field.querySelector('label'):null;
+          if(lab){ b.style.margin='0'; b.style.marginInlineStart='8px'; lab.appendChild(b); }
+          else h.parentNode.insertBefore(b,h);
         });
       }
       enhance(document);
