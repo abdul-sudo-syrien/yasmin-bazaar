@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f3d2e" />
   <meta name="description" content="منصة Symart – سوق الياسمين (Symart منصة سوريا | كل ما تحتاجه تجده هنا): منصة إعلانات مجانية للسيارات وقطع الغيار والعقارات والخدمات والمحلات والمطاعم والمتجر في المحافظات السورية الـ 14، مع خريطة وبحث بالمنطقة والحي والقرية." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -1448,7 +1448,7 @@
             <option value="الحسكة">الحسكة</option>
           </select>
           <label class="sr-only" for="heroQuery">بحث</label>
-          <input id="heroQuery" type="search" placeholder="ماذا تبحث؟" />
+          <input id="heroQuery" type="search" placeholder="ماذا تبحث؟" onfocus="setTimeout(()=>window.scrollBy({top:60,behavior:'smooth'}),350)" />
           <button type="submit" class="btn-primary"><i data-lucide="search"></i> بحث</button>
         </form>
         <div class="hero-total" id="heroTotal">إعلانات في كل المحافظات</div>
