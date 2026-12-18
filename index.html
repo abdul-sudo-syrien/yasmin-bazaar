@@ -2099,6 +2099,7 @@
               <label for="accountProfessionType">النوع</label>
               <select id="accountProfessionType"></select>
             </div>
+            <div id="accountServiceAreasWrap"></div>
           </div>
           <div id="accountRestaurantFields" hidden></div>
           <div class="field">
@@ -4910,6 +4911,69 @@ function isFeaturedListing(item) {
       return normalizeAr(canonicalArea(gov, itemArea ?? "")) ===
              normalizeAr(canonicalArea(gov, filterArea ?? ""));
     }
+    // Services: provider may serve several towns (home visit / roadside).
+    // Primary gov/area stays the profile location; serviceAreas are extra
+    // {gov,district,area} places, and search/map match ANY of them.
+    function sanitizeServiceAreas(v) {
+      if (!Array.isArray(v)) return [];
+      const out=[], seen=new Set();
+      for (const x of v.slice(0,20)) {
+        const gov=String(x&&x.gov||"").trim(), area=String(x&&x.area||"").trim();
+        if (!SYRIA_ADMIN[gov] || !area) continue;
+        const canon=canonicalArea(gov,area);
+        if (!SYRIA_ADMIN[gov].includes(canon) && !SYRIA_ADMIN[gov].includes(area)) continue;
+        const key=gov+"|"+normalizeAr(canon); if(seen.has(key))continue; seen.add(key);
+        out.push({gov,district:districtOfArea(gov,canon)||String(x.district||"").trim(),area:canon});
+      }
+      return out;
+    }
+    function serviceLocations(item) {
+      const primary={gov:item.gov||"",district:itemDistrict(item),area:canonicalArea(item.gov,item.area)||item.area||"",village:item.village||"",primary:true};
+      if (!item || item.section!=="services") return [primary];
+      const seen=new Set([primary.gov+"|"+normalizeAr(primary.area)]);
+      return [primary,...sanitizeServiceAreas(item.serviceAreas).filter(x=>{const k=x.gov+"|"+normalizeAr(x.area);return !seen.has(k)&&seen.add(k);})];
+    }
+    function serviceAreasLabel(item) {
+      return serviceLocations(item).slice(1).map(x=>[x.area,x.gov].filter(Boolean).join(" – ")).join("، ");
+    }
+    function locationEntryMatches(loc,f) {
+      if (f.gov && normalizeAr(loc.gov)!==normalizeAr(f.gov)) return false;
+      if (f.district && normalizeAr(loc.district||districtOfArea(loc.gov,loc.area))!==normalizeAr(f.district)) return false;
+      if (f.area && !areaMatches(loc.gov,loc.area,f.area)) return false;
+      return true;
+    }
+    function matchedServiceLocation(item,f) {
+      return serviceLocations(item).find(loc=>locationEntryMatches(loc,f))||null;
+    }
+    function serviceAreaPickerHtml(prefix) {
+      return `<div class="field"><label>مناطق تقديم الخدمة (يمكن اختيار أكثر من بلدة)</label><div class="hint">مهم خاصة للزيارة المنزلية أو خدمة عند السيارة: اختر حلب مثلاً وأضف بلدات أخرى تصل إليها.</div><div id="${prefix}ServiceAreas"></div><button type="button" class="btn-secondary btn-sm" onclick="addServiceAreaRow('${prefix}')">+ إضافة بلدة / موقع</button></div>`;
+    }
+    let serviceAreaSeq=0;
+    function addServiceAreaRow(prefix,data) {
+      const box=$(prefix+"ServiceAreas"); if(!box)return;
+      const n=++serviceAreaSeq, gid=prefix+"SvcGov"+n, did=prefix+"SvcDistrict"+n, aid=prefix+"SvcArea"+n;
+      const row=document.createElement("div"); row.className="row-2 service-area-row"; row.style.alignItems="end";
+      row.innerHTML=`<div class="field"><label>المحافظة</label><select id="${gid}" class="svc-gov"></select></div><div class="field"><label>المنطقة</label><select id="${did}" class="svc-district"></select></div><div class="field" id="${aid}Wrap"><label>البلدة / المدينة</label><select id="${aid}" class="svc-area"></select></div><button type="button" class="btn-secondary btn-sm" onclick="this.closest('.service-area-row').remove()">حذف</button>`;
+      box.appendChild(row);
+      const govSel=$(gid); govSel.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+      govSel.value=(data&&data.gov)||$(prefix==="pub"?"pubGov":prefix==="biz"?"bizGov":"accountGov")?.value||Object.keys(SYRIA_ADMIN)[0];
+      const syncArea=()=>populateAreaSelect(gid,aid,false,did);
+      govSel.onchange=()=>{populateDistrictSelect(gid,did,false);syncArea();};
+      $(did).onchange=syncArea;
+      populateDistrictSelect(gid,did,false);
+      if(data&&data.district&&[...$(did).options].some(o=>o.value===data.district))$(did).value=data.district;
+      syncArea();
+      if(data&&data.area&&[...$(aid).options].some(o=>o.value===data.area))$(aid).value=data.area;
+    }
+    function setServiceAreaRows(prefix,areas) {
+      const box=$(prefix+"ServiceAreas"); if(!box)return; box.innerHTML="";
+      sanitizeServiceAreas(areas).forEach(x=>addServiceAreaRow(prefix,x));
+    }
+    function collectServiceAreas(prefix) {
+      const box=$(prefix+"ServiceAreas"); if(!box)return [];
+      return sanitizeServiceAreas([...box.querySelectorAll(".service-area-row")].map(r=>({
+        gov:r.querySelector(".svc-gov")?.value,district:r.querySelector(".svc-district")?.value,area:r.querySelector(".svc-area")?.value})));
+    }
     // Resolve an area to its single subdistrict key in places.json, or null
     // when there is no known village list (e.g. Damascus neighbourhoods).
     function resolveSubdistrict(gov, area) {
@@ -5969,10 +6033,11 @@ function isFeaturedListing(item) {
           if(Array.isArray(rows)&&rows[0]){details=rows[0].details||{};status=rows[0].status;}
         }catch(e){/* fall back to local copy */}
         details=Object.assign({},details,{isBusinessProfile:true,bizType:"restaurant",menuItems,restaurantOffers});
+        if(isModerator()){details=approveDishImages(details);status="approved";}
         const price=menuItems.length?Math.min(...menuItems.map(x=>x.price)):0;
         await adminFetch("/rest/v1/listings?id=eq."+encodeURIComponent(item.id),{
           method:"PATCH",headers:sbAuthHeaders({"Content-Type":"application/json",Prefer:"return=minimal"}),
-          body:JSON.stringify({details,price})});
+          body:JSON.stringify(isModerator()?{details,price,status:"approved"}:{details,price})});
         item.menuItems=menuItems;item.restaurantOffers=restaurantOffers;item.price=price;item.status=status;
         const row=accountListings.find(r=>String(r.id)===String(item.id));
         if(row){row.details=details;row.price=price;}
@@ -6025,8 +6090,8 @@ function isFeaturedListing(item) {
     function addMenuRow(prefix){const b=$(prefix+"MenuRows");if(b&&b.children.length<40){b.insertAdjacentHTML("beforeend",menuRowHtml(prefix,{}));b.lastElementChild.querySelector(".mi-name").focus();}icons();}
     function collectMenu(prefix){return sanitizeMenuItems([...document.querySelectorAll('[data-menu-row="'+prefix+'"]')].map(r=>({name:r.querySelector(".mi-name").value,category:r.querySelector(".mi-cat").value,desc:r.querySelector(".mi-desc").value,price:Number(normalizeDigits(r.querySelector(".mi-price").value)||0),image:r.querySelector(".mi-image").value,pendingImage:r.querySelector(".mi-pending-image")?.value||"",imageStatus:r.querySelector(".mi-image-status")?.value||""})));}
     function onMenuImage(input){const f=input.files&&input.files[0];if(!f)return;const row=input.closest(".menu-row"),img=row.querySelector("img"),hid=row.querySelector(".mi-image");const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,320/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const pend=row.querySelector(".mi-pending-image");const st=row.querySelector(".mi-image-status");if(st)st.value="pending";if(pend)pend.value=c.toDataURL("image/jpeg",0.72);img.src=pend?pend.value:"";img.hidden=false;row.querySelector(".no-photo")?.remove();row.dataset.ownImage="1";const note=row.querySelector(".mi-img-note");if(note)note.textContent="صورتك بانتظار موافقة المشرف — لن تظهر للزوار قبل الموافقة";URL.revokeObjectURL(url);};im.src=url;}
-    function restaurantFieldsHtml(p,item,profileOnly){item=item||{};return `<div class="row-2">${selectField(p+"Cuisine","نوع المطعم",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${selectField(p+"Seating","الجلسة",OPTIONS.seating)}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${profileOnly?`<div class="hint" style="margin-top:8px">الخطوة 1: املأ بيانات المطعم واحفظ — بيروح الملف لموافقة المشرف. الخطوة 2: بعد الحفظ بتفتح معاينة صفحتك، ومنها بتضيف قائمة الطعام والعروض فوراً بلا انتظار الموافقة.</div>`:offersEditorHtml(p,item.restaurantOffers)+menuEditorHtml(p,item.menuItems)}`;}
-    function collectRestaurant(p){const menuItems=collectMenu(p);return{restaurantOffers:collectRestaurantOffers(p),cuisine:$(p+"Cuisine")?.value,deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:$(p+"Seating")?.value,shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
+    function restaurantFieldsHtml(p,item,profileOnly){item=item||{};return `<div class="row-2">${multiCheckField(p+"Cuisine","نوع المطعم",OPTIONS.cuisine)}${selectField(p+"DeliveryMode","التوصيل / الاستلام",OPTIONS.deliveryMode)}</div><div class="row-2">${selectField(p+"PriceLevel","مستوى الأسعار",OPTIONS.priceLevel)}${multiCheckField(p+"Seating","الجلسة",OPTIONS.seating.filter(x=>x!=="صالة وتراس"))}</div><div class="row-2"><div class="field"><label>أجرة التوصيل $ (اختياري)</label><input type="number" id="${p}DeliveryFee" min="0" step="0.25"></div><div class="field"><label>الحد الأدنى للطلب $ (اختياري)</label><input type="number" id="${p}MinOrder" min="0" step="0.25"></div></div><div class="row-2"><div class="field"><label>وقت التوصيل المتوقع</label><input id="${p}DeliveryTime" maxlength="40" placeholder="30-45 دقيقة"></div>${selectField(p+"ShopHours","ساعات العمل",OPTIONS.shopHours)}</div><div class="row-2"><div class="field"><label>اسم منصة التوصيل (إن وجدت)</label><input id="${p}DeliveryPlatform" maxlength="60" placeholder="اسم المنصة"></div><div class="field"><label>رابط منصة التوصيل</label><input id="${p}DeliveryPlatformUrl" maxlength="300" placeholder="https://..."></div></div>${profileOnly?`<div class="hint" style="margin-top:8px">الخطوة 1: املأ بيانات المطعم واحفظ — بيروح الملف لموافقة المشرف. الخطوة 2: بعد الحفظ بتفتح معاينة صفحتك، ومنها بتضيف قائمة الطعام والعروض فوراً بلا انتظار الموافقة.</div>`:offersEditorHtml(p,item.restaurantOffers)+menuEditorHtml(p,item.menuItems)}`;}
+    function collectRestaurant(p){const menuItems=collectMenu(p);return{restaurantOffers:collectRestaurantOffers(p),cuisine:checkedMultiField(p+"Cuisine"),deliveryMode:$(p+"DeliveryMode")?.value,delivery:$(p+"DeliveryMode")?.value==="صالة فقط"||$(p+"DeliveryMode")?.value==="استلام فقط"?"بدون توصيل":"يوجد توصيل",priceLevel:$(p+"PriceLevel")?.value,seating:checkedMultiField(p+"Seating"),shopHours:$(p+"ShopHours")?.value,deliveryFee:numInRange(normalizeDigits($(p+"DeliveryFee")?.value),0,1000),minOrder:numInRange(normalizeDigits($(p+"MinOrder")?.value),0,10000),deliveryTime:String($(p+"DeliveryTime")?.value||"").replace(/[<>]/g,"").slice(0,40),deliveryPlatform:String($(p+"DeliveryPlatform")?.value||"").replace(/[<>]/g,"").slice(0,60),deliveryPlatformUrl:/^https?:\/\//i.test($(p+"DeliveryPlatformUrl")?.value||"")?$(p+"DeliveryPlatformUrl").value.trim().slice(0,300):"",menuItems,price:menuItems.length?Math.min(...menuItems.map(x=>x.price)):0};}
     function typeLabel(item) {
       if (isPart(item)) return ["قطعة غيار", item.partCat, item.partCondition, [item.make, item.model].filter(Boolean).join(" ")].filter(Boolean).join(" • ");
       if (item.section === "cars") return [item.vehicleType && item.vehicleType !== "سيارة" ? item.vehicleType : "", [item.make, item.model].filter(Boolean).join(" "), item.year, item.body].filter(Boolean).join(" • ");
@@ -6107,8 +6172,8 @@ function isFeaturedListing(item) {
       if (key === "body") return canonicalBody(iv) === v;
       if (key === "model" && v === "أخرى")
         return !!iv && !(CAR_MODELS[item.make] || []).includes(iv);
-      if (key === "serviceMode")
-        return String(iv ?? "").split(" + ").map(x => x.trim()).includes(v);
+      if (["serviceMode","availability","cuisine","seating","shopCat","jobType","jobWorkMode","heating"].includes(key))
+        return splitMultiValue(iv).includes(v);
       if (key === "rooms" || key === "baths")
         return iv != null && Number(iv) > 0 && (plus ? Number(iv) >= Number(v) : Number(iv) === Number(v));
       return String(iv ?? "") === v;
@@ -6120,7 +6185,8 @@ function isFeaturedListing(item) {
       if (villageQ && !exclude.has("village")) {
         const hoodArea = (item.gov === "دمشق" && !isCityCentre(item.gov, item.area)) ? (item.area || "") : "";
         if (!normalizeAr(item.village || "").includes(villageQ) &&
-            !normalizeAr(hoodArea).includes(villageQ)) return false;
+            !normalizeAr(hoodArea).includes(villageQ) &&
+            !serviceLocations(item).some(loc=>normalizeAr(loc.area||"").includes(villageQ))) return false;
       }
       if (item.section !== state.currentSection) return false;
       if (item.section === "restaurants" && !isBusinessProfile(item)) return false; // restaurants are profiles only, never ads
@@ -6148,14 +6214,14 @@ function isFeaturedListing(item) {
       const useRadius = radiusActive() &&
         !(state.centerMode === "city" && (exclude.has("gov") || exclude.has("district") || exclude.has("area")));
       if (useRadius) {
-        const c = itemCoord(item);
-        if (!c || distanceKm(searchCenter(), c) > state.radiusKm) return false;
+        const coords = serviceLocations(item).map(loc=>loc.primary?itemCoord(item):coordOf(loc.gov,loc.area)).filter(Boolean);
+        if (!coords.length || Math.min(...coords.map(c=>distanceKm(searchCenter(),c))) > state.radiusKm) return false;
       }
 
       const qRaw = normalizeDigits($("filterQuery").value).trim().toLowerCase();
       const q = item.section === "restaurants" ? restaurantSearchTerm(qRaw) : qRaw;
       if (q) {
-        const rawFields = [item.title, item.desc, isSoldListing(item) ? "" : item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.storeType, item.storeGender, item.storeAge, item.storeSize, item.storeCapacity, item.storeSpec, item.storeMaterial, item.storeColor, item.storeGrade, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, item.employerName, item.jobCategory, item.jobType, item.jobWorkMode, item.jobExperience, item.jobEducation, item.jobSalaryPeriod, item.jobRequirements, item.jobBenefits, isPart(item) ? "قطعة غيار قطع غيار" : ""];
+        const rawFields = [item.title, item.desc, isSoldListing(item) ? "" : item.seller, item.make, item.model, item.year, item.mileage, item.rooms, item.size, item.price, item.shares, item.area, item.gov, itemDistrict(item), item.village, item.address, itemProfessionGroup(item), itemProfessionLabel(item), itemProfessionType(item), canonicalProfession(item.serviceCat), item.serviceCat, sanitizeServicesOffered(item.servicesOffered).join(" "), isBusinessProfile(item) ? "ملف تجاري" : "", item.shopCat, canonicalStoreCat(item), canonicalStoreSub(item), item.storeBrand, item.storeModel, item.storeType, item.storeGender, item.storeAge, item.storeSize, item.storeCapacity, item.storeSpec, item.storeMaterial, item.storeColor, item.storeGrade, item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryPlatform, sanitizeMenuItems(item.menuItems).map(x=>x.name+" "+x.category).join(" "), canonicalPropType(item.propType), propGroupOf(item), propTypeLabel(item.propType), item.floor, item.frontage, poolLabel(item), item.baths, item.buildingYear, item.heating, item.deedType, item.condition, item.gear, item.fuel, item.body, item.drive, item.color, item.doors, item.seats, item.power, item.engine, item.offerType, item.furnished, item.serviceMode, item.availability, serviceAreasLabel(item), item.delivery, item.shopHours, item.partCat, item.partCondition, item.vehicleType, item.employerName, item.jobCategory, item.jobType, item.jobWorkMode, item.jobExperience, item.jobEducation, item.jobSalaryPeriod, item.jobRequirements, item.jobBenefits, isPart(item) ? "قطعة غيار قطع غيار" : ""];
         let hay = rawFields.filter(Boolean).concat(rawFields.filter(Boolean).map(v => tPhrase(String(v)))).join(" ").toLowerCase();
         if (item.section === "restaurants") hay = normalizeAr(hay);
         if (!hay.includes(q)) return false;
@@ -6165,12 +6231,15 @@ function isFeaturedListing(item) {
       let priceMin = Number(normalizeDigits($("fPriceMin")?.value || "")) || null;
       let priceMax = Number(normalizeDigits($("fPriceMax")?.value || "")) || null;
       if (priceMin != null && priceMax != null && priceMin > priceMax) [priceMin, priceMax] = [priceMax, priceMin];
+      const locFilter={};
+      ["gov","district","area"].forEach(k=>{const el=document.querySelector(`#filterPanel [data-f="${k}"]`); if(el&&el.value&&!exclude.has(k)&&!(useRadius))locFilter[k]=el.value;});
+      if (Object.keys(locFilter).length && !matchedServiceLocation(item,locFilter)) return false;
       for (const el of document.querySelectorAll("#filterPanel [data-f]")) {
         if (el.type === "checkbox") continue; // multi groups applied below
         const key = el.dataset.f;
         if (exclude.has(key)) continue;
         if (el.disabled || el.closest(".hidden")) continue;
-        if (useRadius && (key === "gov" || key === "district" || key === "area")) continue;
+        if (key === "gov" || key === "district" || key === "area") continue; // handled any-location above
         const v = el.value;
         if (v === "") continue;
         const op = el.dataset.op || "eq";
@@ -6329,7 +6398,7 @@ function isFeaturedListing(item) {
       if (zoom >= PROFILE_NAME_ZOOM)
         return { text: truncateMapLabel(name), noI18n: true };
       return profileIconLabel(name, item.shopCat,
-        SHOP_MAP_ICONS[item.shopCat] || "store", "shop");
+        SHOP_MAP_ICONS[splitMultiValue(item.shopCat)[0]] || "store", "shop");
     }
 
     const RESTAURANT_MAP_ICONS = {
@@ -6344,7 +6413,7 @@ function isFeaturedListing(item) {
       if (zoom >= PROFILE_NAME_ZOOM)
         return { text: truncateMapLabel(name), noI18n: true };
       return profileIconLabel(name, item.cuisine,
-        RESTAURANT_MAP_ICONS[item.cuisine] || "utensils", "restaurant");
+        RESTAURANT_MAP_ICONS[splitMultiValue(item.cuisine)[0]] || "utensils", "restaurant");
     }
 
     const PROFESSION_MAP_ICONS = {
@@ -6433,9 +6502,15 @@ function isFeaturedListing(item) {
       const center = radiusActive() ? searchCenter() : null;
 
       let filtered = listings.filter(i => matches(i));
+      const locF={gov:$("filterGov")?.value||"",district:$("filterDistrict")?.value||"",area:$("filterArea")?.value||""};
       const withDist = filtered.map(i => {
-        const c = itemCoord(i);
-        return { item: i, dist: center && c ? distanceKm(center, c) : null };
+        const locs=serviceLocations(i);
+        let loc=(locF.gov||locF.district||locF.area)?matchedServiceLocation(i,locF):null;
+        const coordOfLoc=l=>l.primary?displayCoord(i):(()=>{const c=coordOf(l.gov,l.area);return c?{lat:c[0],lng:c[1],exact:false}:null;})();
+        if(!loc&&center)loc=locs.map(l=>({l,c:coordOfLoc(l)})).filter(x=>x.c).sort((a,b)=>distanceKm(center,[a.c.lat,a.c.lng])-distanceKm(center,[b.c.lat,b.c.lng]))[0]?.l||locs[0];
+        loc=loc||locs[0];
+        const coord=coordOfLoc(loc);
+        return { item:i, loc, coord, dist:center&&coord?distanceKm(center,[coord.lat,coord.lng]):null };
       });
 
       const sort = $("sortBy").value;
@@ -6494,7 +6569,7 @@ function isFeaturedListing(item) {
           propSizeLabel(item), pricePerM2Label(item), item.baths ? `${item.baths} حمام` : "",
           item.frontage ? `واجهة ${fmt(item.frontage)} م` : "", item.furnished, poolLabel(item),
           reBoolLabel(item, "seaView", "إطلالة بحرية"), reBoolLabel(item, "parking", "موقف سيارة"));
-        if (item.section === "services") specs.push(itemProfessionLabel(item), item.serviceMode, item.availability);
+        if (item.section === "services") specs.push(itemProfessionLabel(item), item.serviceMode, item.availability, serviceAreasLabel(item) ? "يصل إلى: "+serviceAreasLabel(item) : "");
         if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
       if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
         if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
@@ -6833,17 +6908,17 @@ function isFeaturedListing(item) {
       const groups = new Map();
       const labelCache = new Map();
       for (const entry of entries) {
-        const item = entry.item;
-        const gov = String(item.gov || "").trim() || "سوريا";
-        const cacheKey = `${gov}|${item.district || ""}|${item.area || ""}`;
+        const item = entry.item, loc = entry.loc || item;
+        const gov = String(loc.gov || item.gov || "").trim() || "سوريا";
+        const cacheKey = `${gov}|${loc.district || ""}|${loc.area || ""}`;
         let place = labelCache.get(cacheKey);
         if (!place) {
-          const district = itemDistrict(item);
-          const area = canonicalArea(item.gov, item.area) || item.area || "";
+          const district = loc.district || itemDistrict(item);
+          const area = canonicalArea(gov, loc.area) || loc.area || "";
           place = { district, area };
           labelCache.set(cacheKey, place);
         }
-        const village = String(item.village || "").replace(/[<>]/g, "").trim();
+        const village = String((loc.primary?item.village:"") || "").replace(/[<>]/g, "").trim();
         let key, label;
         if (level === "gov") {
           key = gov; label = gov;
@@ -7807,6 +7882,8 @@ function isFeaturedListing(item) {
       $("accountProfessionFields").hidden = !isTech;
       const svcWrap = $("accountServicesWrap");
       if (svcWrap) svcWrap.hidden = !isTech;
+      const svcAreasWrap=$("accountServiceAreasWrap");
+      if(svcAreasWrap){svcAreasWrap.innerHTML=isTech?serviceAreaPickerHtml("account"):""; if(isTech)setServiceAreaRows("account",d.serviceAreas);}
       const isRestaurant = p.account_type === "restaurant" || d.bizType === "restaurant" || (row && row.section === "restaurants");
       const restBox = $("accountRestaurantFields");
       if (restBox) {
@@ -7814,8 +7891,8 @@ function isFeaturedListing(item) {
         restBox.innerHTML = isRestaurant ? restaurantFieldsHtml("account", d) : "";
         if (isRestaurant) {
           const setV=(id,v)=>{const el=$(id);if(el&&v!=null&&v!=="")el.value=v;};
-          setV("accountCuisine",d.cuisine);setV("accountDeliveryMode",d.deliveryMode);
-          setV("accountPriceLevel",d.priceLevel);setV("accountSeating",d.seating);
+          setMultiField("accountCuisine",d.cuisine);setV("accountDeliveryMode",d.deliveryMode);
+          setV("accountPriceLevel",d.priceLevel);setMultiField("accountSeating",d.seating);
           setV("accountShopHours",d.shopHours);setV("accountDeliveryFee",d.deliveryFee);
           setV("accountMinOrder",d.minOrder);setV("accountDeliveryTime",d.deliveryTime);
           setV("accountDeliveryPlatform",d.deliveryPlatform);setV("accountDeliveryPlatformUrl",d.deliveryPlatformUrl);
@@ -7892,6 +7969,8 @@ function isFeaturedListing(item) {
     async function saveAccountProfile(e) {
       e.preventDefault();
       if (!adminSession || !adminSession.userId) return;
+      try { await ensureAdminSession(); if (adminSession && !adminSession.role) await verifyAdminRole(); }
+      catch (err) { /* member */ }
       if (isBannedUser()) { formMsg("accountMsg", bannedMessage()); return; }
       await classifyImageList(accountImages, () => formMsg("accountMsg",
         tPhrase("تم رفض صورة مخالفة بواسطة فحص الصور. اختر صورة أخرى.")));
@@ -7964,9 +8043,9 @@ function isFeaturedListing(item) {
           });
           if (isTech) Object.assign(details, {
             professionGroup, serviceCat: profession,
-            professionType: professionType || undefined
+            professionType: professionType || undefined, serviceAreas: collectServiceAreas("account")
           });
-          if (isRestaurant) Object.assign(details, restaurantData, { bizType: "restaurant", isBusinessProfile: true });
+          if (isRestaurant) { Object.assign(details, restaurantData, { bizType: "restaurant", isBusinessProfile: true }); if (isModerator()) Object.assign(details, approveDishImages(details)); }
           await adminFetch("/rest/v1/listings?id=eq." + encodeURIComponent(bizId), {
             method: "PATCH",
             headers: sbAuthHeaders({ "Content-Type": "application/json", Prefer: "return=minimal" }),
@@ -7976,7 +8055,7 @@ function isFeaturedListing(item) {
               // unless a new photo was uploaded from the phone (dish/offer
               // uploads are gated individually as pendingImage). Keep the
               // current status so an approved restaurant stays visible.
-              status: isModerator() ? ((bizRow && bizRow.status) || "approved")
+              status: isModerator() ? "approved"
                 : (isRestaurant && !accountImages.some(im => im.isNew)
                     ? ((bizRow && bizRow.status) || "pending") : "pending"),
               description: $("accountDesc").value.trim().slice(0, 400) || null,
@@ -8526,12 +8605,12 @@ function isFeaturedListing(item) {
       let extra = "";
       if (type === "tech") {
         extra = `${selectField("bizProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onBizProfessionGroupChange()")}${selectField("bizCat", "مهنتك", PROFESSION_GROUPS[0].professions, "", "onBizProfessionChange()")}<div id="bizProfessionTypeWrap">${selectField("bizProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة الخدمة (يمكن اختيار أكثر من واحدة)</label><div id="bizModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="bizModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
-          <div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
+          ${serviceAreaPickerHtml("biz")}<div class="field"><label for="bizServicesOffered">الخدمات التي يقدمها</label>
           <textarea id="bizServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>`;
       } else if (type === "restaurant") {
         extra = restaurantFieldsHtml("biz",{},true);
       } else if (type === "shop") {
-        extra = `<div class="row-2">${selectField("bizCat", "نوع المتجر", OPTIONS.shopCat.filter(c => c !== "مكاتب عقارية" && c !== "معارض ومكاتب سيارات"))}${selectField("bizMode", "التوصيل", OPTIONS.delivery)}</div>`;
+        extra = `${multiCheckField("bizCat", "نوع المتجر", OPTIONS.shopCat.filter(c => c !== "مكاتب عقارية" && c !== "معارض ومكاتب سيارات"))}${selectField("bizMode", "التوصيل", OPTIONS.delivery)}`;
       } else if (type === "carOffice") {
         extra = `<div class="row-2">${selectField("bizMode", "نوع النشاط", ["بيع وشراء", "بيع فقط", "شراء فقط"])}
           <div class="field"><label for="bizLicense">رقم الترخيص (اختياري)</label><input type="text" id="bizLicense" maxlength="30" /></div></div>`;
@@ -8554,7 +8633,7 @@ function isFeaturedListing(item) {
     function businessProfileRow(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
-       "servicesOffered", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
+       "servicesOffered", "serviceAreas", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
        "moderation_flag", "moderation_reason","village","lat","lng","locExact","proxy","externalOnly"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
@@ -8586,7 +8665,7 @@ function isFeaturedListing(item) {
             { headers: sbAuthHeaders() });
           if (Array.isArray(rows) && rows[0]) {
             existingId = rows[0].id;
-            item.status = (isModerator() || (item.bizType === "restaurant" && !(typeof bizImages !== "undefined" && bizImages.length))) ? (rows[0].status || "approved") : "pending";
+            item.status = isModerator() ? "approved" : (item.bizType === "restaurant" && !(typeof bizImages !== "undefined" && bizImages.length)) ? (rows[0].status || "approved") : "pending";
           }
         } catch (e) { /* fall through to insert */ }
       }
@@ -8671,9 +8750,9 @@ function isFeaturedListing(item) {
         serviceCat: canonicalProfession($("bizCat").value),
         professionType: canonicalProfessionType($("bizCat").value, $("bizProfessionType")?.value, $("bizProfessionGroup")?.value) || undefined,
         serviceMode: mode,
-        servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value)
+        servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value), serviceAreas: collectServiceAreas("biz")
       });
-      if (bizType === "shop") Object.assign(item, { shopCat: $("bizCat").value, delivery: mode });
+      if (bizType === "shop") Object.assign(item, { shopCat: checkedMultiField("bizCat") || OPTIONS.shopCat[0], delivery: mode });
       if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); item.menuItems=[]; item.restaurantOffers=[]; item.price=0; }
       if (bizType === "office" || bizType === "carOffice") {
         const license = ($("bizLicense")?.value || "").trim().slice(0, 30);
@@ -8725,6 +8804,7 @@ function isFeaturedListing(item) {
           saveAdminSession();
         }
         await ensureAdminSession();
+        try { if (adminSession && !adminSession.role) await verifyAdminRole(); } catch (err) { /* member */ }
         if (!adminSession || !adminSession.userId) {
           formMsg("bizMsg", tPhrase("ادخل بحسابك أولاً من «تسجيل دخول» ثم أنشئ ملفك التجاري."));
           return;
@@ -8760,7 +8840,7 @@ function isFeaturedListing(item) {
         menuGo(t.section, bizType === "tech" ? { professionGroup: item.professionGroup, serviceCat: item.serviceCat, professionType: item.professionType }
           : bizType === "office" ? { shopCat: "مكاتب عقارية" }
           : bizType === "carOffice" ? { shopCat: "معارض ومكاتب سيارات" }
-          : bizType === "restaurant" ? { cuisine: item.cuisine } : { shopCat: item.shopCat });
+          : bizType === "restaurant" ? { cuisine: splitMultiValue(item.cuisine)[0] } : { shopCat: splitMultiValue(item.shopCat)[0] });
         alert(tPhrase(item.status === "pending"
           ? "تم استلام ملفك التجاري وهو بانتظار موافقة المشرف. لن يظهر للزوار قبل الموافقة، وتقدر تشوف حالته من ملفي."
           : wasConverting
@@ -8898,6 +8978,33 @@ function isFeaturedListing(item) {
     function selectField(id, label, arr, emptyLabel, onchange) {
       const empty = emptyLabel ? `<option value="">${esc(emptyLabel)}</option>` : "";
       return `<div class="field"><label for="${id}">${label}</label><select id="${id}"${onchange ? ` onchange="${onchange}"` : ""}>${empty}${arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div>`;
+    }
+    // Multi-choice publish fields: several values can be true at once
+    // (restaurant types, shop categories, job shifts...). Stored joined
+    // with " + " like serviceMode; filters match any one of them.
+    function multiCheckField(id, label, arr) {
+      return `<div class="field" id="${id}"><label>${label} (يمكن اختيار أكثر من خيار)</label><div>${arr.map(v=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="${id}Check" value="${esc(v)}" style="width:auto"> ${esc(v)}</label>`).join("")}</div></div>`;
+    }
+    function checkedMultiField(id) {
+      return [...document.querySelectorAll("."+id+"Check:checked")].map(x=>x.value).join(" + ");
+    }
+    function setMultiField(id, value) {
+      const vals = splitMultiValue(value);
+      document.querySelectorAll("."+id+"Check").forEach(x=>{ x.checked = vals.includes(x.value); });
+    }
+    function splitMultiValue(value) {
+      const raw = String(value ?? "").split(" + ").map(x=>x.trim()).filter(Boolean);
+      const out = [];
+      raw.forEach(v=>{
+        if (v==="صالة وتراس") out.push("صالة عائلية","تراس خارجي");
+        else if (v==="تدفئة وتكييف") out.push("تدفئة مركزية","مكيف");
+        else out.push(v);
+      });
+      return [...new Set(out)];
+    }
+    function sanitizeMultiValue(value, options) {
+      const vals = splitMultiValue(value).filter(v=>options.includes(v));
+      return vals.length ? vals.join(" + ") : undefined;
     }
     // Group -> profession stacked selects (publish + technician profile):
     // changing the group refills the profession list with that group only.
@@ -9301,8 +9408,7 @@ function isFeaturedListing(item) {
               <div class="field" id="pubBuildingYearWrap"><label for="pubBuildingYear">سنة البناء</label><input type="number" id="pubBuildingYear" min="1900" max="2027" placeholder="2015" /></div>
             </div>
             <div class="row-2">
-              <div class="field" id="pubHeatingWrap"><label for="pubHeating">التدفئة / التكييف</label>
-                <select id="pubHeating"><option value="">غير محدد</option>${OPTIONS.heating.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join("")}</select></div>
+              <div class="field" id="pubHeatingWrap">${multiCheckField("pubHeating", "التدفئة / التكييف", OPTIONS.heating.filter(h => h !== "لا يوجد" && h !== "تدفئة وتكييف"))}</div>
               <div class="field" id="pubBalconyWrap"><label for="pubBalcony">بلكون / تراس</label>
                 <select id="pubBalcony"><option value="">لا يوجد</option><option value="yes">يوجد</option></select></div>
             </div>
@@ -9334,20 +9440,20 @@ function isFeaturedListing(item) {
         togglePubDeedFields();
       } else if (sec === "services") {
         extra.innerHTML = `${selectField("pubProfessionGroup", "المجموعة", OPTIONS.professionGroup, "", "onPubProfessionGroupChange()")}${selectField("pubServiceCat", "المهنة", PROFESSION_GROUPS[0].professions, "", "onPubProfessionChange()")}<div id="pubProfessionTypeWrap">${selectField("pubProfessionType", "النوع", PROFESSION_TYPES[PROFESSION_GROUPS[0].professions[0]] || [])}</div><div class="field"><label>طريقة التقديم (يمكن اختيار أكثر من واحدة)</label><div id="pubModes">${modesForGroup(PROFESSION_GROUPS[0].id).map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="pubModeCheck" value="${m}" style="width:auto"> ${m}</label>`).join("")}</div></div>
-          <div class="field"><label for="pubServicesOffered">خدماتي</label>
+          ${serviceAreaPickerHtml("pub")}<div class="field"><label for="pubServicesOffered">خدماتي</label>
           <textarea id="pubServicesOffered" rows="3" maxlength="600" placeholder="مثال: تمديدات، صيانة أعطال، تركيب إنارة"></textarea></div>
-          <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubAvailability", "التوفر", OPTIONS.availability)}</div>`;
+          <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${multiCheckField("pubAvailability", "التوفر", OPTIONS.availability)}</div>`;
       } else if (sec === "shops") {
-        extra.innerHTML = `<div class="row-2">${selectField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}</div>
+        extra.innerHTML = `${multiCheckField("pubShopCat", "نوع المحل", OPTIONS.shopCat)}${selectField("pubDelivery", "التوصيل", OPTIONS.delivery)}
           <div class="pub-extra-specs"><div class="field"><label>مواصفات إضافية (اختياري)</label></div>${selectField("pubShopHours", "ساعات العمل", OPTIONS.shopHours)}</div>`;
       } else if (sec === "restaurants") {
         extra.innerHTML = `<div class="empty">المطاعم ما بتنشر إعلانات. العروض وقائمة الطعام بينحطوا داخل ملف المطعم من «تعديل ملف المطعم».</div>`;
       } else if (sec === "jobs") {
         extra.innerHTML = `<div class="empty" style="margin-bottom:12px">بوابة العمل لإعلان تبحث فيه عن عامل: أي حساب يقدر ينشره، بدون ملف تجاري، وكل حقول العمل اختيارية. ليس إعلان باحث عن عمل.</div>
           <div class="field"><label for="pubEmployerName">اسم صاحب العمل / الشركة (اختياري)</label><input id="pubEmployerName" maxlength="80" placeholder="مثال: متجر النور" /></div>
-          <div class="row-2">${selectField("pubJobCategory", "مجال الشغل (اختياري)", OPTIONS.jobCategory, "اختياري")}${selectField("pubJobType", "الدوام (اختياري)", OPTIONS.jobType, "اختياري")}</div>
+          <div class="row-2">${selectField("pubJobCategory", "مجال الشغل (اختياري)", OPTIONS.jobCategory, "اختياري")}${multiCheckField("pubJobType", "الدوام (اختياري)", OPTIONS.jobType)}</div>
           <div class="pub-extra-specs"><div class="field"><label>تفاصيل إضافية (اختياري)</label></div>
-          <div class="row-2">${selectField("pubJobWorkMode", "مكان الشغل", OPTIONS.jobWorkMode, "اختياري")}${selectField("pubJobSalaryPeriod", "الراتب كل قديش", OPTIONS.jobSalaryPeriod, "اختياري")}</div>
+          <div class="row-2">${multiCheckField("pubJobWorkMode", "مكان الشغل", OPTIONS.jobWorkMode)}${selectField("pubJobSalaryPeriod", "الراتب كل قديش", OPTIONS.jobSalaryPeriod, "اختياري")}</div>
           <div class="row-2">${selectField("pubJobExperience", "الخبرة", OPTIONS.jobExperience, "اختياري")}${selectField("pubJobEducation", "الشهادة", OPTIONS.jobEducation, "اختياري")}</div></div>
           <div class="row-2"><div class="field"><label for="pubJobVacancies">عدد الشواغر (اختياري)</label><input type="number" id="pubJobVacancies" min="1" max="1000" placeholder="1" /></div>
           <div class="field"><label for="pubJobDeadline">آخر موعد للتقديم (اختياري)</label><input type="date" id="pubJobDeadline" /></div></div>
@@ -9503,7 +9609,7 @@ function isFeaturedListing(item) {
         // كل حقول العمل اختيارية: الفارغ مقبول، ولا يُرفض إلا قيمة خاطئة.
         if (!empty(v.jobCategory) && !OPTIONS.jobCategory.includes(v.jobCategory))
           bad("pubJobCategory", "مجال الشغل (اختياري)", "(اختر من القائمة أو اتركه فارغاً)");
-        if (!empty(v.jobType) && !OPTIONS.jobType.includes(v.jobType))
+        if (!empty(v.jobType) && !sanitizeMultiValue(v.jobType, OPTIONS.jobType))
           bad("pubJobType", "الدوام (اختياري)", "(اختر من القائمة أو اتركه فارغاً)");
         if (!empty(v.jobVacancies) && (!isFinite(num(v.jobVacancies)) || num(v.jobVacancies) < 1 || num(v.jobVacancies) > 1000))
           bad("pubJobVacancies", "عدد الشواغر", "(بين 1 و1000)");
@@ -9666,6 +9772,10 @@ function isFeaturedListing(item) {
     async function submitNewListing(e) {
       e.preventDefault();
       if (!requireRealAccount("publish")) return;
+      // Owner/moderator publishes and edits are auto-approved, never
+      // queued: make sure the role is loaded before status is decided.
+      try { await ensureAdminSession(); if (adminSession && !adminSession.role) await verifyAdminRole(); }
+      catch (err) { /* not a moderator, or offline: normal pending flow */ }
       const proxyMode = isSiteOwner() && $("pubProxy") && $("pubProxy").checked;
       if (!proxyMode && ($("pubSection").value === "restaurants" || (isRestaurantAccount() && $("pubSection").value !== "jobs"))) {
         closeModal("publishModal"); openAccountPanel(); return;
@@ -9729,9 +9839,9 @@ function isFeaturedListing(item) {
         deedType: fv("pubDeedType"), shares: fv("pubShares"),
         rooms: fv("pubRooms"), size: fv("pubSize"), floor: fv("pubFloor"), frontage: fv("pubFrontage"), baths: fv("pubBaths"), buildingYear: fv("pubBuildingYear"),
         professionGroup: fv("pubProfessionGroup"), serviceCat: fv("pubServiceCat"), professionType: fv("pubProfessionType"), serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "),
-        shopCat: fv("pubShopCat"), delivery: fv("pubDelivery"), cuisine: fv("pubCuisine"), deliveryMode: fv("pubDeliveryMode"), menuCount: sec==="restaurants" ? collectMenu("pub").length : 1,
-        employerName: fv("pubEmployerName"), jobCategory: fv("pubJobCategory"), jobType: fv("pubJobType"),
-        jobWorkMode: fv("pubJobWorkMode"), jobSalaryPeriod: fv("pubJobSalaryPeriod"),
+        shopCat: checkedMultiField("pubShopCat"), delivery: fv("pubDelivery"), cuisine: checkedMultiField("pubCuisine"), deliveryMode: fv("pubDeliveryMode"), menuCount: sec==="restaurants" ? collectMenu("pub").length : 1,
+        employerName: fv("pubEmployerName"), jobCategory: fv("pubJobCategory"), jobType: checkedMultiField("pubJobType"),
+        jobWorkMode: checkedMultiField("pubJobWorkMode"), jobSalaryPeriod: fv("pubJobSalaryPeriod"),
         jobExperience: fv("pubJobExperience"), jobEducation: fv("pubJobEducation"),
         jobVacancies: fv("pubJobVacancies"), jobDeadline: fv("pubJobDeadline"),
         storeCat: state.pubStore.cat, storeSub: state.pubStore.sub,
@@ -9836,7 +9946,7 @@ function isFeaturedListing(item) {
           rooms: reFieldApplies("rooms", reGroup, val("pubPropType")) ? Number(normalizeDigits(val("pubRooms")) || 0) : 0,
           baths: reFieldApplies("baths", reGroup, val("pubPropType")) ? numInRange(normalizeDigits(val("pubBaths")), 0, 20) : undefined,
           buildingYear: reFieldApplies("buildingYear", reGroup, val("pubPropType")) ? numInRange(normalizeDigits(val("pubBuildingYear")), 1900, 2027) : undefined,
-          heating: reFieldApplies("heating", reGroup, val("pubPropType")) && OPTIONS.heating.includes(val("pubHeating")) ? val("pubHeating") : undefined,
+          heating: reFieldApplies("heating", reGroup, val("pubPropType")) ? (checkedMultiField("pubHeating") || undefined) : undefined,
           balcony: reFieldApplies("balcony", reGroup, val("pubPropType")) ? val("pubBalcony") === "yes" : undefined,
           elevator: reFieldApplies("elevator", reGroup, val("pubPropType")) ? val("pubElevator") === "yes" : undefined,
           parking: reFieldApplies("parking", reGroup, val("pubPropType")) ? val("pubParking") === "yes" : undefined,
@@ -9853,17 +9963,17 @@ function isFeaturedListing(item) {
           pool: poolApplies(reGroup, val("pubPropType")) ? val("pubPool") === "yes" : undefined
         });
       } else if (sec === "services") {
-        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), availability: OPTIONS.availability.includes(val("pubAvailability")) ? val("pubAvailability") : undefined });
+        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), serviceAreas: collectServiceAreas("pub"), availability: checkedMultiField("pubAvailability") || undefined });
       } else if (sec === "shops") {
-        Object.assign(item, { shopCat: val("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
+        Object.assign(item, { shopCat: checkedMultiField("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
       } else if (sec === "restaurants") {
         Object.assign(item, collectRestaurant("pub"));
       } else if (sec === "jobs") {
         Object.assign(item, {
           employerName: String(val("pubEmployerName") || "").replace(/[<>]/g, "").trim().slice(0, 80),
           jobCategory: pickOption(OPTIONS.jobCategory, val("pubJobCategory")),
-          jobType: pickOption(OPTIONS.jobType, val("pubJobType")),
-          jobWorkMode: pickOption(OPTIONS.jobWorkMode, val("pubJobWorkMode")),
+          jobType: checkedMultiField("pubJobType") || undefined,
+          jobWorkMode: checkedMultiField("pubJobWorkMode") || undefined,
           jobSalaryPeriod: pickOption(OPTIONS.jobSalaryPeriod, val("pubJobSalaryPeriod")) || "شهرياً",
           jobExperience: pickOption(OPTIONS.jobExperience, val("pubJobExperience")),
           jobEducation: pickOption(OPTIONS.jobEducation, val("pubJobEducation")),
@@ -10102,7 +10212,7 @@ function isFeaturedListing(item) {
         pool: d.pool === true ? true : d.pool === false ? false : undefined,
         baths: numInRange(d.baths, 0, 20),
         buildingYear: numInRange(d.buildingYear, 1900, 2027),
-        heating: OPTIONS.heating.includes(d.heating) ? d.heating : undefined,
+        heating: sanitizeMultiValue(d.heating, OPTIONS.heating),
         balcony: d.balcony === true ? true : d.balcony === false ? false : undefined,
         elevator: d.elevator === true ? true : d.elevator === false ? false : undefined,
         parking: d.parking === true ? true : d.parking === false ? false : undefined,
@@ -10117,16 +10227,16 @@ function isFeaturedListing(item) {
         isBusinessProfile: d.isBusinessProfile === true,
         proxy: d.proxy === true, externalOnly: d.externalOnly === true,
         bizType: ["tech", "shop", "office", "carOffice", "restaurant"].includes(d.bizType) ? d.bizType : undefined,
-        servicesOffered: sanitizeServicesOffered(d.servicesOffered),
-        availability: OPTIONS.availability.includes(d.availability) ? d.availability : undefined, listingStatus: d.listingStatus,
-        shopHours: OPTIONS.shopHours.includes(d.shopHours) ? d.shopHours : undefined,
+        servicesOffered: sanitizeServicesOffered(d.servicesOffered), serviceAreas: sanitizeServiceAreas(d.serviceAreas),
+        availability: sanitizeMultiValue(d.availability, OPTIONS.availability), listingStatus: d.listingStatus,
+        shopCat: sanitizeMultiValue(d.shopCat, OPTIONS.shopCat), shopHours: OPTIONS.shopHours.includes(d.shopHours) ? d.shopHours : undefined,
         delivery: OPTIONS.delivery.includes(d.delivery) ? d.delivery : undefined,
-        cuisine: OPTIONS.cuisine.includes(d.cuisine) ? d.cuisine : undefined, deliveryMode: OPTIONS.deliveryMode.includes(d.deliveryMode) ? d.deliveryMode : undefined,
-        priceLevel: OPTIONS.priceLevel.includes(d.priceLevel) ? d.priceLevel : undefined, seating: OPTIONS.seating.includes(d.seating) ? d.seating : undefined,
+        cuisine: sanitizeMultiValue(d.cuisine, OPTIONS.cuisine), deliveryMode: OPTIONS.deliveryMode.includes(d.deliveryMode) ? d.deliveryMode : undefined,
+        priceLevel: OPTIONS.priceLevel.includes(d.priceLevel) ? d.priceLevel : undefined, seating: sanitizeMultiValue(d.seating, OPTIONS.seating),
         employerName: String(d.employerName||"").replace(/[<>]/g,"").trim().slice(0,80),
         jobCategory: OPTIONS.jobCategory.includes(d.jobCategory) ? d.jobCategory : undefined,
-        jobType: OPTIONS.jobType.includes(d.jobType) ? d.jobType : undefined,
-        jobWorkMode: OPTIONS.jobWorkMode.includes(d.jobWorkMode) ? d.jobWorkMode : undefined,
+        jobType: sanitizeMultiValue(d.jobType, OPTIONS.jobType),
+        jobWorkMode: sanitizeMultiValue(d.jobWorkMode, OPTIONS.jobWorkMode),
         jobExperience: OPTIONS.jobExperience.includes(d.jobExperience) ? d.jobExperience : undefined,
         jobEducation: OPTIONS.jobEducation.includes(d.jobEducation) ? d.jobEducation : undefined,
         jobSalaryPeriod: OPTIONS.jobSalaryPeriod.includes(d.jobSalaryPeriod) ? d.jobSalaryPeriod : "شهرياً",
@@ -11678,6 +11788,8 @@ function isFeaturedListing(item) {
       const offered = sanitizeServicesOffered(item.servicesOffered);
       const offeredHtml = (item.section === "services" && offered.length)
         ? `<div style="margin-top:10px;"><strong>الخدمات التي يقدمها</strong><div class="badges" style="margin-top:6px;">${offered.map(x => `<span class="badge badge-neutral" data-no-i18n>${esc(x)}</span>`).join("")}</div></div>` : "";
+      const svcAreasHtml = (item.section==="services" && serviceAreasLabel(item))
+        ? `<div style="margin-top:10px;"><strong>مناطق تقديم الخدمة</strong><div class="meta" data-no-i18n>${esc([locationLabel(item,false),serviceAreasLabel(item)].filter(Boolean).join("، "))}</div></div>` : "";
       const methods = Array.isArray(item.contact_methods)
         ? item.contact_methods
         : (phone ? ["whatsapp", "telegram"] : []);
@@ -11696,7 +11808,7 @@ function isFeaturedListing(item) {
         <div class="badges">${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
         ${sellerLine}
         ${(callBtn||waBtn)?`<div style="margin-top:10px"><strong>للتواصل</strong><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${callBtn}${waBtn}</div></div>`:""}
-        ${offeredHtml}
+        ${offeredHtml}${svcAreasHtml}
         ${item.section === "jobs" && item.jobRequirements ? `<div style="margin-top:10px;"><strong>المتطلبات</strong><p class="meta" data-no-i18n style="white-space:pre-wrap;">${esc(item.jobRequirements)}</p></div>` : ""}
         ${item.section === "jobs" && item.jobBenefits ? `<div style="margin-top:10px;"><strong>المزايا</strong><p class="meta" data-no-i18n style="white-space:pre-wrap;">${esc(item.jobBenefits)}</p></div>` : ""}
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
@@ -11949,7 +12061,7 @@ function isFeaturedListing(item) {
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "kind", "vehicleType", "partCat", "partCondition", "make", "model", "year", "mileage", "gear", "fuel", "body", "drive", "doors", "seats", "color", "power", "engine",
          "offerType", "propGroup", "propType", "deedType", "shares", "rooms", "floor", "frontage", "size", "sizeUnit", "furnished", "pool", "baths", "buildingYear", "heating", "balcony", "elevator", "parking", "garden", "seaView", "roadAccess", "water", "electricity", "lat", "lng", "locExact",
-         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "whatsappPhone", "district", "emailVerified", "moderation_flag", "proxy", "externalOnly", "isBusinessProfile", "bizType", "address"]
+         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "serviceAreas", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "whatsappPhone", "district", "emailVerified", "moderation_flag", "proxy", "externalOnly", "isBusinessProfile", "bizType", "address"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         try {
         await sbFetch("/rest/v1/listings", {
@@ -12964,7 +13076,7 @@ function isFeaturedListing(item) {
       pendingPublish = null;
       closeModal("accountModal");
       $("publishTitle").textContent = tPhrase("تعديل الإعلان");
-      $("pubSubmitBtn").textContent = tPhrase("حفظ التعديل وإرساله للموافقة");
+      $("pubSubmitBtn").textContent = tPhrase(isModerator() ? "حفظ التعديل" : "حفظ التعديل وإرساله للموافقة");
       refreshPublishSectionOptions(row.section, row.section);
       setFieldValue("pubSection", row.section);
       state.pubCarKind = item.kind === "part" ? "part" : "car";
@@ -13021,6 +13133,10 @@ function isFeaturedListing(item) {
         pubDelivery: item.delivery, pubShopHours: item.shopHours, pubEmployerName: item.employerName, pubJobCategory: item.jobCategory, pubJobType: item.jobType, pubJobWorkMode: item.jobWorkMode, pubJobSalaryPeriod: item.jobSalaryPeriod, pubJobExperience: item.jobExperience, pubJobEducation: item.jobEducation, pubJobVacancies: item.jobVacancies, pubJobDeadline: item.jobDeadline, pubJobRequirements: item.jobRequirements, pubJobBenefits: item.jobBenefits,
 pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: item.priceLevel, pubSeating: item.seating, pubShopHours: item.shopHours, pubDeliveryFee: item.deliveryFee, pubMinOrder: item.minOrder, pubDeliveryTime: item.deliveryTime, pubDeliveryPlatform: item.deliveryPlatform, pubDeliveryPlatformUrl: item.deliveryPlatformUrl };
       Object.entries(map).forEach(([k, v]) => setFieldValue(k, v));
+      setMultiField("pubHeating", item.heating); setMultiField("pubAvailability", item.availability);
+      setMultiField("pubShopCat", item.shopCat); setMultiField("pubJobType", item.jobType);
+      setMultiField("pubJobWorkMode", item.jobWorkMode); setMultiField("pubCuisine", item.cuisine);
+      setMultiField("pubSeating", item.seating);
       if (row.section === "cars") {
         setFieldValue("carMake", item.make); populateCarModels();
         if ([...$("carModel").options].some(o => o.value === item.model))
@@ -13040,6 +13156,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
         setFieldValue("pubProfessionType", item.professionType);
         setFieldValue("pubServicesOffered",
           Array.isArray(item.servicesOffered) ? item.servicesOffered.join("، ") : "");
+        setServiceAreaRows("pub", item.serviceAreas);
       }
       if (row.section === "restaurants" && $("pubMenuRows")) $("pubMenuRows").innerHTML = (sanitizeMenuItems(item.menuItems).length ? sanitizeMenuItems(item.menuItems) : [{}]).map(x=>menuRowHtml("pub",x)).join("");
       pubImages = (Array.isArray(row.listing_images) ? row.listing_images : [])
@@ -13077,7 +13194,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
        "engine","offerType","propGroup","propType","deedType","shares","rooms","floor","frontage",
        "size","sizeUnit","furnished","pool","baths","buildingYear","heating","balcony","elevator",
        "parking","garden","seaView","roadAccess","water","electricity","lat","lng","locExact",
-       "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","availability", "listingStatus",
+       "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","serviceAreas","availability", "listingStatus",
        "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty","village","whatsappPhone","district","emailVerified","moderation_flag","proxy","externalOnly","isBusinessProfile","bizType","address"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return details;
