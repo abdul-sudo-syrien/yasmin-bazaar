@@ -574,6 +574,32 @@
     .field label.multi-option input { width:auto; margin:0; accent-color:var(--primary); }
     .field label.multi-option:has(input:checked) { background:var(--primary); border-color:var(--primary); color:var(--surface); }
     .field label.multi-option:has(input:disabled) { opacity:.5; cursor:default; }
+    /* Services location: dropdown tree list. Tap a governorate name to
+       expand its districts, a district name to expand its towns; the
+       checkbox beside any level selects that whole level. Every level
+       is optional and several may be ticked at once. */
+    .svc-tree { border:0; border-radius:0; background:none; overflow-x:hidden; overflow-y:auto; max-height:min(420px,55vh); font-size:.82rem; }
+    .svc-node + .svc-node { border-top:1px solid var(--line); }
+    .svc-row { display:flex; align-items:stretch; min-height:32px; font-size:.82rem; }
+    .svc-row.is-checked { background:var(--primary-soft); }
+    .field label.svc-check { display:flex; align-items:center; justify-content:center; width:30px; flex:0 0 30px; margin:0; cursor:pointer; }
+    .field label.svc-check input, .field label.svc-row-area input { width:16px; height:16px; margin:0; accent-color:var(--primary); cursor:pointer; }
+    .svc-expand { flex:1; display:flex; align-items:center; gap:6px; min-width:0; padding:4px 2px 4px 6px; background:none; border:0; color:var(--ink); font:inherit; font-size:.82rem; text-align:start; cursor:pointer; }
+    .svc-name { font-weight:700; }
+    .svc-row-district .svc-name { font-weight:600; }
+    .svc-row.is-checked .svc-name { color:var(--primary); }
+    .svc-sub { font-size:.75rem; color:var(--muted); white-space:nowrap; }
+    .svc-count { margin-inline-start:auto; font-size:.75rem; font-weight:700; color:var(--primary); background:var(--primary-soft); border-radius:999px; padding:1px 8px; white-space:nowrap; }
+    .svc-chevron { flex:0 0 auto; color:var(--muted); font-size:.8rem; transition:transform .15s ease; }
+    .svc-expand[aria-expanded="true"] .svc-chevron { transform:rotate(180deg); }
+    .svc-children { border-top:0; background:none; }
+    .svc-children .svc-node + .svc-node { border-top:1px solid var(--line); }
+    .svc-children .svc-row { padding-inline-start:22px; }
+    .svc-children .svc-children { background:none; }
+    .svc-children .svc-children .svc-row { padding-inline-start:44px; }
+    .field label.svc-row-area { display:flex; align-items:center; gap:7px; margin:0; padding-top:4px; padding-bottom:4px; padding-inline-end:8px; font-size:.82rem; font-weight:500; cursor:pointer; }
+    .field label.svc-row-area.is-checked { color:var(--primary); font-weight:700; }
+    .svc-tree-empty { padding:10px 12px; font-size:.85rem; color:var(--muted); }
 
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
@@ -4938,7 +4964,10 @@ function isFeaturedListing(item) {
         let canon="";
         if (area) {
           canon=canonicalArea(gov,area);
-          if (!SYRIA_ADMIN[gov].includes(canon) && !SYRIA_ADMIN[gov].includes(area)) continue;
+          // District centres (مركز الباب…) are valid town choices even
+          // though they are not listed in SYRIA_ADMIN.
+          const isCentre=Object.values(DISTRICT_CENTRES[gov]||{}).includes(canon);
+          if (!isCentre && !SYRIA_ADMIN[gov].includes(canon) && !SYRIA_ADMIN[gov].includes(area)) continue;
           const realDistrict=districtOfArea(gov,canon);
           if (district && realDistrict && normalizeAr(realDistrict)!==normalizeAr(district)) continue;
           district=realDistrict||district;
@@ -4957,7 +4986,6 @@ function isFeaturedListing(item) {
     }
     function serviceLocations(item) {
       const primary={gov:item.gov||"",district:itemDistrict(item),area:canonicalArea(item.gov,item.area)||item.area||"",village:item.village||"",primary:true};
-      if (!item || item.section!=="services") return [primary];
       const seen=new Set([primary.gov+"|"+normalizeAr(primary.district)+"|"+normalizeAr(primary.area)]);
       return [primary,...sanitizeServiceAreas(item.serviceAreas).filter(x=>{const k=x.gov+"|"+normalizeAr(x.district)+"|"+normalizeAr(x.area);return !seen.has(k)&&seen.add(k);})];
     }
@@ -4983,28 +5011,53 @@ function isFeaturedListing(item) {
       return serviceLocations(item).find(loc=>locationEntryMatches(loc,f))||null;
     }
     // ONE multi-check location picker for services/technicians: it IS
-    // the primary location (no native single select). Tap a town -> ✓
-    // and it joins the selected list; the FIRST selected is the main
+    // the primary location (no native single select). It is a dropdown
+    // TREE list: tap a governorate name and its districts drop down
+    // under it, tap a district name and its towns drop down under it.
+    // The checkbox beside any level selects that WHOLE level
+    // (governorate / district / town); several may be ticked at once
+    // and every deeper level is optional. The FIRST ticked is the main
     // location (gov/area), the rest are stored as serviceAreas.
-    // Browsing governorate/district is in-page chips too, never a
-    // native dropdown.
     function serviceAreaPickerHtml(prefix) {
-      return `<div class="field" id="${prefix}ServiceLocPicker"><label>الموقع / مناطق تقديم الخدمة (اختر أكثر من خيار)</label><div class="hint">اضغط أي خيار فتوضع عليه علامة ✓ وينضاف للقائمة: محافظة كاملة، أو منطقة، أو بلدة. اختيار المحافظة وحدها يكفي، وليس شرطاً أن تتابع للمنطقة أو البلدة — التحديد أكثر اختياري. أول اختيار هو الرئيسي.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div class="hint">المحافظة — اضغط للاختيار ✓ (وحدها تكفي)</div><div id="${prefix}SvcGovChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0"></div><div class="hint">المنطقة (اختياري) — اضغط للاختيار ✓</div><div id="${prefix}SvcDistrictChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0"></div><div class="hint">المدينة / الناحية / البلدة (اختياري) — اضغط للاختيار ✓</div><div id="${prefix}ServiceAreasOptions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>`;
+      return `<div class="field" id="${prefix}ServiceLocPicker"><label>العنوان / المواقع (اختر أكثر من خيار)</label><div class="hint">اضغط اسم المحافظة فتنسدل مناطقها تحتها، واضغط اسم المنطقة فتنسدل بلداتها. ضع ✓ بجانب أي خيار، ويمكنك اختيار أكثر من خيار. اختيار المحافظة وحدها يكفي، وليس شرطاً أن تتابع للمنطقة أو البلدة. الموقع الرئيسي يكون حسب مكان الدبوس على الخريطة.</div><div id="${prefix}ServiceAreasSelected" tabindex="-1" class="svc-selected" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><div id="${prefix}ServiceAreasOptions" class="svc-tree" role="tree" aria-label="المحافظات والمناطق والبلدات"></div></div>`;
     }
     function svcAreaKey(x){return x.gov+"|"+normalizeAr(x.district||"")+"|"+normalizeAr(x.area||"");}
+    // Which tree branches are expanded (several may be open at once;
+    // ticking a checkbox never collapses what is open).
+    function svcOpenSets(prefix){
+      const root=$(prefix+"ServiceLocPicker");
+      const read=k=>{try{return new Set(JSON.parse((root&&root.dataset[k])||"[]"));}catch(e){return new Set();}};
+      return {govs:read("openGovs"),districts:read("openDistricts")};
+    }
+    function svcSaveOpenSets(prefix,open){
+      const root=$(prefix+"ServiceLocPicker"); if(!root)return;
+      root.dataset.openGovs=JSON.stringify([...open.govs]);
+      root.dataset.openDistricts=JSON.stringify([...open.districts]);
+    }
+    function toggleSvcBranch(prefix,kind,key){
+      const open=svcOpenSets(prefix), set=kind==="gov"?open.govs:open.districts;
+      if(set.has(key))set.delete(key); else set.add(key);
+      svcSaveOpenSets(prefix,open);
+      renderServiceAreaOptions(prefix);
+    }
     function svcBrowse(prefix){
       const root=$(prefix+"ServiceLocPicker");
       return {gov:(root&&root.dataset.gov)||"",district:(root&&root.dataset.district)||""};
     }
+    // Open (expand) the given governorate/district branch.
     function setSvcBrowse(prefix,gov,district){
       const root=$(prefix+"ServiceLocPicker"); if(!root)return;
       root.dataset.gov=gov||""; root.dataset.district=district||"";
+      const open=svcOpenSets(prefix);
+      if(gov)open.govs.add(gov);
+      if(gov&&district)open.districts.add(gov+"|"+district);
+      svcSaveOpenSets(prefix,open);
       renderServiceAreaOptions(prefix);
     }
     function renderServiceAreaSelected(prefix){
       const box=$(prefix+"ServiceAreasSelected"); if(!box)return;
       const items=collectServiceAreas(prefix);
-      box.innerHTML=items.length?items.map((x,i)=>`<button type="button" class="${i===0?"btn-primary":"btn-secondary"} btn-sm" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة">${i===0?"⭐ رئيسي: ":"✓ "}${esc(svcLocLabel(x))} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً بعد — اضغط محافظة أو منطقة أو بلدة من القائمة تحت</span>`;
+      box.innerHTML=items.length?items.map((x,i)=>`<button type="button" data-svc-remove="${esc(svcAreaKey(x))}" title="إزالة" style="background:none;border:0;padding:2px 4px;font:inherit;font-size:.82rem;color:var(--ink);cursor:pointer">${i===0?"⭐ رئيسي: ":"✓ "}${esc(svcLocLabel(x))} ✕</button>`).join(""):`<span class="hint">لم تختر موقعاً بعد — اضغط محافظة أو منطقة أو بلدة من القائمة تحت</span>`;
       box.querySelectorAll("[data-svc-remove]").forEach(b=>b.onclick=()=>toggleServiceArea(prefix,b.dataset.svcRemove));
     }
     // Keep the (hidden) native gov/area selects in sync with the first
@@ -5048,37 +5101,89 @@ function isFeaturedListing(item) {
       renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
       syncPrimaryLocation(prefix);
     }
+    // Towns belonging to one district (its centre first). مركز حلب is
+    // a district-level centre: its only town is itself.
+    function svcAreasOfDistrict(gov,district){
+      if(isCentreDistrict(gov,district))return [district];
+      const centre=districtCentre(gov,district);
+      const areas=(SYRIA_ADMIN[gov]||[]).filter(a=>districtOfArea(gov,a)===district&&a!==centre);
+      // مركز حلب already sits at district level; don't repeat it as a
+      // town under جبل سمعان.
+      return centre&&!isCentreDistrict(gov,centre)?[centre,...areas]:areas;
+    }
     function renderServiceAreaOptions(prefix){
-      const govBox=$(prefix+"SvcGovChips"), distBox=$(prefix+"SvcDistrictChips"), box=$(prefix+"ServiceAreasOptions");
-      if(!govBox||!distBox||!box)return;
-      const {gov,district}=svcBrowse(prefix);
+      const box=$(prefix+"ServiceAreasOptions");
+      if(!box)return;
+      const open=svcOpenSets(prefix);
       const chosenItems=collectServiceAreas(prefix);
       const chosen=new Set(chosenItems.map(svcAreaKey));
-      // Tapping a governorate/district toggles ✓ on the WHOLE
-      // governorate/district and also opens the level below it, so
-      // narrowing further stays optional, never a condition.
-      govBox.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>{const on=chosen.has(g+"||");return `<button type="button" class="${on?"btn-primary":"btn-secondary"} btn-sm" data-svc-gov="${esc(g)}" aria-pressed="${on}" ${g===gov?'style="outline:2px solid currentColor;outline-offset:1px"':""}>${on?"✓ ":""}${esc(g)}</button>`;}).join("");
-      govBox.querySelectorAll("[data-svc-gov]").forEach(b=>b.onclick=()=>{const g=b.dataset.svcGov;toggleServiceArea(prefix,g+"||",{gov:g,district:"",area:""});setSvcBrowse(prefix,g,"");});
-      if(!gov){distBox.innerHTML="";box.innerHTML=`<span class="hint">اضغط محافظة للاختيار، وبعدها المنطقة والبلدة اختياري</span>`;return;}
-      distBox.innerHTML=districtOptions(gov).map(d=>{const on=chosen.has(gov+"|"+normalizeAr(d)+"|");return `<button type="button" class="${on?"btn-primary":"btn-secondary"} btn-sm" data-svc-district="${esc(d)}" aria-pressed="${on}" ${d===district?'style="outline:2px solid currentColor;outline-offset:1px"':""}>${on?"✓ ":""}${esc(d)}</button>`;}).join("");
-      distBox.querySelectorAll("[data-svc-district]").forEach(b=>b.onclick=()=>{const d=b.dataset.svcDistrict;toggleServiceArea(prefix,gov+"|"+normalizeAr(d)+"|",{gov,district:d,area:""});setSvcBrowse(prefix,gov,d);});
-      let areas;
-      if(isCentreDistrict(gov,district)) areas=[district];
-      else if(district){const centre=districtCentre(gov,district);areas=(SYRIA_ADMIN[gov]||[]).filter(a=>districtOfArea(gov,a)===district&&a!==centre);if(centre&&!isCentreDistrict(gov,centre))areas=[centre,...areas];}
-      else areas=SYRIA_ADMIN[gov]||[];
-      box.innerHTML=areas.map(a=>{const x={gov,district:districtOfArea(gov,a)||district,area:a};const on=chosen.has(svcAreaKey(x));return `<button type="button" class="${on?"btn-primary":"btn-secondary"} btn-sm" data-svc-area="${esc(a)}" aria-pressed="${on}">${on?"✓ ":""}${esc(a)}</button>`;}).join("")||`<span class="hint">لا بلدات هنا</span>`;
-      box.querySelectorAll("[data-svc-area]").forEach(b=>b.onclick=()=>{const a=b.dataset.svcArea;const x={gov,district:districtOfArea(gov,a)||district,area:a};toggleServiceArea(prefix,svcAreaKey(x),x);});
+      // Selections hidden under a collapsed branch still show as a
+      // ✓ count on the branch row, so nothing looks lost.
+      const underGov=g=>chosenItems.filter(x=>x.gov===g&&!(x.district===""&&x.area==="")).length;
+      const underDistrict=(g,d)=>chosenItems.filter(x=>x.gov===g&&normalizeAr(x.district)===normalizeAr(d)&&x.area!=="").length;
+      const check=(key,data,label)=>`<label class="svc-check"><input type="checkbox" data-svc-check="${esc(key)}" data-svc-data="${esc(JSON.stringify(data))}" aria-label="${esc(label)}"${chosen.has(key)?" checked":""}></label>`;
+      const count=n=>n?`<span class="svc-count">✓ ${n}</span>`:"";
+      box.innerHTML=Object.keys(SYRIA_ADMIN).map(g=>{
+        const govOpen=open.govs.has(g), govOn=chosen.has(g+"||");
+        const districts=!govOpen?"":`<div class="svc-children">${districtOptions(g).map(d=>{
+          const dKey=g+"|"+d, distOpen=open.districts.has(dKey);
+          const distOn=chosen.has(g+"|"+normalizeAr(d)+"|");
+          const towns=!distOpen?"":`<div class="svc-children">${svcAreasOfDistrict(g,d).map(a=>{
+            const x={gov:g,district:districtOfArea(g,a)||d,area:a};
+            const on=chosen.has(svcAreaKey(x));
+            return `<label class="svc-row svc-row-area${on?" is-checked":""}"><input type="checkbox" data-svc-check="${esc(svcAreaKey(x))}" data-svc-data="${esc(JSON.stringify(x))}" aria-label="اختيار ${esc(a)}"${on?" checked":""}><span>${esc(a)}</span></label>`;
+          }).join("")||`<div class="svc-tree-empty">لا بلدات هنا</div>`}</div>`;
+          return `<div class="svc-node"><div class="svc-row svc-row-district${distOn?" is-checked":""}">${check(g+"|"+normalizeAr(d)+"|",{gov:g,district:d,area:""},"اختيار كل منطقة "+d)}<button type="button" class="svc-expand" data-svc-expand-district="${esc(dKey)}" aria-expanded="${distOpen}"><span class="svc-name">${esc(d)}</span><span class="svc-sub">كل المنطقة</span>${count(underDistrict(g,d))}<span class="svc-chevron">▾</span></button></div>${towns}</div>`;
+        }).join("")}</div>`;
+        return `<div class="svc-node"><div class="svc-row svc-row-gov${govOn?" is-checked":""}">${check(g+"||",{gov:g,district:"",area:""},"اختيار كل محافظة "+g)}<button type="button" class="svc-expand" data-svc-expand-gov="${esc(g)}" aria-expanded="${govOpen}"><span class="svc-name">${esc(g)}</span><span class="svc-sub">كل المحافظة</span>${count(underGov(g))}<span class="svc-chevron">▾</span></button></div>${districts}</div>`;
+      }).join("");
+      // Tapping the NAME expands/collapses the branch only; ticking
+      // the CHECKBOX selects that whole level. Neither forces the
+      // other, and several branches/choices stay open/ticked at once.
+      box.querySelectorAll("[data-svc-expand-gov]").forEach(b=>b.onclick=()=>toggleSvcBranch(prefix,"gov",b.dataset.svcExpandGov));
+      box.querySelectorAll("[data-svc-expand-district]").forEach(b=>b.onclick=()=>toggleSvcBranch(prefix,"district",b.dataset.svcExpandDistrict));
+      box.querySelectorAll("[data-svc-check]").forEach(c=>c.onchange=()=>{
+        let data=null; try{data=JSON.parse(c.dataset.svcData||"null");}catch(e){}
+        toggleServiceArea(prefix,c.dataset.svcCheck,data);
+      });
     }
-    // areas = FULL selected list (first = main). Browse starts at the
-    // main location's governorate/district, else the native gov value.
+    // Main (centre) location follows the map pin: nearest known
+    // town/area centre to the pin becomes first (= main), other
+    // ticked locations stay ticked after it.
+    function nearestLocationForPin(lat,lng){
+      if(!coordsInSyria(lat,lng))return null;
+      let best=null,bestD=Infinity;
+      for(const gov of Object.keys(AREA_COORDS_BY_GOV||{})){
+        for(const [area,c] of Object.entries(AREA_COORDS_BY_GOV[gov]||{})){
+          const d=distanceKm([lat,lng],c);
+          if(d<bestD){bestD=d;best={gov,district:districtOfArea(gov,area),area:canonicalArea(gov,area)};}
+        }
+      }
+      return best;
+    }
+    function applyPinMainLocation(prefix,lat,lng){
+      if(!$(prefix+"ServiceLocPicker"))return;
+      const main=nearestLocationForPin(lat,lng);
+      if(!main)return;
+      const rest=collectServiceAreas(prefix).filter(x=>svcAreaKey(x)!==svcAreaKey(main));
+      setServiceAreaRows(prefix,[main,...rest]);
+    }
+    // areas = FULL selected list (first = main). The tree starts
+    // collapsed except the branches holding a ticked district/town,
+    // so reopening edit shows the ✓s in place without a messy list.
     function setServiceAreaRows(prefix,areas) {
       const root=$(prefix+"ServiceLocPicker"), box=$(prefix+"ServiceAreasSelected");
       if(!root||!box)return;
       const items=sanitizeServiceAreas(areas);
       box.dataset.items=JSON.stringify(items);
-      const browseGov=(items[0]&&items[0].gov)||$(prefix==="pub"?"pubGov":prefix==="biz"?"bizGov":"accountGov")?.value||Object.keys(SYRIA_ADMIN)[0];
-      root.dataset.gov=SYRIA_ADMIN[browseGov]?browseGov:Object.keys(SYRIA_ADMIN)[0];
+      root.dataset.gov=(items[0]&&items[0].gov)||"";
       root.dataset.district=(items[0]&&items[0].district)||"";
+      const open={govs:new Set(),districts:new Set()};
+      for(const x of items){
+        if(x.district)open.govs.add(x.gov);
+        if(x.area&&x.district)open.districts.add(x.gov+"|"+x.district);
+      }
+      svcSaveOpenSets(prefix,open);
       renderServiceAreaSelected(prefix); renderServiceAreaOptions(prefix);
       syncPrimaryLocation(prefix);
     }
@@ -6451,12 +6556,9 @@ function isFeaturedListing(item) {
           const n = opt.value === "" ? base.length
             : key === "deedType" ? base.filter(i => deedMatches(i, opt.value)).length
             : (key === "gov" || key === "district" || key === "area")
-              ? base.filter(i => i.section === "services"
-                  ? !!matchedServiceLocation(i, { [key]: opt.value,
+              ? base.filter(i => !!matchedServiceLocation(i, { [key]: opt.value,
                       ...(key !== "gov" && $("filterGov")?.value ? { gov: $("filterGov").value } : {}),
-                      ...(key === "area" && $("filterDistrict")?.value ? { district: $("filterDistrict").value } : {}) })
-                  : key === "area" ? areaMatches(i.gov, i.area, opt.value)
-                  : normalizeAr((key === "district" ? itemDistrict(i) : i[key]) ?? "") === normalizeAr(opt.value)).length
+                      ...(key === "area" && $("filterDistrict")?.value ? { district: $("filterDistrict").value } : {}) })).length
               : key === "model" && opt.value === "أخرى"
                 ? base.filter(i => i.model && !(CAR_MODELS[i.make] || []).includes(i.model)).length
               : RE_BOOL_KEYS.includes(key)
@@ -6712,7 +6814,8 @@ function isFeaturedListing(item) {
           propSizeLabel(item), pricePerM2Label(item), item.baths ? `${item.baths} حمام` : "",
           item.frontage ? `واجهة ${fmt(item.frontage)} م` : "", item.furnished, poolLabel(item),
           reBoolLabel(item, "seaView", "إطلالة بحرية"), reBoolLabel(item, "parking", "موقف سيارة"));
-        if (item.section === "services") specs.push(itemProfessionLabel(item), item.serviceMode, item.availability, serviceAreasLabel(item) ? "يصل إلى: "+serviceAreasLabel(item) : "");
+        if (item.section === "services") specs.push(itemProfessionLabel(item), item.serviceMode, item.availability);
+        if (serviceAreasLabel(item)) specs.push((item.section==="services"?"يصل إلى: ":"مواقع أخرى: ")+serviceAreasLabel(item));
         if (item.section === "shops") specs.push(item.shopCat, item.delivery, item.shopHours);
       if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.seating, item.shopHours);
         if (item.section === "restaurants") specs.push(item.cuisine, item.deliveryMode, item.priceLevel, item.deliveryTime, item.shopHours);
@@ -7999,7 +8102,7 @@ function isFeaturedListing(item) {
       syncProfessionTypeSelect("accountProfessionGroup", "accountProfession",
         "accountProfessionTypeWrap", "accountProfessionType", true);
     }
-    let accountMap=null,accountMarker=null,accountPin=null,accountPinManual=false; function moveAccountMap(){const c=coordOf($("accountGov").value,$("accountArea").value);if(!c)return;accountPin=c.slice();accountPinManual=false;if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);}} function initAccountMap(){const d=$("accountMap");if(!d||!window.L)return;const c=accountPin||coordOf($("accountGov").value,$("accountArea").value)||[34.8,38];accountPin=c.slice();if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);setTimeout(()=>accountMap.invalidateSize(),50);return;}accountMap=L.map("accountMap",{scrollWheelZoom:false}).setView(c,15);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(accountMap);accountMarker=L.marker(accountPin,{draggable:true}).addTo(accountMap);accountMarker.on("dragend",e=>{const q=e.target.getLatLng();accountPin=[q.lat,q.lng];accountPinManual=true;});accountMap.on("click",e=>{accountPin=[e.latlng.lat,e.latlng.lng];accountPinManual=true;accountMarker.setLatLng(accountPin);});} function populateAccountBizFields() {
+    let accountMap=null,accountMarker=null,accountPin=null,accountPinManual=false; function moveAccountMap(){const c=coordOf($("accountGov").value,$("accountArea").value);if(!c)return;accountPin=c.slice();accountPinManual=false;if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);}} function initAccountMap(){const d=$("accountMap");if(!d||!window.L)return;const c=accountPin||coordOf($("accountGov").value,$("accountArea").value)||[34.8,38];accountPin=c.slice();if(accountMap){accountMap.setView(c,15);accountMarker.setLatLng(c);setTimeout(()=>accountMap.invalidateSize(),50);return;}accountMap=L.map("accountMap",{scrollWheelZoom:false}).setView(c,15);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(accountMap);accountMarker=L.marker(accountPin,{draggable:true}).addTo(accountMap);accountMarker.on("dragend",e=>{const q=e.target.getLatLng();accountPin=[q.lat,q.lng];accountPinManual=true;applyPinMainLocation("account",q.lat,q.lng);});accountMap.on("click",e=>{accountPin=[e.latlng.lat,e.latlng.lng];accountPinManual=true;accountMarker.setLatLng(accountPin);applyPinMainLocation("account",e.latlng.lat,e.latlng.lng);});} function populateAccountBizFields() {
       const box = $("accountBizFields");
       if (!box) return;
       const row = accountBusinessRow(); if(row&&row.details&&row.details.whatsappPhone&&normalizePhone(row.details.whatsappPhone)!==normalizePhone($("accountPhone").value||""))$("accountWhatsappPhone").value=row.details.whatsappPhone; syncAccountWhatsapp();
@@ -8030,7 +8133,8 @@ function isFeaturedListing(item) {
       if (svcWrap) svcWrap.hidden = !isTech;
       const svcAreasWrap=$("accountServiceAreasWrap");
       if(svcAreasWrap)svcAreasWrap.innerHTML="";
-      syncServiceLocationUI("account",isTech,isTech?[{gov:$("accountGov").value,district:d.district||districtOfArea($("accountGov").value,area),area:area||""},...(d.serviceAreas||[])]:undefined);
+      syncServiceLocationUI("account",true,[{gov:$("accountGov").value,district:d.district||districtOfArea($("accountGov").value,area),area:area||""},...(d.serviceAreas||[])]);
+      if (accountPinManual && accountPin) applyPinMainLocation("account", accountPin[0], accountPin[1]);
       const isRestaurant = p.account_type === "restaurant" || d.bizType === "restaurant" || (row && row.section === "restaurants");
       const restBox = $("accountRestaurantFields");
       if (restBox) {
@@ -8144,8 +8248,8 @@ function isFeaturedListing(item) {
         return;
       }
       const isTech = bizVisible && !$("accountProfessionFields").hidden;
-      const accountLocs = isTech ? collectServiceAreas("account") : [];
-      if (isTech && !accountLocs.length) { markFieldError("accountServiceAreasSelected", "الموقع (اختر موقعاً واحداً على الأقل من القائمة)", "accountMsg"); return; }
+      const accountLocs = collectServiceAreas("account");
+      if (bizVisible && !accountLocs.length) { markFieldError("accountServiceAreasSelected", "العنوان (اختر موقعاً واحداً على الأقل من القائمة)", "accountMsg"); return; }
       const accountGovVal = accountLocs[0] ? accountLocs[0].gov : $("accountGov").value;
       const accountAreaVal = accountLocs[0] ? accountLocs[0].area : $("accountArea").value;
       const professionGroup = isTech ? canonicalProfessionGroup($("accountProfessionGroup").value,
@@ -8192,9 +8296,10 @@ function isFeaturedListing(item) {
             address,
             district: accountLocs[0] ? (accountLocs[0].district || districtOfArea(accountGovVal, accountAreaVal)) : districtOfArea(accountGovVal, accountAreaVal), ...((accountPinManual&&accountPin) ? propertyCoordsToStore(accountPin, (document.querySelector('input[name="accountLocExact"]:checked') || {}).value !== "approx") : { lat: undefined, lng: undefined, locExact: undefined })
           });
+          details.serviceAreas = accountLocs.slice(1);
           if (isTech) Object.assign(details, {
             professionGroup, serviceCat: profession,
-            professionType: professionType || undefined, serviceAreas: accountLocs.slice(1)
+            professionType: professionType || undefined
           });
           if (isRestaurant) { Object.assign(details, restaurantData, { bizType: "restaurant", isBusinessProfile: true }); if (isModerator()) Object.assign(details, approveDishImages(details)); }
           await adminFetch("/rest/v1/listings?id=eq." + encodeURIComponent(bizId), {
@@ -8225,7 +8330,7 @@ function isFeaturedListing(item) {
             id: newUuid(), owner_id: adminSession.userId, section: "restaurants",
             title: name, seller: name, desc: $("accountDesc").value.trim().slice(0, 400),
             gov: accountGovVal, area: accountAreaVal,
-            district: accountLocs[0] ? (accountLocs[0].district || districtOfArea(accountGovVal, accountAreaVal)) : districtOfArea(accountGovVal, accountAreaVal),
+            district: accountLocs[0] ? (accountLocs[0].district || districtOfArea(accountGovVal, accountAreaVal)) : districtOfArea(accountGovVal, accountAreaVal), serviceAreas: accountLocs.slice(1),
             phone, contact_methods: profile.contact_methods,
             whatsappPhone: normalizePhone($("accountWhatsappPhone").value) || phone,
             tg: profile.telegram_username || "", address,
@@ -8693,7 +8798,7 @@ function isFeaturedListing(item) {
     };
     let bizType = "tech";
     let bizMap=null,bizMarker=null,bizPin=null,bizPinManual=false;
-    function moveBizMap(){const c=coordOf($("bizGov").value,$("bizArea").value);if(!c)return;bizPin=c.slice();bizPinManual=false;if(bizMap){bizMap.setView(c,13);bizMarker.setLatLng(c);}} function initBizMap(){const d=$("bizMap");if(!d||!window.L)return;if(bizMap){bizMap.invalidateSize();return;}const c=bizPin||coordOf($("bizGov").value,$("bizArea").value)||[34.8,38];bizPin=c.slice();bizMap=L.map("bizMap",{scrollWheelZoom:false}).setView(c,13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(bizMap);bizMarker=L.marker(bizPin,{draggable:true}).addTo(bizMap);bizMarker.on("dragend",e=>{const q=e.target.getLatLng();bizPin=[q.lat,q.lng];bizPinManual=true;});bizMap.on("click",e=>{bizPin=[e.latlng.lat,e.latlng.lng];bizPinManual=true;bizMarker.setLatLng(bizPin);});}
+    function moveBizMap(){const c=coordOf($("bizGov").value,$("bizArea").value);if(!c)return;bizPin=c.slice();bizPinManual=false;if(bizMap){bizMap.setView(c,13);bizMarker.setLatLng(c);}} function initBizMap(){const d=$("bizMap");if(!d||!window.L)return;if(bizMap){bizMap.invalidateSize();return;}const c=bizPin||coordOf($("bizGov").value,$("bizArea").value)||[34.8,38];bizPin=c.slice();bizMap=L.map("bizMap",{scrollWheelZoom:false}).setView(c,13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(bizMap);bizMarker=L.marker(bizPin,{draggable:true}).addTo(bizMap);bizMarker.on("dragend",e=>{const q=e.target.getLatLng();bizPin=[q.lat,q.lng];bizPinManual=true;applyPinMainLocation("biz",q.lat,q.lng);});bizMap.on("click",e=>{bizPin=[e.latlng.lat,e.latlng.lng];bizPinManual=true;bizMarker.setLatLng(bizPin);applyPinMainLocation("biz",e.latlng.lat,e.latlng.lng);});}
 
 
     function openBizModal(type) {
@@ -8773,13 +8878,13 @@ function isFeaturedListing(item) {
       // Technician: primary location is the multi-check picker. Seed
       // from an existing selection, else the converting profile's
       // location, else empty (user taps; no fake default main).
-      if (type === "tech") {
+      {
         const existing = collectServiceAreas("biz");
         const seed = existing.length ? existing
           : (isConvertingToBusiness() && memberProfile && memberProfile.governorate)
             ? [{gov:memberProfile.governorate,district:districtOfArea(memberProfile.governorate,memberProfile.city),area:memberProfile.city||""}] : [];
         syncServiceLocationUI("biz", true, seed);
-      } else syncServiceLocationUI("biz", false);
+      }
       $("bizSubmit").textContent = isConvertingToBusiness()
         ? ({ tech: "تحويل إلى ملف فني", shop: "تحويل إلى ملف متجر",
              office: "تحويل إلى ملف مكتب عقاري",
@@ -8894,8 +8999,8 @@ function isFeaturedListing(item) {
         markFieldError("bizBrokerConfirm", "إقرار الوساطة", "bizMsg"); return;
       }
       const mode = document.querySelectorAll(".bizModeCheck:checked").length?[...document.querySelectorAll(".bizModeCheck:checked")].map(x=>x.value).join(" + "):($("bizMode")?.value);
-      const bizLocs = bizType === "tech" ? collectServiceAreas("biz") : [];
-      if (bizType === "tech" && !bizLocs.length) { markFieldError("bizServiceAreasSelected", "الموقع (اختر موقعاً واحداً على الأقل من القائمة)", "bizMsg"); return; }
+      const bizLocs = collectServiceAreas("biz");
+      if (!bizLocs.length) { markFieldError("bizServiceAreasSelected", "العنوان (اختر موقعاً واحداً على الأقل من القائمة)", "bizMsg"); return; }
       const gov = bizLocs[0] ? bizLocs[0].gov : $("bizGov").value;
       const area = bizLocs[0] ? bizLocs[0].area : $("bizArea").value;
       const item = {
@@ -8906,7 +9011,7 @@ function isFeaturedListing(item) {
         phone: normalizePhone(phone),
         contact_methods: contactMethodsFrom("biz"), whatsappPhone: normalizePhone($("bizWhatsappPhone")?.value||phone),
         tg: cleanTelegramUsername($("bizTelegramUsername")?.value),
-        isBusinessProfile: true, bizType, address,
+        isBusinessProfile: true, bizType, address, serviceAreas: bizLocs.slice(1),
         ...(bizPinManual && bizPin ? propertyCoordsToStore(bizPin, (document.querySelector('input[name="bizLocExact"]:checked') || {}).value !== "approx") : {})
       };
       if (bizType === "tech") Object.assign(item, {
@@ -8914,7 +9019,7 @@ function isFeaturedListing(item) {
         serviceCat: canonicalProfession($("bizCat").value),
         professionType: canonicalProfessionType($("bizCat").value, $("bizProfessionType")?.value, $("bizProfessionGroup")?.value) || undefined,
         serviceMode: mode,
-        servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value), serviceAreas: bizLocs.slice(1)
+        servicesOffered: sanitizeServicesOffered($("bizServicesOffered")?.value)
       });
       if (bizType === "shop") Object.assign(item, { shopCat: checkedMultiField("bizCat") || OPTIONS.shopCat[0], delivery: mode });
       if (bizType === "restaurant") { Object.assign(item, collectRestaurant("biz")); item.menuItems=[]; item.restaurantOffers=[]; item.price=0; }
@@ -9138,13 +9243,13 @@ function isFeaturedListing(item) {
         if ($("pubSection").value === "services") {
           if (_proxyPre && _proxyPre.locations && _proxyPre.locations.length)
             setServiceAreaRows("pub", _proxyPre.locations);
-          else if (!_proxyPre && biz && biz.governorate &&
-                   (biz.section === "services" || (biz.details && biz.details.bizType === "tech")))
+          else if (!_proxyPre && biz && biz.governorate)
             setServiceAreaRows("pub", [{gov:biz.governorate,district:(biz.details&&biz.details.district)||districtOfArea(biz.governorate,biz.city),area:biz.city||""},
               ...(((biz.details&&biz.details.serviceAreas)||[]))]);
         }
         clearPublishMarks(); hidePubStatus();
         pubPinManual = !!pubPin;
+        if (pubPin) applyPinMainLocation("pub", pubPin[0], pubPin[1]);
         $("publishModal").classList.add("open");
         setTimeout(initPubMap, 80);
       });
@@ -9250,7 +9355,7 @@ function isFeaturedListing(item) {
 
     function setPubPin(lat, lng, manual) {
       pubPin = [lat, lng];
-      if (manual) { pubPinManual = true; clearPublishMark($("pubMap")); }
+      if (manual) { pubPinManual = true; clearPublishMark($("pubMap")); applyPinMainLocation("pub", lat, lng); }
       if (pubMapMarker) pubMapMarker.setLatLng(pubPin);
       if (!coordsInSyria(lat, lng))
         pubLocStatus("تنبيه: الدبوس خارج سوريا. حرّك الدبوس إلى موقع الإعلان داخل سوريا.", true);
@@ -9642,7 +9747,7 @@ function isFeaturedListing(item) {
       }
       // Services: primary location is the multi-check picker (first =
       // main, rest = serviceAreas); other sections keep native selects.
-      syncServiceLocationUI("pub", sec === "services");
+      syncServiceLocationUI("pub", true);
       // Pin + GPS + exact/approx choice for every section except jobs
       // (بوابة العمل بلا خريطة، حتى في النشر والتعديل).
       if (sec !== "jobs") extra.insertAdjacentHTML("beforeend", `
@@ -9715,14 +9820,8 @@ function isFeaturedListing(item) {
       const empty = x => x === undefined || x === null || String(x).trim() === "";
       const num = x => Number(normalizeDigits(String(x ?? "")).trim());
       if (!ALLOWED_SECTIONS.includes(v.section)) miss("pubSection", "القسم");
-      if (v.section === "services") {
-        if (empty(v.gov))
-          miss("pubServiceAreasSelected", "الموقع (اختر محافظة أو منطقة أو بلدة واحدة على الأقل)");
-      } else {
-        if (empty(v.gov)) miss("pubGov", "المحافظة");
-        if (empty(v.district)) miss("pubDistrict", "المنطقة");
-        if (empty(v.area)) miss("pubArea", "المدينة / الناحية / البلدة");
-      }
+      if (empty(v.gov))
+        miss("pubServiceAreasSelected", "العنوان (اختر محافظة أو منطقة أو بلدة واحدة على الأقل)");
       if (empty(v.title)) miss("pubTitle", "عنوان الإعلان");
       if (v.section !== "shops") {
         const priceName = v.section === "services" ? "أجرة/سعر الخدمة (اختياري)" : v.section === "jobs" ? "الراتب (USD، اختياري إذا حسب الاتفاق)" : "السعر (USD)";
@@ -9983,7 +10082,7 @@ function isFeaturedListing(item) {
       // Village must belong to the chosen subdistrict (normalized Arabic
       // matching). No known list (e.g. Damascus حي) -> free text allowed.
       await loadPlaces();
-      const pubLocs = sec === "services" ? collectServiceAreas("pub") : [];
+      const pubLocs = collectServiceAreas("pub");
       const pubGov = pubLocs[0] ? pubLocs[0].gov : $("pubGov").value;
       const pubArea = pubLocs[0] ? pubLocs[0].area : $("pubArea").value;
       const pubDistrict = pubLocs[0] ? (pubLocs[0].district || districtOfArea(pubGov, pubArea))
@@ -10014,7 +10113,7 @@ function isFeaturedListing(item) {
       // first one, and do not attempt any upload until they are fixed.
       const fv = id => { const el = $(id); return el ? el.value : ""; };
       const problems = publishProblemsFromValues({
-        section: sec, gov: pubGov, district: pubDistrict, area: pubArea,
+        section: sec, gov: pubGov, district: pubDistrict, area: pubArea, serviceAreas: pubLocs.slice(1),
         title, price: fv("pubPrice"),
         condition: sec === "store" ? state.pubStore.condition : fv("pubCondition"),
         carKind: state.pubCarKind, vehicleType: fv("carVehicleType"), make: fv("carMake"), model: fv("carModel"),
@@ -10149,7 +10248,7 @@ function isFeaturedListing(item) {
           pool: poolApplies(reGroup, val("pubPropType")) ? val("pubPool") === "yes" : undefined
         });
       } else if (sec === "services") {
-        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), serviceAreas: pubLocs.slice(1), availability: checkedMultiField("pubAvailability") || undefined });
+        Object.assign(item, { professionGroup: canonicalProfessionGroup(val("pubProfessionGroup"), val("pubServiceCat"), val("pubProfessionType")), serviceCat: canonicalProfession(val("pubServiceCat")), professionType: canonicalProfessionType(val("pubServiceCat"), val("pubProfessionType"), val("pubProfessionGroup")) || undefined, serviceMode: [...document.querySelectorAll(".pubModeCheck:checked")].map(x=>x.value).join(" + "), servicesOffered: sanitizeServicesOffered(val("pubServicesOffered")), availability: checkedMultiField("pubAvailability") || undefined });
       } else if (sec === "shops") {
         Object.assign(item, { shopCat: checkedMultiField("pubShopCat"), delivery: val("pubDelivery"), shopHours: OPTIONS.shopHours.includes(val("pubShopHours")) ? val("pubShopHours") : undefined, price: 0 });
       } else if (sec === "restaurants") {
@@ -11981,8 +12080,8 @@ function isFeaturedListing(item) {
       const offered = sanitizeServicesOffered(item.servicesOffered);
       const offeredHtml = (item.section === "services" && offered.length)
         ? `<div style="margin-top:10px;"><strong>الخدمات التي يقدمها</strong><div class="badges" style="margin-top:6px;">${offered.map(x => `<span class="badge badge-neutral" data-no-i18n>${esc(x)}</span>`).join("")}</div></div>` : "";
-      const svcAreasHtml = (item.section==="services" && serviceAreasLabel(item))
-        ? `<div style="margin-top:10px;"><strong>مناطق تقديم الخدمة</strong><div class="meta" data-no-i18n>${esc([locationLabel(item,false),serviceAreasLabel(item)].filter(Boolean).join("، "))}</div></div>` : "";
+      const svcAreasHtml = (serviceAreasLabel(item))
+        ? `<div style="margin-top:10px;"><strong>${item.section==="services"?"مناطق تقديم الخدمة":"المواقع"}</strong><div class="meta" data-no-i18n>${esc([locationLabel(item,false),serviceAreasLabel(item)].filter(Boolean).join("، "))}</div></div>` : "";
       const methods = isProxyListing(item)
         ? ["whatsapp"]
         : Array.isArray(item.contact_methods)
@@ -13351,8 +13450,8 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
         setFieldValue("pubProfessionType", item.professionType);
         setFieldValue("pubServicesOffered",
           Array.isArray(item.servicesOffered) ? item.servicesOffered.join("، ") : "");
-        setServiceAreaRows("pub", [{gov:row.governorate,district:item.district||districtOfArea(row.governorate,row.city),area:row.city||""},...(item.serviceAreas||[])]);
       }
+      setServiceAreaRows("pub", [{gov:row.governorate,district:item.district||districtOfArea(row.governorate,row.city),area:row.city||""},...(item.serviceAreas||[])]);
       if (row.section === "restaurants" && $("pubMenuRows")) $("pubMenuRows").innerHTML = (sanitizeMenuItems(item.menuItems).length ? sanitizeMenuItems(item.menuItems) : [{}]).map(x=>menuRowHtml("pub",x)).join("");
       pubImages = (Array.isArray(row.listing_images) ? row.listing_images : [])
         .filter(i => i && safeImageUrl(i.image_url))
@@ -13370,6 +13469,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
       clearPublishMarks(); hidePubStatus();
       pubPin = (item.lat != null && item.lng != null) ? [item.lat, item.lng] : null;
       pubPinManual = !!item.locExact;
+      if (pubPin) applyPinMainLocation("pub", pubPin[0], pubPin[1]);
       document.querySelectorAll('input[name="pubLocExact"]').forEach(r =>
         r.checked = r.value === (item.locExact ? "exact" : "approx"));
       $("publishModal").classList.add("open");
