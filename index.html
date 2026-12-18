@@ -13845,6 +13845,17 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
           method: "PATCH", headers: { Prefer: "return=minimal" },
           body: JSON.stringify({ is_main: !!im.main, sort_order: i }) });
       }
+      // Keep the in-memory/local copy in sync with the saved images:
+      // existing photos plus the just-uploaded ones, in form order.
+      // Without this the edited item replaced its remote copy with
+      // images: [] and the profile showed «لا توجد صور بعد» until reload.
+      item.images = pubImages.map((im, i) => {
+        const up = uploaded.find(u => u.sort_order === i);
+        const url = im.existing ? im.image_url : (up && up.image_url);
+        return url ? { id: im.id || "", image_url: url,
+          storage_path: im.storage_path || (up && up.storage_path) || "",
+          is_main: !!im.main, sort_order: i } : null;
+      }).filter(Boolean);
       item.id = id; item.remote = true;
       item.status = isModerator() ? "approved" : "pending";
       return item;
