@@ -1082,6 +1082,30 @@
     .admin-add-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .admin-add-row input { flex: 1 1 220px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: inherit; }
     @media (max-width: 560px) { .admin-thumb { width: 64px; height: 50px; } }
+
+    .proxy-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .proxy-toolbar input[type="search"] { flex:1 1 220px; min-height:46px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; }
+    .proxy-people { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+    .proxy-person-card { display:flex; gap:12px; align-items:flex-start; width:100%; padding:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); font:inherit; text-align:start; cursor:pointer; box-shadow:var(--shadow); }
+    .proxy-person-card:hover,.proxy-person-card:focus-visible { border-color:var(--primary); }
+    .proxy-avatar { width:52px; height:52px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--primary-soft); color:var(--primary); }
+    .proxy-avatar svg { width:26px; height:26px; }
+    .proxy-person-main { flex:1; min-width:0; }
+    .proxy-person-name { font-weight:800; font-size:1.05rem; overflow-wrap:anywhere; }
+    .proxy-person-meta { color:var(--muted); font-size:.86rem; line-height:1.6; margin-top:2px; overflow-wrap:anywhere; }
+    .proxy-person-count { margin-top:7px; }
+    .proxy-detail-head { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow); margin-bottom:12px; }
+    .proxy-detail-head .proxy-avatar { width:64px; height:64px; }
+    .proxy-detail-head .proxy-avatar svg { width:32px; height:32px; }
+    .proxy-detail-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .proxy-transfer { padding:14px; border:1px solid var(--line); border-radius:16px; background:var(--bg); margin-bottom:12px; }
+    .proxy-transfer h4 { margin:0 0 4px; }
+    .proxy-transfer p { margin:0 0 10px; color:var(--muted); line-height:1.6; font-size:.9rem; }
+    .proxy-form { padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow); }
+    .proxy-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .proxy-form label { display:block; font-weight:700; margin-bottom:5px; }
+    .proxy-form input,.proxy-form select { width:100%; min-height:46px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; }
+    @media (max-width:560px){ .proxy-form-grid{grid-template-columns:1fr} .proxy-people{grid-template-columns:1fr} }
     .menu-loc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .menu-loc select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; font-size: 0.85rem; }
     .menu-tree details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
@@ -1788,6 +1812,11 @@
             <span>بلاغات الأعضاء عن الإعلانات والحسابات المخالفة.</span>
             <span class="admin-nav-count" id="adminNavReportsCount">جارٍ التحميل…</span>
           </button>
+          <button type="button" class="admin-nav-card" id="adminProxyCard" hidden onclick="showAdminView('proxy')">
+            <i data-lucide="handshake"></i><strong>نشر بالوكالة</strong>
+            <span>إعلانات وملفات تنشرها عن أشخاص آخرين، تواصلهم خارجي فقط. للمالك فقط.</span>
+            <span class="admin-nav-count" id="adminNavProxyCount">للمالك فقط</span>
+          </button>
           <button type="button" class="admin-nav-card" id="adminAdminsCard" hidden onclick="showAdminView('admins')">
             <i data-lucide="shield-check"></i><strong>إدارة المشرفين</strong>
             <span>إضافة مشرف جديد أو إزالة مشرف حالي. للمالك فقط.</span>
@@ -1949,6 +1978,15 @@
             <button type="button" class="admin-btn admin-clear-btn" onclick="adminReportsClearFilters()">مسح الفلاتر</button>
           </div>
           <div id="adminReportsList"></div>
+        </section>
+
+        <section class="admin-view" id="adminViewProxy" hidden>
+          <div class="admin-view-head"><h3>نشر بالوكالة</h3><p>للمالك فقط. اختر الشخص من القائمة لفتح صفحته والنشر عنه، أو أضف شخصاً جديداً. التواصل معهم خارجي بالهاتف/واتساب فقط، ولا محادثة داخل الموقع.</p></div>
+          <div class="proxy-toolbar" id="adminProxyToolbar">
+            <input type="search" id="adminProxySearch" placeholder="ابحث باسم الشخص أو نوعه أو رقمه…" oninput="proxySearch=this.value;renderProxyPeople()" />
+            <button type="button" class="btn-primary" onclick="showProxyAddPerson()">+ شخص جديد</button>
+          </div>
+          <div id="adminProxyList"><div class="empty">جارٍ التحميل…</div></div>
         </section>
 
         <section class="admin-view" id="adminViewAdmins" hidden>
@@ -2123,6 +2161,18 @@
           <label for="pubSection">القسم</label>
           <select id="pubSection" onchange="renderPublishFields()"></select>
           <div class="hint" id="pubAccountHint"></div>
+        </div>
+        <div class="field" id="pubProxyWrap" hidden style="border:1px solid var(--line);border-radius:12px;padding:10px">
+          <label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer">
+            <input type="checkbox" id="pubProxy" style="width:auto" onchange="syncPubProxy()" /> نشر بالوكالة (خاص بالمالك)
+          </label>
+          <div id="pubProxyFields" hidden>
+            <div class="hint">بدون إيميل الآن. التواصل معه خارجي فقط بالهاتف/واتساب، ولا محادثة داخل الموقع. لاحقاً من قسم «نشر بالوكالة» بلوحة المشرف تحط إيميله فيصير الإعلان/الملف تحت تحكمه ويختفي من قائمة نشر بالوكالة عندك.</div>
+            <label for="pubProxyName">اسم الشخص / المحل</label>
+            <input type="text" id="pubProxyName" maxlength="80" placeholder="اسم صاحب الإعلان الحقيقي" />
+            <label for="pubProxyEmail">إيميله (اختياري الآن)</label>
+            <input type="email" id="pubProxyEmail" dir="ltr" style="text-align:left" placeholder="email@example.com" />
+          </div>
         </div>
         <div class="row-2">
           <div class="field">
@@ -4454,6 +4504,273 @@ function isFeaturedListing(item) {
     function isModerator() {
       return !!(typeof adminSession !== "undefined" && adminSession && adminSession.role);
     }
+    function isSiteOwner() {
+      return !!(typeof adminSession !== "undefined" && adminSession && adminSession.role === "owner");
+    }
+    function isProxyListing(x) {
+      return !!(x && (x.proxy === true || (x.details && x.details.proxy === true)));
+    }
+    function syncPubProxy() {
+      const on = isSiteOwner() && $("pubProxy") && $("pubProxy").checked;
+      if ($("pubProxyFields")) $("pubProxyFields").hidden = !on;
+      if (on) { const t = $("pubTelegram"); if (t) t.checked = false; }
+    }
+    async function proxyRpc(fn, body) {
+      return adminFetch("/rest/v1/rpc/" + fn, {
+        method: "POST",
+        headers: sbAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body || {})
+      });
+    }
+    let proxyClaims = {}; // listing_id -> claim_email (owner only, from RPC)
+    async function loadProxyClaims() {
+      proxyClaims = {};
+      if (!isSiteOwner()) return;
+      try {
+        const rows = await proxyRpc("list_my_proxy_claims", {});
+        (Array.isArray(rows) ? rows : []).forEach(r => { proxyClaims[String(r.listing_id)] = r.claim_email || ""; });
+      } catch (e) { /* SQL not run yet: proxy list still shows from details */ }
+    }
+    async function assignProxyEmail(id) {
+      const input = document.querySelector('[data-proxy-email="' + id + '"]');
+      const email = input ? input.value.trim().toLowerCase() : "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert("حط إيميل صحيح."); if (input) input.focus(); return; }
+      try {
+        const res = await proxyRpc("assign_proxy_email", { p_listing_id: id, p_email: email });
+        alert(res === "transferred"
+          ? "انتقل الإعلان لحسابه وصار تحت تحكمه، واختفى من قائمة نشر بالوكالة عندك."
+          : "انحفظ الإيميل. بس يسجل بهذا الإيميل ويأكده، بينتقل الإعلان لتحكمه لحاله.");
+        await loadAccountListings(); await loadRemoteListings(); if (typeof renderAdminProxy === "function" && adminView === "proxy") renderAdminProxy();
+      } catch (e) { alert(adminErrorMessage(e)); }
+    }
+    let proxyPublishRequested = false;
+    let proxyPublishPrefill = null;
+    let proxySelectedKey = "";
+    let proxySearch = "";
+    let proxyAdding = false;
+    function proxyRowPhone(row) {
+      return String(row.owner_phone || (row.details && row.details.phone) || "").trim();
+    }
+    function proxyRowWhatsapp(row) {
+      const wa = String((row.details && row.details.whatsappPhone) || "").trim();
+      return wa && normalizePhone(wa) !== normalizePhone(proxyRowPhone(row)) ? wa : "";
+    }
+    function proxyPersonKey(row) {
+      const name = String(row.owner_name || "").trim().toLowerCase();
+      const phone = normalizePhone(proxyRowWhatsapp(row) || proxyRowPhone(row));
+      return name + "|" + phone;
+    }
+    function proxyTypeInfo(rows) {
+      const biz = rows.find(r => r.details && r.details.isBusinessProfile) || rows[0] || {};
+      const d = biz.details || {};
+      if (biz.section === "services" || d.bizType === "tech")
+        return { label: "فني", detail: d.profession || d.serviceCat || "", icon: "wrench", section: "services" };
+      if (biz.section === "restaurants" || d.bizType === "restaurant")
+        return { label: "مطعم", detail: d.cuisine || "", icon: "utensils", section: "restaurants" };
+      if (d.bizType === "office")
+        return { label: "مكتب عقاري", detail: d.shopCat || "", icon: "building-2", section: "shops" };
+      if (d.bizType === "carOffice")
+        return { label: "معرض / مكتب سيارات", detail: d.shopCat || "", icon: "car", section: "shops" };
+      if (biz.section === "shops" || d.bizType === "shop")
+        return { label: "محل", detail: d.shopCat || "", icon: "store", section: "shops" };
+      return { label: "شخص خاص", detail: "", icon: "user-round", section: biz.section || "cars" };
+    }
+    function groupProxyPeople() {
+      const map = new Map();
+      accountListings.filter(r => isProxyListing(r)).forEach(row => {
+        const key = proxyPersonKey(row);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(row);
+      });
+      return [...map.entries()].map(([key, rows]) => {
+        const first = rows[0];
+        const type = proxyTypeInfo(rows);
+        const emails = [...new Set(rows.map(r => proxyClaims[String(r.id)]).filter(Boolean))];
+        return {
+          key, rows, type,
+          name: String(first.owner_name || "بدون اسم").trim(),
+          phone: rows.map(proxyRowPhone).find(Boolean) || "",
+          whatsapp: rows.map(proxyRowWhatsapp).find(Boolean) || "",
+          location: [first.governorate, first.city].filter(Boolean).join(" – "),
+          email: emails[0] || ""
+        };
+      }).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    }
+    function openProxyPublish(person) {
+      if (!isSiteOwner()) return;
+      proxyPublishRequested = true;
+      proxyPublishPrefill = person ? {
+        name: person.name || "", phone: person.phone || "",
+        whatsapp: person.whatsapp || "", email: person.email || "",
+        section: (person.type && person.type.section) || person.section || ""
+      } : null;
+      closeModal("adminPanelModal");
+      handlePublishClick();
+    }
+    function showProxyAddPerson() {
+      if (!isSiteOwner()) return;
+      proxyAdding = true; proxySelectedKey = "";
+      renderProxyPeople();
+    }
+    function cancelProxyAddPerson() { proxyAdding = false; renderProxyPeople(); }
+    function submitProxyAddPerson(event) {
+      event.preventDefault();
+      const name = $("proxyNewName").value.trim();
+      const type = $("proxyNewType").value;
+      const phone = $("proxyNewPhone").value.trim();
+      const whatsapp = $("proxyNewWhatsapp").value.trim();
+      const email = $("proxyNewEmail").value.trim().toLowerCase();
+      if (!name) { alert("حط اسم الشخص / المحل."); $("proxyNewName").focus(); return; }
+      if (!phone && !whatsapp) { alert("حط رقم اتصال أو واتساب، لأن التواصل معه خارجي فقط."); $("proxyNewPhone").focus(); return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert("حط إيميل صحيح أو اتركه فارغاً."); $("proxyNewEmail").focus(); return; }
+      const sections = { technician: "services", restaurant: "restaurants", shop: "shops", realEstateOffice: "shops", carOffice: "shops", private: "cars" };
+      proxyAdding = false;
+      openProxyPublish({ name, phone, whatsapp, email, section: sections[type] || "cars" });
+    }
+    function openProxyPerson(key) {
+      proxySelectedKey = key; proxyAdding = false;
+      renderProxyPeople();
+      const page = $("adminPage"); if (page) page.scrollTop = 0;
+    }
+    function backToProxyPeople() { proxySelectedKey = ""; renderProxyPeople(); }
+    async function assignProxyEmailToPerson(key) {
+      const person = groupProxyPeople().find(p => p.key === key);
+      const input = $("proxyPersonEmail");
+      const email = input ? input.value.trim().toLowerCase() : "";
+      if (!person) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert("حط إيميل صحيح."); if (input) input.focus(); return; }
+      if (!confirm("نقل كل إعلانات وملفات «" + person.name + "» (" + person.rows.length + ") إلى هذا الإيميل؟")) return;
+      let transferred = 0, pending = 0;
+      try {
+        for (const row of person.rows) {
+          const res = await proxyRpc("assign_proxy_email", { p_listing_id: row.id, p_email: email });
+          if (res === "transferred") transferred++; else pending++;
+        }
+        alert(transferred
+          ? "انتقلت كلها لحسابه وصارت تحت تحكمه، واختفى من قائمة نشر بالوكالة عندك."
+          : "انحفظ الإيميل. بس يسجل بهذا الإيميل ويأكده، بتنتقل كلها لتحكمه لحالها.");
+        proxySelectedKey = "";
+        await loadAccountListings(); await loadRemoteListings();
+        if (adminView === "proxy") renderProxyPeople();
+      } catch (e) { alert(adminErrorMessage(e)); }
+    }
+    function proxyStatusBadge(row) {
+      if (row.status === "pending") return `<span class="admin-badge is-pending">بانتظار الموافقة</span>`;
+      if (row.status === "rejected") return `<span class="admin-badge is-hidden">مرفوض</span>`;
+      return `<span class="admin-badge">ظاهر</span>`;
+    }
+    function renderProxyPeople() {
+      const box = $("adminProxyList");
+      if (!box) return;
+      if (!isSiteOwner()) { box.innerHTML = ""; return; }
+      const toolbar = $("adminProxyToolbar");
+      const people = groupProxyPeople();
+      const count = $("adminNavProxyCount");
+      if (count) count.textContent = fmt(people.length) + " شخص بالوكالة";
+      if (proxyAdding) {
+        if (toolbar) toolbar.hidden = true;
+        box.innerHTML = `
+        <form class="proxy-form" onsubmit="submitProxyAddPerson(event)">
+          <h4 style="margin:0 0 4px">شخص جديد بالوكالة</h4>
+          <p class="hint" style="margin-bottom:12px">عبّي بياناته مرة وحدة، وبعدها بيفتح نموذج النشر باسمه ورقمه جاهزين. بيظهر بقائمة الأشخاص بعد نشر أول إعلان أو ملف عنه.</p>
+          <div class="proxy-form-grid">
+            <div><label for="proxyNewName">اسم الشخص / المحل *</label><input id="proxyNewName" maxlength="80" placeholder="مثال: أبو محمد – كهرباء سيارات" /></div>
+            <div><label for="proxyNewType">النوع</label><select id="proxyNewType">
+              <option value="technician">فني</option><option value="restaurant">مطعم</option>
+              <option value="shop">محل</option><option value="realEstateOffice">مكتب عقاري</option>
+              <option value="carOffice">معرض / مكتب سيارات</option><option value="private">شخص خاص</option>
+            </select></div>
+            <div><label for="proxyNewPhone">رقم الاتصال</label><input id="proxyNewPhone" type="tel" inputmode="tel" maxlength="20" placeholder="مثال: 0944 123 456" /></div>
+            <div><label for="proxyNewWhatsapp">رقم واتساب (إذا مختلف)</label><input id="proxyNewWhatsapp" type="tel" inputmode="tel" maxlength="20" placeholder="رقم واتساب" /></div>
+            <div><label for="proxyNewEmail">إيميله (اختياري الآن)</label><input id="proxyNewEmail" type="email" dir="ltr" style="text-align:left" placeholder="email@example.com" /></div>
+          </div>
+          <div class="proxy-detail-actions">
+            <button type="submit" class="btn-primary">حفظ وبدء النشر عنه</button>
+            <button type="button" class="admin-btn" onclick="cancelProxyAddPerson()">إلغاء</button>
+          </div>
+        </form>`;
+        icons(); return;
+      }
+      const selected = people.find(p => p.key === proxySelectedKey);
+      if (selected) {
+        if (toolbar) toolbar.hidden = true;
+        const p = selected;
+        box.innerHTML = `
+        <button type="button" class="admin-btn" style="margin-bottom:12px" onclick="backToProxyPeople()">← كل الأشخاص</button>
+        <div class="proxy-detail-head">
+          <div class="proxy-avatar"><i data-lucide="${esc(p.type.icon)}"></i></div>
+          <div class="proxy-person-main">
+            <div class="proxy-person-name" data-no-i18n>${esc(p.name)}</div>
+            <div class="proxy-person-meta">
+              ${esc(p.type.label)}${p.type.detail ? " – " + esc(p.type.detail) : ""}${p.location ? " · " + esc(p.location) : ""}<br>
+              ${p.phone ? `اتصال: <span dir="ltr">${esc(p.phone)}</span>` : ""}${p.whatsapp ? ` · واتساب: <span dir="ltr">${esc(p.whatsapp)}</span>` : ""}<br>
+              ${p.email ? `الإيميل المحفوظ: <span dir="ltr">${esc(p.email)}</span> – بانتظار تسجيله وتأكيده` : "بدون إيميل بعد – التواصل خارجي فقط"}
+            </div>
+            <div class="proxy-detail-actions">
+              <button type="button" class="btn-primary" data-proxy-publish>＋ نشر إعلان / ملف جديد عنه</button>
+            </div>
+          </div>
+        </div>
+        <div class="proxy-transfer">
+          <h4>نقل التحكم إليه</h4>
+          <p>حط إيميله مرة وحدة وبتنتقل كل إعلاناته وملفاته (${fmt(p.rows.length)}) لتحكمه، وبيختفي من قائمة نشر بالوكالة عندك. إذا ما عنده حساب بعد، بينتقلوا لحالهم بس يسجل ويأكد إيميله.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input type="email" id="proxyPersonEmail" dir="ltr" style="flex:1 1 220px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit" placeholder="إيميل صاحب الإعلانات" value="${esc(p.email || "")}" />
+            <button type="button" class="admin-btn" data-proxy-transfer>نقل الكل لهذا الإيميل</button>
+          </div>
+        </div>
+        <h4 style="margin:0 0 10px">إعلاناته وملفاته (${fmt(p.rows.length)})</h4>
+        <div class="admin-list">${p.rows.map(row => `
+          <div class="admin-row"><div class="admin-row-main">
+            <div class="admin-row-title" data-no-i18n>${esc(row.title || "")}</div>
+            <div class="admin-row-meta"><span>${esc(tPhrase(adminSectionTitle(row.section)))}</span>${proxyStatusBadge(row)}
+              ${row.created_at ? `<span dir="ltr">${esc(String(row.created_at).slice(0, 10))}</span>` : ""}</div>
+            <div class="admin-row-actions">
+              <button type="button" class="admin-btn" onclick="closeModal('adminPanelModal');openEditListing('${esc(row.id)}')">تعديل</button>
+              <button type="button" class="admin-btn danger" data-account-action="delete" data-account-id="${esc(row.id)}">حذف</button>
+            </div>
+          </div></div>`).join("")}</div>`;
+        box.querySelector("[data-proxy-publish]").addEventListener("click", () => openProxyPublish(p));
+        box.querySelector("[data-proxy-transfer]").addEventListener("click", () => assignProxyEmailToPerson(p.key));
+        box.querySelectorAll("[data-account-action]").forEach(btn =>
+          btn.addEventListener("click", async () => { await accountListingAction(btn.dataset.accountAction, btn.dataset.accountId, btn); renderAdminProxy(); }));
+        icons(); return;
+      }
+      proxySelectedKey = "";
+      if (toolbar) toolbar.hidden = false;
+      const q = String(proxySearch || "").trim().toLowerCase();
+      const shown = q ? people.filter(p =>
+        (p.name + " " + p.type.label + " " + p.type.detail + " " + p.phone + " " + p.whatsapp + " " + p.location).toLowerCase().includes(q)) : people;
+      if (!people.length) {
+        box.innerHTML = `<div class="empty">لا يوجد أشخاص بالوكالة بعد. اضغط «+ شخص جديد» وابدأ النشر عنه.</div>`;
+        return;
+      }
+      if (!shown.length) {
+        box.innerHTML = `<div class="empty">ما في شخص مطابق لبحثك.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="proxy-people">${shown.map(p => `
+        <button type="button" class="proxy-person-card" data-proxy-person="${esc(p.key)}">
+          <span class="proxy-avatar"><i data-lucide="${esc(p.type.icon)}"></i></span>
+          <span class="proxy-person-main">
+            <span class="proxy-person-name" data-no-i18n>${esc(p.name)}</span>
+            <span class="proxy-person-meta" style="display:block">${esc(p.type.label)}${p.type.detail ? " – " + esc(p.type.detail) : ""}${p.location ? " · " + esc(p.location) : ""}<br>
+            ${p.phone ? `<span dir="ltr">${esc(p.phone)}</span>` : p.whatsapp ? `<span dir="ltr">${esc(p.whatsapp)}</span>` : ""}${p.email ? " · بانتظار تسجيله" : ""}</span>
+            <span class="admin-badge proxy-person-count">${fmt(p.rows.length)} إعلان وملف</span>
+          </span>
+          <span aria-hidden="true">‹</span>
+        </button>`).join("")}</div>`;
+      box.querySelectorAll("[data-proxy-person]").forEach(btn =>
+        btn.addEventListener("click", () => openProxyPerson(btn.dataset.proxyPerson)));
+      icons();
+    }
+    async function renderAdminProxy() {
+      const box = $("adminProxyList");
+      if (!box) return;
+      if (!isSiteOwner()) { box.innerHTML = ""; return; }
+      await loadAccountListings().catch(() => {});
+      renderProxyPeople();
+    }
     function moderationStatusForNew() { return isModerator() ? "approved" : "pending"; }
     function moderationBlockedMessage() {
       return "لا يمكن نشر هذا المحتوى لأنه يحتوي كلمات ممنوعة (محتوى إباحي أو أسلحة أو مخدرات أو مسروقات أو وثائق مزورة). عدّل النص وحاول من جديد.";
@@ -6209,7 +6526,7 @@ function isFeaturedListing(item) {
               <p class="meta desc">${esc(item.desc)}</p>
             </div>
             <div class="card-actions" onclick="event.stopPropagation()">
-              ${isSoldListing(item) ? `<span class="badge badge-sold">مباع — معلومات البائع مخفية</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">إعلان تجريبي — لا يوجد بائع</span>` : `<button class="btn-primary" onclick="openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
+              ${isSoldListing(item) ? `<span class="badge badge-sold">مباع — معلومات البائع مخفية</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">إعلان تجريبي — لا يوجد بائع</span>` : isProxyListing(item) ? `<span class="badge">التواصل بالهاتف / واتساب فقط</span>` : `<button class="btn-primary" onclick="openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
               ${favoriteBtnHtml(item.id)}
               <button type="button" class="btn-secondary btn-sm" onclick="shareListing('${esc(item.id)}',this)" aria-label="مشاركة الإعلان" title="مشاركة الإعلان"><i data-lucide="share-2"></i></button>
               ${mapBtn}
@@ -7067,6 +7384,7 @@ function isFeaturedListing(item) {
       try { await verifyAdminRole(); }
       catch (e) { if (!e.network) { adminSession.role = ""; saveAdminSession(); } }
       await loadMemberProfile();
+      try { await proxyRpc("claim_my_proxy_listings", {}); } catch (e) { /* SQL may not be run yet */ }
       await completePendingProfile();
       await loadMemberProfile();
       syncLocalUserFromProfile();
@@ -7709,10 +8027,11 @@ function isFeaturedListing(item) {
       try {
         const rows = await adminFetch(
           "/rest/v1/listings?owner_id=eq." + encodeURIComponent(adminSession.userId) +
-          "&select=id,title,description,owner_name,section,price,governorate,city,details,status,created_at,listing_images(id,image_url,is_main,sort_order,storage_path)" +
-          "&order=created_at.desc&limit=200",
+          "&select=id,title,description,owner_name,owner_phone,section,price,governorate,city,details,status,created_at,listing_images(id,image_url,is_main,sort_order,storage_path)" +
+          "&order=created_at.desc&limit=" + (isSiteOwner() ? 1000 : 200),
           { headers: sbAuthHeaders() });
         accountListings = Array.isArray(rows) ? rows : [];
+        await loadProxyClaims();
         renderAccountListings();
       } catch (err) {
         box.innerHTML = "";
@@ -7726,7 +8045,8 @@ function isFeaturedListing(item) {
         box.innerHTML = `<div class="empty">${esc(tPhrase("لا توجد إعلانات بحسابك بعد."))}</div>`;
         return;
       }
-      box.innerHTML = accountListings.map(row => {
+      const ownRows = accountListings.filter(r => !isProxyListing(r));
+      box.innerHTML = ownRows.length ? ownRows.map(row => {
         const pending = row.status === "pending";
         const rejected = row.status === "rejected";
         const hidden = rejected;
@@ -7751,7 +8071,7 @@ function isFeaturedListing(item) {
             </div>
           </div>
         </div>`;
-      }).join("");
+      }).join("") : `<div class="empty">${esc(tPhrase("لا توجد إعلانات بحسابك بعد."))}</div>`;
       box.querySelectorAll("[data-account-action]").forEach(btn =>
         btn.addEventListener("click", () => accountListingAction(btn.dataset.accountAction, btn.dataset.accountId, btn)));
     }
@@ -8235,7 +8555,7 @@ function isFeaturedListing(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
        "servicesOffered", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
-       "moderation_flag", "moderation_reason","village","lat","lng","locExact"]
+       "moderation_flag", "moderation_reason","village","lat","lng","locExact","proxy","externalOnly"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
         id: item.id,
@@ -8488,6 +8808,8 @@ function isFeaturedListing(item) {
     }
     function publishSectionsForAccount() {
       const sale = ["cars", "real_estate", "store"];
+      if (typeof isSiteOwner === "function" && isSiteOwner())
+        return SECTIONS.map(s => s.id); // owner: incl. restaurants, for proxy profiles
       if (typeof isModerator === "function" && isModerator())
         return SECTIONS.map(s => s.id).filter(id => id !== "restaurants");
       const type = (typeof businessAccountType === "function") ? businessAccountType() : "";
@@ -8525,8 +8847,8 @@ function isFeaturedListing(item) {
       ensureRegistered(async () => { await loadAccountListings().catch(()=>{}); if (typeof loadMemberProfile === "function") await loadMemberProfile().catch(()=>{}); const biz=accountBusinessRow();
         // Restaurants never publish ads: edit the restaurant profile
         // (offers + menu inside it), or register as a restaurant.
-        if (isRestaurantAccount() && state.currentSection !== "jobs") { openAccountPanel(); return; }
-        if (state.currentSection === "restaurants") {
+        if (!isSiteOwner() && isRestaurantAccount() && state.currentSection !== "jobs") { openAccountPanel(); return; }
+        if (!isSiteOwner() && state.currentSection === "restaurants") {
           if (hasBusinessProfile()) { openAccountPanel(); return; }
           openBizModal("restaurant"); return;
         }
@@ -8547,6 +8869,25 @@ function isFeaturedListing(item) {
         $("pubWhatsapp").checked = _methods.includes("whatsapp") || !!$("pubWhatsappPhone").value.trim(); syncWaCheck("pubWhatsappPhone","pubWhatsapp");
         $("pubTelegram").checked = _methods.includes("telegram");
         togglePubContactMethods();
+        if ($("pubProxyWrap")) $("pubProxyWrap").hidden = !isSiteOwner();
+        if ($("pubProxy")) $("pubProxy").checked = !!(proxyPublishRequested && isSiteOwner());
+        const _proxyPre = (proxyPublishRequested && isSiteOwner()) ? proxyPublishPrefill : null;
+        proxyPublishRequested = false;
+        proxyPublishPrefill = null;
+        if (_proxyPre && _proxyPre.section && canPublishSection(_proxyPre.section) && $("pubSection").value !== _proxyPre.section) {
+          refreshPublishSectionOptions(_proxyPre.section);
+          renderPublishFields();
+        }
+        if ($("pubProxyName")) $("pubProxyName").value = _proxyPre ? _proxyPre.name : "";
+        if ($("pubProxyEmail")) $("pubProxyEmail").value = _proxyPre ? _proxyPre.email : "";
+        if (_proxyPre) {
+          if (_proxyPre.phone) $("pubPhone").value = _proxyPre.phone;
+          if (_proxyPre.whatsapp) $("pubWhatsappPhone").value = _proxyPre.whatsapp;
+          $("pubWhatsapp").checked = !!(_proxyPre.whatsapp || _proxyPre.phone);
+          syncWaCheck("pubWhatsappPhone", "pubWhatsapp");
+          togglePubContactMethods();
+        }
+        syncPubProxy();
         clearPublishMarks(); hidePubStatus();
         pubPinManual = !!pubPin;
         $("publishModal").classList.add("open");
@@ -9325,7 +9666,8 @@ function isFeaturedListing(item) {
     async function submitNewListing(e) {
       e.preventDefault();
       if (!requireRealAccount("publish")) return;
-      if ($("pubSection").value === "restaurants" || (isRestaurantAccount() && $("pubSection").value !== "jobs")) {
+      const proxyMode = isSiteOwner() && $("pubProxy") && $("pubProxy").checked;
+      if (!proxyMode && ($("pubSection").value === "restaurants" || (isRestaurantAccount() && $("pubSection").value !== "jobs"))) {
         closeModal("publishModal"); openAccountPanel(); return;
       }
       const editingSameSection = completeState.editingId && completeState.editingRow &&
@@ -9411,6 +9753,13 @@ function isFeaturedListing(item) {
       const waPhone=$("pubWhatsappPhone")?normalizePhone($("pubWhatsappPhone").value):""; const contactMethods = (phone||waPhone)
         ? [($("pubWhatsapp").checked || waPhone) ? "whatsapp" : null, $("pubTelegram").checked ? "telegram" : null].filter(Boolean)
         : [];
+      if (proxyMode) {
+        const pName = $("pubProxyName").value.trim();
+        const pEmail = $("pubProxyEmail").value.trim();
+        if (!pName) { markPublishProblems([{ id: "pubProxyName", label: "اسم الشخص / المحل", kind: "missing" }]); return; }
+        if (!phone && !waPhone) { markPublishProblems([{ id: "pubPhone", label: "رقم الاتصال أو واتساب صاحب الإعلان (التواصل خارجي فقط)", kind: "missing" }]); return; }
+        if (pEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pEmail)) { markPublishProblems([{ id: "pubProxyEmail", label: "إيميل صاحب الإعلان", kind: "invalid" }]); return; }
+      }
       // Optional video link only (no video upload): empty is fine, invalid must be fixed or cleared.
       const videoRaw = $("pubVideo").value.trim();
       const videoUrl = videoRaw ? sanitizeVideoUrl(videoRaw) : "";
@@ -9426,15 +9775,19 @@ function isFeaturedListing(item) {
         condition: (sec === "shops" || sec === "restaurants" || sec === "services" || sec === "jobs") ? ""
           : sec === "store" ? state.pubStore.condition : $("pubCondition").value,
         desc: $("pubDesc").value.trim().slice(0, 600),
-        seller: String((memberProfile && memberProfile.display_name) ||
-          (state.user && state.user.name) || "مستخدم Symart سوق سوريا"),
+        seller: proxyMode
+          ? String($("pubProxyName").value || "").trim().slice(0, 80)
+          : String((memberProfile && memberProfile.display_name) ||
+            (state.user && state.user.name) || "مستخدم Symart سوق سوريا"),
         owner_id: adminSession && adminSession.userId ? adminSession.userId : null,
         emailVerified: !!(adminSession && adminSession.emailConfirmed),
         ownerContact: phone,
         phone,
-        contact_methods: contactMethods, whatsappPhone: waPhone||phone,
+        contact_methods: proxyMode ? contactMethods.filter(m => m !== "telegram") : contactMethods, whatsappPhone: waPhone||phone,
         video_url: videoUrl,
-        tg: (memberProfile && memberProfile.telegram_username) || "",
+        tg: proxyMode ? "" : ((memberProfile && memberProfile.telegram_username) || ""),
+        proxy: proxyMode || undefined,
+        externalOnly: proxyMode || undefined,
         images: []
       };
       const val = id => $(id)?.value;
@@ -9530,6 +9883,11 @@ function isFeaturedListing(item) {
       }
 
       if(sec!=="services"&&sec!=="shops"&&sec!=="restaurants"&&sec!=="jobs"&&!(sec==="real_estate"&&val("pubOfferType")==="إيجار")) item.listingStatus=val("pubListingStatus")||"متوفر";
+      if (proxyMode && ["services", "shops", "restaurants"].includes(sec)) {
+        item.isBusinessProfile = true;
+        item.bizType = sec === "services" ? "tech" : sec === "restaurants" ? "restaurant" : "shop";
+        item.address = item.address || village || pubArea;
+      }
       const pubMod = moderationCheck([item.title, item.desc, item.seller, item.servicesOffered, item.employerName, item.jobRequirements, item.jobBenefits]);
       if (pubMod.blocked.length) {
         setPubStatus("error", tPhrase(moderationBlockedMessage()));
@@ -9555,6 +9913,11 @@ function isFeaturedListing(item) {
       try {
         if (completeState.editingId) await saveEditedListing(item);
         else await publishToSupabase(item);
+        if (proxyMode) {
+          await proxyRpc("register_proxy_listing", { p_listing_id: item.id });
+          const pEmail = $("pubProxyEmail").value.trim().toLowerCase();
+          if (pEmail) await proxyRpc("assign_proxy_email", { p_listing_id: item.id, p_email: pEmail });
+        }
       } catch (err) {
         console.error(err);
         setPubStatus("error", publishErrorMessage(err));
@@ -9752,6 +10115,7 @@ function isFeaturedListing(item) {
         professionType: row.section === "services" ? (canonicalProfessionType(d.serviceCat, d.professionType, d.professionGroup) || undefined) : undefined,
         professionGroup: row.section === "services" ? canonicalProfessionGroup(d.professionGroup, d.serviceCat, d.professionType) : undefined,
         isBusinessProfile: d.isBusinessProfile === true,
+        proxy: d.proxy === true, externalOnly: d.externalOnly === true,
         bizType: ["tech", "shop", "office", "carOffice", "restaurant"].includes(d.bizType) ? d.bizType : undefined,
         servicesOffered: sanitizeServicesOffered(d.servicesOffered),
         availability: OPTIONS.availability.includes(d.availability) ? d.availability : undefined, listingStatus: d.listingStatus,
@@ -10103,16 +10467,19 @@ function isFeaturedListing(item) {
       ads: ["adminViewAds", "الإعلانات والملفات"],
       members: ["adminViewMembers", "الأعضاء والحظر"],
       reports: ["adminViewReports", "البلاغات"],
+      proxy: ["adminViewProxy", "نشر بالوكالة"],
       admins: ["adminViewAdmins", "إدارة المشرفين"]
     };
     function syncAdminOwnerUI() {
       const owner = !!(adminSession && adminSession.role === "owner");
       const card = $("adminAdminsCard");
       if (card) card.hidden = !owner;
-      if (!owner && adminView === "admins") showAdminView("");
+      const proxyCard = $("adminProxyCard");
+      if (proxyCard) proxyCard.hidden = !owner;
+      if (!owner && (adminView === "admins" || adminView === "proxy")) showAdminView("");
     }
     function showAdminView(view, returnView) {
-      if (view === "admins" && !(adminSession && adminSession.role === "owner")) view = "";
+      if ((view === "admins" || view === "proxy") && !(adminSession && adminSession.role === "owner")) view = "";
       adminView = ADMIN_VIEWS[view] ? view : "";
       adminReturnView = ADMIN_VIEWS[returnView] ? returnView : "";
       const nav = $("adminNav");
@@ -10129,6 +10496,7 @@ function isFeaturedListing(item) {
       const page = $("adminPage");
       if (page) page.scrollTop = 0;
       if (adminView === "approvals") renderAdminApprovals();
+      if (adminView === "proxy") renderAdminProxy();
       icons();
     }
     function adminBack() {
@@ -10241,6 +10609,8 @@ function isFeaturedListing(item) {
         open > 0);
       if (adminAdmins.length)
         set("adminNavAdminsCount", fmt(adminAdmins.length) + " " + tPhrase("مشرف"));
+      if (adminSession && adminSession.role === "owner" && adminListingsLoaded)
+        set("adminNavProxyCount", fmt(adminListings.filter(r => isProxyListing(r) && (!r.owner_id || String(r.owner_id) === String(adminSession.userId))).length) + " " + tPhrase("إعلان وملف بالوكالة"));
     }
     function showAdminPanel() {
       closeModal("adminLoginModal");
@@ -11334,7 +11704,7 @@ function isFeaturedListing(item) {
         ${videoHtml(item)}
         ${detailMapHtml(item)}
         <div class="detail-actions">
-          ${sold ? `<span class="badge badge-sold">مباع</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : `<button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
+          ${sold ? `<span class="badge badge-sold">مباع</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : isProxyListing(item) ? `<span class="badge">التواصل بالهاتف / واتساب فقط</span>` : `<button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
           ${tgBtn}
           ${favoriteBtnHtml(item.id)}
           <button type="button" class="btn-secondary" onclick="reportListing('${esc(item.id)}')"><i data-lucide="flag"></i> إبلاغ عن هذا الإعلان</button>
@@ -11579,7 +11949,7 @@ function isFeaturedListing(item) {
         const details = {};
         ["condition", "tg", "contact_methods", "video_url", "kind", "vehicleType", "partCat", "partCondition", "make", "model", "year", "mileage", "gear", "fuel", "body", "drive", "doors", "seats", "color", "power", "engine",
          "offerType", "propGroup", "propType", "deedType", "shares", "rooms", "floor", "frontage", "size", "sizeUnit", "furnished", "pool", "baths", "buildingYear", "heating", "balcony", "elevator", "parking", "garden", "seaView", "roadAccess", "water", "electricity", "lat", "lng", "locExact",
-         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "district", "emailVerified", "moderation_flag"]
+         "professionGroup", "serviceCat", "professionType", "serviceMode", "servicesOffered", "availability", "listingStatus", "shopCat", "delivery", "shopHours", "cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty", "village", "whatsappPhone", "district", "emailVerified", "moderation_flag", "proxy", "externalOnly", "isBusinessProfile", "bizType", "address"]
           .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
         try {
         await sbFetch("/rest/v1/listings", {
@@ -11725,6 +12095,7 @@ function isFeaturedListing(item) {
       const uid = chatUid();
       if (!uid) { chatLoginNotice(); return; }
       if (isBannedUser()) { alert(bannedMessage()); return; }
+      if (isProxyListing(item)) { chatUnavailableNotice(item); return; }
       // Own listing: the seller reads replies in the inbox.
       if (item.owner_id && String(item.owner_id) === uid) { await openInbox(); return; }
       if (isSoldListing(item) || item.isDemo) { alert(isSoldListing(item) ? "هذا الإعلان مباع، ومعلومات البائع مخفية." : "هذا إعلان تجريبي، ولا يوجد بائع حقيقي."); return; }
@@ -12585,7 +12956,7 @@ function isFeaturedListing(item) {
     function openEditListing(id) {
       if (!requireRealAccount("edit")) return;
       const row = accountListings.find(r => String(r.id) === String(id));
-      if (!row || row.section === "restaurants" || (row.details && row.details.isBusinessProfile)) { openAccountPanel(); return; }
+      if (!row || (!(isSiteOwner() && isProxyListing(row)) && (row.section === "restaurants" || (row.details && row.details.isBusinessProfile)))) { openAccountPanel(); return; }
       const item = remoteToItem(row) || {};
       completeState.editingId = String(row.id);
       completeState.editingRow = row;
@@ -12679,6 +13050,11 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
           main: !!i.is_main, aiChecked: true }));
       if (pubImages.length && !pubImages.some(i => i.main)) pubImages[0].main = true;
       renderPubPreviews();
+      if ($("pubProxyWrap")) $("pubProxyWrap").hidden = !isSiteOwner();
+      if ($("pubProxy")) $("pubProxy").checked = isSiteOwner() && isProxyListing(row);
+      if ($("pubProxyName")) $("pubProxyName").value = isProxyListing(row) ? (row.owner_name || "") : "";
+      if ($("pubProxyEmail")) $("pubProxyEmail").value = proxyClaims[String(row.id)] || "";
+      syncPubProxy();
       clearPublishMarks(); hidePubStatus();
       pubPin = (item.lat != null && item.lng != null) ? [item.lat, item.lng] : null;
       pubPinManual = !!item.locExact;
@@ -12702,7 +13078,7 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
        "size","sizeUnit","furnished","pool","baths","buildingYear","heating","balcony","elevator",
        "parking","garden","seaView","roadAccess","water","electricity","lat","lng","locExact",
        "professionGroup","serviceCat","professionType","serviceMode","servicesOffered","availability", "listingStatus",
-       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty","village","whatsappPhone","district","emailVerified","moderation_flag"]
+       "shopCat","delivery","shopHours","cuisine","deliveryMode","priceLevel","seating","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers","employerName","jobCategory","jobType","jobWorkMode","jobExperience","jobEducation","jobSalaryPeriod","jobVacancies","jobDeadline","jobRequirements","jobBenefits","storeCat","storeSub","storeBrand","storeModel","storeType","storeGender","storeAge","storeSize","storeCapacity","storeSpec","storeMaterial","storeColor","storeGrade","storeWarranty","village","whatsappPhone","district","emailVerified","moderation_flag","proxy","externalOnly","isBusinessProfile","bizType","address"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return details;
     }
