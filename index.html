@@ -946,7 +946,7 @@
     .act-card span { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
     .biz-toggle .chev { margin-inline-start: auto; transition: transform 0.2s ease; }
     .biz-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
-    .biz-toggle .biz-head { display: flex; align-items: center; gap: 6px; width: 100%; }
+    .biz-toggle .biz-head, .act-card .biz-head { display: flex; align-items: center; gap: 6px; }
     .biz-sub { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .biz-sub[hidden] { display: none; }
     .biz-toggle { grid-column: 1 / -1; }
@@ -1642,10 +1642,10 @@
         <div class="drawer-actions"><button type="button" class="act-card" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><span class="biz-head"><i data-lucide="log-in"></i><strong>تسجيل دخول</strong></span><span>ادخل بحسابك</span></button>
           <div class="act-card auth-box" id="menuAuthBox">
             <button type="button" class="auth-main" id="menuAuthCard" onclick="onMenuAuthCardClick()">
-              <i data-lucide="user-round"></i><strong id="menuAuthLabel">إنشاء حساب</strong><span id="menuAuthSub" hidden></span>
+              <span class="biz-head"><i data-lucide="user-round"></i><strong id="menuAuthLabel">إنشاء حساب</strong></span><span id="menuAuthSub"></span>
             </button>
           </div>
-          <button type="button" class="act-card" id="menuHomeBtn" hidden onclick="closeMenu();goHome()"><span class="biz-head"><i data-lucide="home"></i><strong>الصفحة الرئيسية</strong></span></button>
+          <button type="button" class="act-card" id="menuHomeBtn" hidden style="padding:7px 10px;justify-content:center" onclick="closeMenu();goHome()"><span class="biz-head"><i data-lucide="home"></i><strong style="font-size:1.05rem">الصفحة الرئيسية</strong></span></button>
           <button class="btn-brass" id="createListingBtn" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> إنشاء إعلان</button>
           <button class="act-card" id="menuMessagesBtn" hidden onclick="closeMenu();openInbox()">
             <span class="biz-head"><i data-lucide="message-circle"></i><strong>رسائلي</strong><span class="unread-badge" id="menuUnreadBadge" hidden>0</span></span><span>محادثاتك مع الأعضاء</span>
@@ -8422,7 +8422,7 @@ function isFeaturedListing(item) {
       if (!adminSession) { openMemberLogin(); return; }
       await ensureAdminSession();
       if (!adminSession) { openMemberLogin(); return; }
-      await loadMemberProfile();
+      try { await loadMemberProfile(); } catch(e) {}
       formMsg("accountMsg", "");
       const p = memberProfile || {};
       refreshAccountIdentity();
@@ -8855,8 +8855,8 @@ function isFeaturedListing(item) {
     }
     function businessEditLabel() {
       const t = businessAccountType();
-      return t === "technician" ? "تعديل ملفي الفني"
-        : t === "restaurant" ? "تعديل ملف المطعم" : "تعديل ملفي التجاري";
+      return t === "technician" ? "ملفي الفني"
+        : t === "restaurant" ? "ملف المطعم" : "ملفي التجاري";
     }
     function isRestaurantAccount() {
       if (businessAccountType() === "restaurant") return true;
@@ -8936,14 +8936,12 @@ function isFeaturedListing(item) {
           : (auth || localPersonal || guest) ? "ملفي الشخصي" : "إنشاء حساب";
         const shownName = biz || auth ? profileName
           : (state.user && state.user.name) || "";
-        el.textContent = tPhrase(base) + (shownName ? " — " + shownName : "");
+        el.textContent = tPhrase(base);
         el.setAttribute("data-no-i18n", "1");
       }
       if (sub) {
         sub.textContent = auth
-          ? [adminSession.email,
-             adminSession.emailConfirmed ? tPhrase("بريد مؤكد") : "",
-             biz ? tPhrase("العنوان والصور والخدمات") : ""].filter(Boolean).join(" • ")
+          ? (profileName || adminSession.email)
           : localPersonal
             ? tPhrase("حساب محلي — اضغط وادخل إيميلك للترقية لحساب")
             : guest ? tPhrase("حساب ضيف — اضغط للترقية لتسجيل حساب")
