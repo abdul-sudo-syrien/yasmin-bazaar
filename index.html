@@ -2167,10 +2167,10 @@
             <input type="checkbox" id="pubProxy" style="width:auto" onchange="syncPubProxy()" /> نشر بالوكالة (خاص بالمالك)
           </label>
           <div id="pubProxyFields" hidden>
-            <div class="hint">بدون إيميل الآن. التواصل معه خارجي فقط بالهاتف/واتساب، ولا محادثة داخل الموقع. لاحقاً من قسم «نشر بالوكالة» بلوحة المشرف تحط إيميله فيصير الإعلان/الملف تحت تحكمه ويختفي من قائمة نشر بالوكالة عندك.</div>
+            <div class="hint">بدون إيميل الآن. التواصل معه خارجي فقط بالهاتف/واتساب، ولا محادثة داخل الموقع. لاحقاً من قسم «نشر بالوكالة» بلوحة المشرف تعمل «نقل ملكية» وتحط إيميله. هو بيسجل بنفس الإيميل وبيختار كلمة سرّه بنفسه وبيأكد إيميله، وبعدها بيصير حسابه عادي مثل أي حساب وبيتحكم بإعلاناته وملفاته، وبيختفي من قائمة نشر بالوكالة عندك.</div>
             <label for="pubProxyName">اسم الشخص / المحل</label>
             <input type="text" id="pubProxyName" maxlength="80" placeholder="اسم صاحب الإعلان الحقيقي" />
-            <label for="pubProxyEmail">إيميله (اختياري الآن)</label>
+            <label for="pubProxyEmail">إيميله لنقل الملكية لاحقاً (اختياري الآن)</label>
             <input type="email" id="pubProxyEmail" dir="ltr" style="text-align:left" placeholder="email@example.com" />
           </div>
         </div>
@@ -4538,8 +4538,8 @@ function isFeaturedListing(item) {
       try {
         const res = await proxyRpc("assign_proxy_email", { p_listing_id: id, p_email: email });
         alert(res === "transferred"
-          ? "انتقل الإعلان لحسابه وصار تحت تحكمه، واختفى من قائمة نشر بالوكالة عندك."
-          : "انحفظ الإيميل. بس يسجل بهذا الإيميل ويأكده، بينتقل الإعلان لتحكمه لحاله.");
+          ? "تم نقل الملكية: انتقل الإعلان لحسابه وصار يتحكم فيه مثل أي حساب عادي، واختفى من قائمة نشر بالوكالة عندك."
+          : "انحفظ الإيميل لنقل الملكية. خليه يسجل بنفس الإيميل ويختار كلمة سرّه بنفسه ويأكد إيميله، وبعدها بينتقل الإعلان لحسابه لحاله وبيصير حسابه عادي مثل أي حساب.");
         await loadAccountListings(); await loadRemoteListings(); if (typeof renderAdminProxy === "function" && adminView === "proxy") renderAdminProxy();
       } catch (e) { alert(adminErrorMessage(e)); }
     }
@@ -4639,7 +4639,7 @@ function isFeaturedListing(item) {
       const email = input ? input.value.trim().toLowerCase() : "";
       if (!person) return;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert("حط إيميل صحيح."); if (input) input.focus(); return; }
-      if (!confirm("نقل كل إعلانات وملفات «" + person.name + "» (" + person.rows.length + ") إلى هذا الإيميل؟")) return;
+      if (!confirm("نقل ملكية كل إعلانات وملفات «" + person.name + "» (" + person.rows.length + ") إلى هذا الإيميل؟\nهو بيسجل بنفس الإيميل وبيختار كلمة سرّه بنفسه.")) return;
       let transferred = 0, pending = 0;
       try {
         for (const row of person.rows) {
@@ -4647,8 +4647,8 @@ function isFeaturedListing(item) {
           if (res === "transferred") transferred++; else pending++;
         }
         alert(transferred
-          ? "انتقلت كلها لحسابه وصارت تحت تحكمه، واختفى من قائمة نشر بالوكالة عندك."
-          : "انحفظ الإيميل. بس يسجل بهذا الإيميل ويأكده، بتنتقل كلها لتحكمه لحالها.");
+          ? "تم نقل الملكية: انتقلت كلها لحسابه وصار يتحكم فيها مثل أي حساب عادي، واختفى من قائمة نشر بالوكالة عندك."
+          : "انحفظ الإيميل لنقل الملكية. خليه يسجل بنفس الإيميل ويختار كلمة سرّه بنفسه ويأكد إيميله، وبعدها بتنتقل كلها لحسابه لحالها وبيصير حسابه عادي مثل أي حساب.");
         proxySelectedKey = "";
         await loadAccountListings(); await loadRemoteListings();
         if (adminView === "proxy") renderProxyPeople();
@@ -4682,7 +4682,7 @@ function isFeaturedListing(item) {
             </select></div>
             <div><label for="proxyNewPhone">رقم الاتصال</label><input id="proxyNewPhone" type="tel" inputmode="tel" maxlength="20" placeholder="مثال: 0944 123 456" /></div>
             <div><label for="proxyNewWhatsapp">رقم واتساب (إذا مختلف)</label><input id="proxyNewWhatsapp" type="tel" inputmode="tel" maxlength="20" placeholder="رقم واتساب" /></div>
-            <div><label for="proxyNewEmail">إيميله (اختياري الآن)</label><input id="proxyNewEmail" type="email" dir="ltr" style="text-align:left" placeholder="email@example.com" /></div>
+            <div><label for="proxyNewEmail">إيميله لنقل الملكية لاحقاً (اختياري الآن)</label><input id="proxyNewEmail" type="email" dir="ltr" style="text-align:left" placeholder="email@example.com" /></div>
           </div>
           <div class="proxy-detail-actions">
             <button type="submit" class="btn-primary">حفظ وبدء النشر عنه</button>
@@ -4704,7 +4704,7 @@ function isFeaturedListing(item) {
             <div class="proxy-person-meta">
               ${esc(p.type.label)}${p.type.detail ? " – " + esc(p.type.detail) : ""}${p.location ? " · " + esc(p.location) : ""}<br>
               ${p.phone ? `اتصال: <span dir="ltr">${esc(p.phone)}</span>` : ""}${p.whatsapp ? ` · واتساب: <span dir="ltr">${esc(p.whatsapp)}</span>` : ""}<br>
-              ${p.email ? `الإيميل المحفوظ: <span dir="ltr">${esc(p.email)}</span> – بانتظار تسجيله وتأكيده` : "بدون إيميل بعد – التواصل خارجي فقط"}
+              ${p.email ? `الإيميل المحفوظ: <span dir="ltr">${esc(p.email)}</span> – نقل الملكية بانتظار تسجيله بنفس الإيميل واختيار كلمة سرّه وتأكيد إيميله` : "بدون إيميل بعد – التواصل خارجي فقط"}
             </div>
             <div class="proxy-detail-actions">
               <button type="button" class="btn-primary" data-proxy-publish>＋ نشر إعلان / ملف جديد عنه</button>
@@ -4712,11 +4712,11 @@ function isFeaturedListing(item) {
           </div>
         </div>
         <div class="proxy-transfer">
-          <h4>نقل التحكم إليه</h4>
-          <p>حط إيميله مرة وحدة وبتنتقل كل إعلاناته وملفاته (${fmt(p.rows.length)}) لتحكمه، وبيختفي من قائمة نشر بالوكالة عندك. إذا ما عنده حساب بعد، بينتقلوا لحالهم بس يسجل ويأكد إيميله.</p>
+          <h4>نقل ملكية</h4>
+          <p>حط إيميله هون واضغط «نقل ملكية». هو بيسجل بنفس الإيميل وبيختار كلمة سرّه بنفسه وبيأكد إيميله، وبعدها بتنتقل كل إعلاناته وملفاته (${fmt(p.rows.length)}) لحسابه لحالها وبيصير حسابه عادي مثل أي حساب وبيتحكم فيها بنفسه، وبيختفي من قائمة نشر بالوكالة عندك. إذا عنده حساب مؤكد بنفس الإيميل أصلاً، بتنتقل الملكية فوراً.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input type="email" id="proxyPersonEmail" dir="ltr" style="flex:1 1 220px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit" placeholder="إيميل صاحب الإعلانات" value="${esc(p.email || "")}" />
-            <button type="button" class="admin-btn" data-proxy-transfer>نقل الكل لهذا الإيميل</button>
+            <input type="email" id="proxyPersonEmail" dir="ltr" style="flex:1 1 220px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit" placeholder="إيميله يلي رح يسجل فيه" value="${esc(p.email || "")}" />
+            <button type="button" class="admin-btn" data-proxy-transfer>نقل ملكية</button>
           </div>
         </div>
         <h4 style="margin:0 0 10px">إعلاناته وملفاته (${fmt(p.rows.length)})</h4>
