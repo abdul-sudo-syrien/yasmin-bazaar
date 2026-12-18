@@ -4280,8 +4280,8 @@ function isFeaturedListing(item) {
         initMap();
         if (map) setTimeout(() => { map.invalidateSize(); renderListings(false); }, 50);
       }
+      window.scrollTo(0, 0);
       renderListings();
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function renderCarKindTabs() {
