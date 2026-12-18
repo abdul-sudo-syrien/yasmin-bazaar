@@ -367,6 +367,8 @@
       background: #e7f0e9; color: var(--primary, #14532d);
     }
     .section-picker-ic svg { width: 16px; height: 16px; }
+    .section-picker-btn *, .section-picker-option * { pointer-events: none; }
+    .section-picker-btn, .section-picker-option { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
     .section-picker-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .section-picker-chev { flex: 0 0 auto; display: inline-flex; color: var(--muted, #667); }
     .section-picker-chev svg { width: 16px; height: 16px; }
@@ -3984,7 +3986,8 @@
       wrap.appendChild(btn);
       wrap.appendChild(list);
       sel._sectionPicker = { wrap, btn, list };
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
         sectionPickerSync(sel);
         const open = list.hidden;
         closeSectionPickers(list);
@@ -4006,6 +4009,7 @@
         }
       });
       list.addEventListener("click", e => {
+        e.stopPropagation();
         const opt = e.target.closest(".section-picker-option");
         if (!opt) return;
         sel.value = opt.dataset.value;
