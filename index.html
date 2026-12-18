@@ -345,6 +345,50 @@
     }
     .hero-search select option { color: #17221e; }
     .hero-search button { flex: 0 0 auto; }
+
+    /* Section picker: in-page list with a small icon beside each section
+       (native <select> lists cannot show icons on phones). */
+    .hero { overflow: visible; z-index: 30; } /* let the section list drop below the hero */
+    .section-picker { position: relative; min-width: 0; }
+    .hero-search .section-picker { flex: 1 1 160px; }
+    .field .section-picker { width: 100%; }
+    .section-picker > select { display: none !important; }
+    .section-picker-btn {
+      width: 100%; display: flex; align-items: center; gap: 8px;
+      border: 1px solid #e3ddcb; border-radius: 10px; padding: 8px 12px;
+      background: #fbf8f1; color: #17221e; font: inherit; text-align: start; cursor: pointer;
+    }
+    .field .section-picker-btn { border-color: var(--line); background: var(--bg); padding: 9px 11px; }
+    .section-picker-btn:focus-visible { outline: none; border-color: var(--primary-2); background: var(--surface); }
+    .section-picker-btn.field-invalid { border-color: #d92d20 !important; background: #fff5f4; box-shadow: 0 0 0 2px rgba(217,45,32,.18); }
+    .section-picker-ic {
+      flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #e7f0e9; color: var(--primary, #14532d);
+    }
+    .section-picker-ic svg { width: 16px; height: 16px; }
+    .section-picker-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .section-picker-chev { flex: 0 0 auto; display: inline-flex; color: var(--muted, #667); }
+    .section-picker-chev svg { width: 16px; height: 16px; }
+    .section-picker-list {
+      position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 1200;
+      width: min(280px, 92vw); max-height: 70vh; overflow: auto;
+      background: var(--surface, #fff); border: 1px solid var(--line, #e5e0d0);
+      border-radius: 14px; box-shadow: 0 18px 40px rgba(20,40,30,.22); padding: 6px;
+    }
+    .field .section-picker-list { width: min(320px, 92vw); }
+    .section-picker-option {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      border: 0; background: transparent; border-radius: 10px; padding: 8px 10px;
+      font: inherit; color: inherit; text-align: start; cursor: pointer;
+    }
+    .section-picker-option:hover, .section-picker-option:focus-visible { background: #f3efe3; outline: none; }
+    .section-picker-option[aria-selected="true"] { background: #e7f0e9; font-weight: 700; }
+    .section-picker-option .section-picker-ic { width: 32px; height: 32px; }
+    .section-picker-option .section-picker-ic svg { width: 18px; height: 18px; }
+    .section-picker-check { flex: 0 0 auto; color: var(--primary, #14532d); font-weight: 800; visibility: hidden; }
+    .section-picker-option[aria-selected="true"] .section-picker-check { visibility: visible; }
+    @media (max-width: 640px) { .hero-search .section-picker { flex: 1 1 120px; } }
     .hero-total { font-size: 0.9rem; color: #3d5a4c; }
     .hero-total strong { color: var(--brass); font-size: 1.05rem; }
     @media (max-width: 640px) {
@@ -765,17 +809,32 @@
       padding: 28px; text-align: center; color: var(--muted);
     }
 
-    /* Modals */
+    /* Full-screen pages: every option opens as its own opaque page, so the
+       previous page never shows around it or mixes with it. Content stays
+       in a readable centred column on wide screens. */
+    html.fullscreen-open, html.fullscreen-open body { overflow: hidden; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 30, 24, 0.55);
-      display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+      position: fixed; inset: 0; background: var(--bg);
+      display: none; align-items: stretch; justify-content: stretch; z-index: 2000; padding: 0;
+      overscroll-behavior: contain;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface); border-radius: 18px; max-width: 560px; width: 100%;
-      max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+      --page-width: 760px;
+      background: var(--surface); border-radius: 0; max-width: none; width: 100%;
+      height: 100dvh; max-height: none; overflow-y: auto; overscroll-behavior: contain;
+      padding: 18px max(16px, calc((100% - var(--page-width)) / 2)) 48px;
+      box-shadow: none;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    #publishModal .modal, #bizModal .modal, #accountModal .modal,
+    #detailModal .modal, #profileModal .modal, #restaurantPreviewModal .modal,
+    #chatModal .modal, #myListingsModal .modal { --page-width: 980px; }
+    #successModal .modal { display: flex; flex-direction: column; justify-content: center; }
+    .modal-head {
+      position: sticky; top: -18px; z-index: 30; background: var(--surface);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 14px; padding: 18px 0 12px; border-bottom: 1px solid var(--line);
+    }
     .modal-head h2 { margin: 0; font-size: 1.15rem; }
     .close-btn {
       background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px;
@@ -842,13 +901,13 @@
     /* Main menu drawer */
     .menu-btn { display: inline-flex; align-items: center; gap: 6px; }
     .drawer-backdrop {
-      position: fixed; inset: 0; z-index: 1500; background: rgba(15, 61, 46, 0.45);
+      position: fixed; inset: 0; z-index: 1999; background: var(--bg);
       opacity: 0; pointer-events: none; transition: opacity .2s ease;
     }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
     .drawer {
-      position: fixed; top: 0; bottom: 0; right: 0; z-index: 1600;
-      width: min(380px, 92vw); background: var(--bg); color: var(--ink);
+      position: fixed; top: 0; bottom: 0; right: 0; z-index: 2000;
+      width: 100vw; width: 100dvw; background: var(--bg); color: var(--ink);
       display: flex; flex-direction: column;
       transform: translateX(100%); visibility: hidden; pointer-events: none;
       transition: transform .25s ease, visibility 0s linear .25s;
@@ -865,7 +924,7 @@
       width: 44px; height: 44px; min-width: 44px; border-radius: 10px;
       font-size: 30px; font-weight: 800; line-height: 1; cursor: pointer;
     }
-    .drawer-body { overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .drawer-body { overflow-y: auto; width: 100%; max-width: 760px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; }
     .drawer-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 0 0 8px; }
     .drawer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .drawer-actions .btn-brass { grid-column: 1 / -1; justify-content: center; }
@@ -3839,6 +3898,121 @@
     const icons = () => window.lucide && lucide.createIcons();
     const optionHtml = (value, label) => `<option value="${esc(value)}" data-label="${esc(label)}">${esc(label)}</option>`;
 
+
+    /* ---------- Section picker with icons (replaces native section lists) ----------
+       The real <select> stays hidden inside the picker and remains the source
+       of truth for value/change, so hero search and publishing are unchanged.
+       Options are rebuilt from the select each sync, so account-type limits
+       (refreshPublishSectionOptions) and edit prefill keep working. */
+    function sectionPickerSync(sel) {
+      if (!sel || !sel._sectionPicker) return;
+      const { btn, list } = sel._sectionPicker;
+      const opts = [...sel.options];
+      const cur = opts.find(o => o.value === sel.value) || opts[0];
+      const secOf = v => SECTIONS.find(x => x.id === v);
+      const labelOf = o => (o ? (o.textContent || "").trim() : "");
+      const curSec = cur ? secOf(cur.value) : null;
+      btn.innerHTML =
+        `<span class="section-picker-ic"><i data-lucide="${esc(curSec ? curSec.icon : "layout-grid")}"></i></span>` +
+        `<span class="section-picker-label">${esc(labelOf(cur))}</span>` +
+        `<span class="section-picker-chev"><i data-lucide="chevron-down"></i></span>`;
+      btn.classList.toggle("field-invalid", sel.classList.contains("field-invalid"));
+      list.innerHTML = opts.map(o => {
+        const sec = secOf(o.value);
+        const selected = cur && o.value === cur.value;
+        return `<button type="button" class="section-picker-option" role="option" aria-selected="${selected ? "true" : "false"}" data-value="${esc(o.value)}">` +
+          `<span class="section-picker-ic"><i data-lucide="${esc(sec ? sec.icon : "layout-grid")}"></i></span>` +
+          `<span class="section-picker-label">${esc(labelOf(o))}</span>` +
+          `<span class="section-picker-check" aria-hidden="true">✓</span></button>`;
+      }).join("");
+      icons();
+    }
+    function closeSectionPickers(except) {
+      document.querySelectorAll(".section-picker-list").forEach(list => {
+        if (list === except) return;
+        list.hidden = true;
+        const btn = list.parentElement.querySelector(".section-picker-btn");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
+    }
+    function enhanceSectionSelect(id) {
+      const sel = $(id);
+      if (!sel || sel._sectionPicker) return;
+      const wrap = document.createElement("div");
+      wrap.className = "section-picker";
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      sel.setAttribute("aria-hidden", "true");
+      sel.tabIndex = -1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "section-picker-btn";
+      btn.setAttribute("aria-haspopup", "listbox");
+      btn.setAttribute("aria-expanded", "false");
+      const label = document.querySelector(`label[for="${id}"]`);
+      if (label && label.textContent.trim()) btn.setAttribute("aria-label", label.textContent.trim());
+      const list = document.createElement("div");
+      list.className = "section-picker-list";
+      list.setAttribute("role", "listbox");
+      list.hidden = true;
+      wrap.appendChild(btn);
+      wrap.appendChild(list);
+      sel._sectionPicker = { wrap, btn, list };
+      btn.addEventListener("click", () => {
+        sectionPickerSync(sel);
+        const open = list.hidden;
+        closeSectionPickers(list);
+        list.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      btn.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          sectionPickerSync(sel);
+          closeSectionPickers(list);
+          list.hidden = false;
+          btn.setAttribute("aria-expanded", "true");
+          const cur = list.querySelector('[aria-selected="true"]') || list.querySelector(".section-picker-option");
+          if (cur) cur.focus();
+        } else if (e.key === "Escape") {
+          list.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+        }
+      });
+      list.addEventListener("click", e => {
+        const opt = e.target.closest(".section-picker-option");
+        if (!opt) return;
+        sel.value = opt.dataset.value;
+        list.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+        sectionPickerSync(sel);
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        btn.focus();
+      });
+      list.addEventListener("keydown", e => {
+        const options = [...list.querySelectorAll(".section-picker-option")];
+        const idx = options.indexOf(document.activeElement);
+        if (e.key === "Escape") { e.preventDefault(); list.hidden = true; btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+        else if (e.key === "Tab") { list.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); options[(idx + 1) % options.length].focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); options[(idx - 1 + options.length) % options.length].focus(); }
+        else if (e.key === "Home") { e.preventDefault(); options[0].focus(); }
+        else if (e.key === "End") { e.preventDefault(); options[options.length - 1].focus(); }
+      });
+      sel.addEventListener("change", () => sectionPickerSync(sel));
+      // Options/value are set programmatically (account limits, edit prefill,
+      // language translation of option labels): resync after those mutations.
+      new MutationObserver(() => sectionPickerSync(sel))
+        .observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+      sectionPickerSync(sel);
+    }
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".section-picker")) closeSectionPickers(null);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeSectionPickers(null);
+    });
+
     function init() {
       if (!loadAdminSession() && state.user) {
         state.user = null;
@@ -3847,6 +4021,8 @@
       renderTopNav();
       renderPortals();
       populateGovernorates();
+      enhanceSectionSelect("heroSection");
+      enhanceSectionSelect("pubSection");
       populatePublishStatic();
       updateAuthUI();
       handleAuthCallback().then(handled => { if (!handled) restoreAdminSession(); })
@@ -14241,6 +14417,44 @@ pubCuisine: item.cuisine, pubDeliveryMode: item.deliveryMode, pubPriceLevel: ite
       try {
         history.replaceState({ symartNav: 0 }, "", location.pathname + location.search);
       } catch (e) { /* ignore */ }
+    })();
+
+    /* Full-screen page stack: whichever page opened last is the only one
+       on top (and the only interactive one), whatever its place in the
+       document. Closing it uncovers the page below exactly as it was. */
+    (function () {
+      const pageEls = () =>
+        [...document.querySelectorAll(".modal-backdrop[id]"), document.getElementById("mainMenu")].filter(Boolean);
+      let order = pageEls().filter(el => el.classList.contains("open")).map(el => el.id);
+      function applyStack() {
+        const els = pageEls();
+        const openIds = new Set(els.filter(el => el.classList.contains("open")).map(el => el.id));
+        order = order.filter(id => openIds.has(id));
+        openIds.forEach(id => { if (!order.includes(id)) order.push(id); });
+        els.forEach(el => {
+          const i = order.indexOf(el.id);
+          if (i < 0) { el.style.zIndex = ""; el.removeAttribute("inert"); return; }
+          el.style.zIndex = String(2000 + i * 10);
+          if (i === order.length - 1) el.removeAttribute("inert");
+          else el.setAttribute("inert", "");
+        });
+        const backdrop = document.getElementById("menuBackdrop");
+        const menuIndex = order.indexOf("mainMenu");
+        if (backdrop) backdrop.style.zIndex = menuIndex < 0 ? "" : String(1999 + menuIndex * 10);
+        document.documentElement.classList.toggle("fullscreen-open", order.length > 0);
+      }
+      new MutationObserver(records => {
+        records.forEach(r => {
+          const el = r.target;
+          if (!el.id || !(el.classList.contains("modal-backdrop") || el.id === "mainMenu")) return;
+          if (el.classList.contains("open")) {
+            order = order.filter(id => id !== el.id);
+            order.push(el.id);
+          }
+        });
+        applyStack();
+      }).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+      applyStack();
     })();
 
     setupI18n();
