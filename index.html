@@ -8418,7 +8418,7 @@ function isFeaturedListing(item) {
     }
     function syncWaCheck(i,c){const v=$(i).value.trim();const x=$(c);if(!x)return;if(v){x.checked=false;x.disabled=true;}else x.disabled=false;} function syncAccountWhatsapp(){const v=$("accountWhatsappPhone").value.trim();const c=$("accountWhatsapp");if(v){c.checked=false;c.disabled=true;}else c.disabled=false;} async function openMyListings(){if(!adminSession){openMemberLogin();return;} $("myListingsModal").classList.add("open"); await loadAccountListings(); icons();} async function openAccountPanel() {
       if (!adminSession) { openMemberLogin(); return; }
-      $("accountModal").classList.add("open"); icons();
+      $("accountModal").classList.add("open"); icons(); try{refreshAccountIdentity();}catch(e){}
       try { await ensureAdminSession(); } catch(e) {}
       if (!adminSession) { openMemberLogin(); return; }
       try { await loadMemberProfile(); } catch(e) {}
