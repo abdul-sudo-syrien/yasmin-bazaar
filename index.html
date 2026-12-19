@@ -13045,6 +13045,22 @@ function featuredUntilOf(item) {
       } else if (detailMap) { detailMap.remove(); detailMap = null; }
     }
 
+    // Approximate location: the (large, unchanged) circle sits on the
+    // centre of the chosen city/village, not on the rounded pin. A named
+    // village uses its own centre when known; otherwise the stored
+    // approximate point (already near that village) stays the centre.
+    // With no village, the area (city/subdistrict) centre is used.
+    function approxMapCenter(item, c) {
+      const village = String(item.village || "").trim();
+      if (village) {
+        const byGov = AREA_COORDS_BY_GOV[item.gov] || {};
+        const vc = byGov[village] || AREA_COORDS[village];
+        return vc ? { lat: vc[0], lng: vc[1] } : c;
+      }
+      const ac = coordOf(item.gov, item.area);
+      return ac ? { lat: ac[0], lng: ac[1] } : c;
+    }
+
     function initDetailMap(item, mapId) {
       if (detailMap) { detailMap.remove(); detailMap = null; }
       const id = mapId || "detailMap";
@@ -13053,15 +13069,24 @@ function featuredUntilOf(item) {
       const wrap = $(id + "Wrap");
       if (!div || !window.L || !c || (wrap && wrap.hidden)) return;
       const exact = c.exact;
+      const center = exact ? c : approxMapCenter(item, c);
+      const zoom = exact ? 16 : 13;
       detailMap = L.map(id, { zoomControl: true, scrollWheelZoom: false })
-        .setView([c.lat, c.lng], exact ? 16 : 13);
+        .setView([center.lat, center.lng], zoom);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       }).addTo(detailMap);
       if (exact) L.marker([c.lat, c.lng], { title: item.title }).addTo(detailMap);
-      else L.circle([c.lat, c.lng], { radius: 1000, color: "#b8862b", weight: 2, fillColor: "#b8862b", fillOpacity: 0.12 }).addTo(detailMap);
-      setTimeout(() => { if (detailMap) detailMap.invalidateSize(); }, 80);
+      else L.circle([center.lat, center.lng], { radius: 1000, color: "#b8862b", weight: 2, fillColor: "#b8862b", fillOpacity: 0.12 }).addTo(detailMap);
+      // The map was hidden until «إظهار الخريطة», so Leaflet may first
+      // size it wrong and shift the view; re-centre after sizing so the
+      // circle/marker is exactly in the middle of the map.
+      setTimeout(() => {
+        if (!detailMap) return;
+        detailMap.invalidateSize();
+        detailMap.setView([center.lat, center.lng], zoom, { animate: false });
+      }, 80);
     }
 
     /* ---------- Publish images ---------- */
