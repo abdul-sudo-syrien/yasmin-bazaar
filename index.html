@@ -1663,6 +1663,7 @@
       <button class="close-btn" onclick="closeMenu()" aria-label="إغلاق القائمة">×</button>
     </div>
     <div class="drawer-body">
+      <button type="button" class="admin-menu-link" id="adminPanelLink" hidden onclick="closeMenu();openAdminPanel()"><i data-lucide="shield-check"></i> لوحة المشرف</button>
       <div>
         <div class="drawer-actions"><button type="button" class="act-card" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><span class="biz-head"><i data-lucide="log-in"></i><strong>تسجيل دخول</strong></span><span>ادخل بحسابك</span></button>
           <div class="act-card auth-box" id="menuAuthBox">
@@ -1722,8 +1723,7 @@
         <a class="terms-link" href="privacy.html"><i data-lucide="shield-check"></i> سياسة الخصوصية</a>
         <button type="button" class="menu-complaints-link" onclick="closeMenu();openContactForm()"><i data-lucide="mail"></i> الشكاوى والاقتراحات</button>
         
-        <button type="button" class="admin-menu-link" id="adminLoginLink" onclick="closeMenu();openAdminLogin()"><i data-lucide="shield-check"></i> دخول كمشرف</button>
-        <button type="button" class="admin-menu-link" id="adminPanelLink" hidden onclick="closeMenu();openAdminPanel()"><i data-lucide="shield-check"></i> لوحة المشرف</button>
+        <button type="button" class="admin-menu-link" id="adminLoginLink" hidden onclick="closeMenu();openAdminLogin()"><i data-lucide="shield-check"></i> دخول كمشرف</button>
         <button type="button" class="admin-menu-link" id="memberLogoutLink" hidden onclick="memberLogout()"><i data-lucide="log-out"></i> تسجيل خروج</button>
       </div>
     </div>
@@ -9128,9 +9128,9 @@ function featuredUntilOf(item) {
       openAuthModal(); // new private registration
     }
     // ONE menu account state. Order is fixed in the HTML:
-    // top profile card, إنشاء إعلان, تحويل/إنشاء تجاري, الشكاوى,
-    // location/sections, then at the very bottom دخول كمشرف OR
-    // لوحة المشرف (never both) and تسجيل خروج last. No duplicate
+    // لوحة المشرف at the very top (owner/admin only), then top
+    // profile card, إنشاء إعلان, تحويل/إنشاء تجاري, الشكاوى,
+    // location/sections, and تسجيل خروج last. No duplicate
     // «حسابي» / «خروج المشرف» chips exist any more. Called on init,
     // on menu open and on every auth change (via the two aliases).
     function renderMenuAccountState() {
@@ -9141,14 +9141,14 @@ function featuredUntilOf(item) {
       const localPersonal = false;
       const anyIdentity = auth; // guest/local identity no longer exists
       const biz = auth && hasBusinessProfile();
-      const isAdmin = auth && !!adminSession.role;
+      const isAdmin = auth && (adminSession.role === "owner" || adminSession.role === "admin");
       const converting = auth && !biz;          // personal real account
 
       // Bottom of the menu: exactly one admin entry, logout last.
       const memberLogin = $("memberLoginLink");
       if (memberLogin) memberLogin.hidden = anyIdentity;
       const adminLogin = $("adminLoginLink"), adminPanel = $("adminPanelLink");
-      if (adminLogin) adminLogin.hidden = isAdmin;
+      if (adminLogin) adminLogin.hidden = true; // admin entry only via owner/admin login
       if (adminPanel) adminPanel.hidden = !isAdmin;
       const logout = $("memberLogoutLink");
       if (logout) logout.hidden = !anyIdentity;
