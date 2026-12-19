@@ -936,6 +936,27 @@
     .drawer-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 0 0 8px; }
     .drawer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .drawer-actions .btn-brass { grid-column: 1 / -1; justify-content: center; }
+    /* Top row: profile | لوحة المشرف (middle, owner/admin) | home */
+    .menu-top-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .menu-top-row.has-admin { grid-template-columns: 1fr 1fr 1fr; }
+    .menu-top-row > [hidden] { display: none; }
+    .menu-top-row .admin-menu-link { justify-content: center; text-align: center; border-radius: 12px; padding: 10px 6px; }
+    /* Balanced medium size for the three top buttons: profile | admin | home */
+    .menu-top-row > .act-card,
+    .menu-top-row > .admin-menu-link {
+      min-height: 54px; padding: 10px 8px; border-radius: 12px;
+      align-items: center; justify-content: center; text-align: center;
+      font-size: 0.92rem; font-weight: 700; line-height: 1.25;
+    }
+    .menu-top-row > .act-card .biz-head { justify-content: center; gap: 6px; }
+    .menu-top-row > .act-card strong { font-size: 0.92rem; }
+    .menu-top-row > .act-card svg,
+    .menu-top-row > .admin-menu-link svg { width: 19px; height: 19px; flex: none; }
+    .menu-top-row .auth-box .auth-main {
+      min-height: 34px; padding: 0; align-items: center; justify-content: center; text-align: center;
+    }
+    .menu-top-row .auth-box .auth-main .biz-head { justify-content: center; }
+    .menu-top-row .auth-box #menuAuthSub { font-size: 0.72rem; }
     .act-card {
       display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
       padding: 10px; border-radius: 12px; border: 1px solid var(--line);
@@ -1663,15 +1684,17 @@
       <button class="close-btn" onclick="closeMenu()" aria-label="إغلاق القائمة">×</button>
     </div>
     <div class="drawer-body">
-      <button type="button" class="admin-menu-link" id="adminPanelLink" hidden onclick="closeMenu();openAdminPanel()"><i data-lucide="shield-check"></i> لوحة المشرف</button>
       <div>
-        <div class="drawer-actions"><button type="button" class="act-card" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><span class="biz-head"><i data-lucide="log-in"></i><strong>تسجيل دخول</strong></span><span>ادخل بحسابك</span></button>
+        <div class="drawer-actions">
+          <div class="menu-top-row" id="menuTopRow"><button type="button" class="act-card" id="memberLoginLink" onclick="closeMenu();openMemberLogin()"><span class="biz-head"><i data-lucide="log-in"></i><strong>تسجيل دخول</strong></span><span>ادخل بحسابك</span></button>
           <div class="act-card auth-box" id="menuAuthBox">
             <button type="button" class="auth-main" id="menuAuthCard" onclick="onMenuAuthCardClick()">
               <span class="biz-head"><i data-lucide="user-round"></i><strong id="menuAuthLabel">إنشاء حساب</strong></span><span id="menuAuthSub"></span>
             </button>
           </div>
-          <button type="button" class="act-card" id="menuHomeBtn" hidden style="padding:7px 10px;justify-content:center" onclick="closeMenu();goHome()"><span class="biz-head"><i data-lucide="home"></i><strong style="font-size:1.05rem">الصفحة الرئيسية</strong></span></button>
+          <button type="button" class="admin-menu-link" id="adminPanelLink" hidden onclick="closeMenu();openAdminPanel()"><i data-lucide="shield-check"></i> لوحة المشرف</button>
+          <button type="button" class="act-card" id="menuHomeBtn" hidden onclick="closeMenu();goHome()"><span class="biz-head"><i data-lucide="home"></i><strong>الصفحة الرئيسية</strong></span></button>
+          </div>
           <button class="btn-brass" id="createListingBtn" onclick="closeMenu();handlePublishClick()"><i data-lucide="plus"></i> إنشاء إعلان</button>
           <button class="act-card" id="menuMessagesBtn" hidden onclick="closeMenu();openInbox()">
             <span class="biz-head"><i data-lucide="message-circle"></i><strong>رسائلي</strong><span class="unread-badge" id="menuUnreadBadge" hidden>0</span></span><span>محادثاتك مع الأعضاء</span>
@@ -9128,8 +9151,9 @@ function featuredUntilOf(item) {
       openAuthModal(); // new private registration
     }
     // ONE menu account state. Order is fixed in the HTML:
-    // لوحة المشرف at the very top (owner/admin only), then top
-    // profile card, إنشاء إعلان, تحويل/إنشاء تجاري, الشكاوى,
+    // top row profile card | لوحة المشرف in the middle
+    // (owner/admin only) | الصفحة الرئيسية, then إنشاء إعلان,
+    // تحويل/إنشاء تجاري, الشكاوى,
     // location/sections, and تسجيل خروج last. No duplicate
     // «حسابي» / «خروج المشرف» chips exist any more. Called on init,
     // on menu open and on every auth change (via the two aliases).
@@ -9150,6 +9174,8 @@ function featuredUntilOf(item) {
       const adminLogin = $("adminLoginLink"), adminPanel = $("adminPanelLink");
       if (adminLogin) adminLogin.hidden = true; // admin entry only via owner/admin login
       if (adminPanel) adminPanel.hidden = !isAdmin;
+      const menuTopRow = $("menuTopRow");
+      if (menuTopRow) menuTopRow.classList.toggle("has-admin", isAdmin);
       const logout = $("memberLogoutLink");
       if (logout) logout.hidden = !anyIdentity;
       const createBtn = $("createListingBtn");
