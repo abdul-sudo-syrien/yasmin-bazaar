@@ -669,7 +669,7 @@
          below the sticky header (also z-index:1000) while scrolling. */
       position: relative; z-index: 0; isolation: isolate;
     }
-    #map, #pubMap, #detailMap, #bizMap, #accountMap, .leaflet-container {
+    #map, #pubMap, #detailMap, #profileMap, #restaurantPreviewMap, #bizMap, #accountMap, .leaflet-container {
       position: relative; z-index: 0; isolation: isolate;
     }
     @media (min-width: 1000px) { .map-wrap { scroll-margin-top: 80px; } }
@@ -1279,8 +1279,8 @@
     .pub-thumb .thumb-btns { display: flex; gap: 4px; margin-top: 4px; }
     .pub-thumb .thumb-btns button { flex: 1; font-size: 0.7rem; padding: 3px 2px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
     .pub-thumb .main-tag { position: absolute; top: 4px; inset-inline-start: 4px; background: var(--brass); color: #fff; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
-    #pubMap, #detailMap { height: 220px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; margin-bottom: 8px; }
-    #detailMap { height: 200px; margin-top: 12px; }
+    #pubMap, #detailMap, #profileMap, #restaurantPreviewMap { height: 220px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; margin-bottom: 8px; }
+    #detailMap, #profileMap, #restaurantPreviewMap { height: 200px; margin-top: 12px; }
     .loc-privacy { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
     .loc-privacy label { display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
     .loc-privacy input { width: auto; }
@@ -6755,6 +6755,7 @@ function featuredUntilOf(item) {
         <div class="meta loc" style="margin:8px 0;"><i data-lucide="map-pin"></i> ${esc(locationLabel(item,false))}</div>
         ${item.address?`<div class="meta"><strong>العنوان:</strong> <span data-no-i18n>${esc(cleanAddress(item.address))}</span></div>`:""}
         ${item.desc?`<p data-no-i18n style="white-space:pre-wrap;">${esc(item.desc)}</p>`:""}
+        ${detailMapHtml(item, "restaurantPreviewMap")}
         ${restaurantOffersHtml(item)}${deliveryHtml(item)}
         ${menuHtml(item)||`<section class="menu-brochure" aria-label="قائمة الطعام"><div class="brochure-cover"><small>MENU • قائمة الطعام</small><h3 data-no-i18n>${esc(item.title||"")}</h3><p>هنا بتظهر قائمة الطعام — أضف الأصناف تحت</p></div></section>`}
         <hr style="margin:16px 0;border:0;border-top:1px solid #e5e0d5">
@@ -6768,6 +6769,7 @@ function featuredUntilOf(item) {
       if(msg){const m=$("restaurantPreviewMsg");if(m){m.textContent=msg;m.className="pub-status ok";}}
       $("restaurantPreviewModal").classList.add("open");
       icons();
+      setTimeout(() => initDetailMap(item, "restaurantPreviewMap"), 60);
     }
     async function openOwnRestaurantPreview(){
       if(!adminSession){openMemberLogin();return;}
@@ -12835,6 +12837,7 @@ function featuredUntilOf(item) {
         ${offered.length
           ? `<strong>الخدمات التي يقدمها</strong><ul data-no-i18n style="margin:6px 0 10px;padding-inline-start:20px;">${offered.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
           : ""}
+        ${detailMapHtml(bizItem, "profileMap")}
         ${restaurantOffersHtml(bizItem)}${deliveryHtml(bizItem)}${menuHtml(bizItem)}
         ${biz ? shareRowHtml(bizItem) : ""}${bizItem.section === "restaurants" ? "" : `<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>`}
         ${ownListings.length
@@ -12848,6 +12851,7 @@ function featuredUntilOf(item) {
           : bizItem.section === "restaurants" ? "" : `<div class="empty" style="margin-top:8px;">${esc(tPhrase("لا توجد إعلانات بعد."))}</div>`}`;
       $("profileModal").classList.add("open");
       icons();
+      setTimeout(() => initDetailMap(bizItem, "profileMap"), 60);
     }
 
     /* ---------- Complaints / suggestions / reports ---------- */
@@ -13010,26 +13014,28 @@ function featuredUntilOf(item) {
       setTimeout(() => initDetailMap(item), 60);
     }
 
-    function detailMapHtml(item) {
+    function detailMapHtml(item, mapId) {
       if (item.section === "jobs") return ""; // بوابة العمل بلا خريطة
       const c = displayCoord(item);
       if (!c) return "";
       const exact = c.exact;
+      const id = mapId || "detailMap";
       return `<div class="meta" style="margin-top:12px;"><i data-lucide="map-pin"></i> ${exact ? "الموقع الدقيق" : "موقع تقريبي"}</div>
-        <div id="detailMap" dir="ltr" role="application" aria-label="خريطة موقع الإعلان"></div>
+        <div id="${id}" dir="ltr" role="application" aria-label="خريطة موقع الإعلان"></div>
         ${exact ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <a class="btn-secondary btn-sm" href="${directionsUrl(c.lat, c.lng)}" target="_blank" rel="noopener"><i data-lucide="navigation"></i> الاتجاهات</a>
           <a class="btn-secondary btn-sm" href="${osmUrl(c.lat, c.lng)}" target="_blank" rel="noopener"><i data-lucide="map"></i> فتح في OpenStreetMap</a>
         </div>` : `<div class="meta" style="margin-bottom:12px;">الموقع تقريبي لحماية خصوصية البائع.</div>`}`;
     }
 
-    function initDetailMap(item) {
+    function initDetailMap(item, mapId) {
       if (detailMap) { detailMap.remove(); detailMap = null; }
-      const div = $("detailMap");
+      const id = mapId || "detailMap";
+      const div = $(id);
       const c = displayCoord(item);
       if (!div || !window.L || !c) return;
       const exact = c.exact;
-      detailMap = L.map("detailMap", { zoomControl: true, scrollWheelZoom: false })
+      detailMap = L.map(id, { zoomControl: true, scrollWheelZoom: false })
         .setView([c.lat, c.lng], exact ? 16 : 13);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
