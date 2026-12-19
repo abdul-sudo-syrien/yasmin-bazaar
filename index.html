@@ -6752,8 +6752,8 @@ function featuredUntilOf(item) {
         <div class="badges"><span class="badge badge-part">مطعم</span>${item.cuisine?`<span class="badge badge-neutral" data-no-i18n>${esc(item.cuisine)}</span>`:""}<span class="badge ${pending?"badge-reserved":"badge-avail"}">${pending?"بانتظار موافقة المشرف":"ظاهر للزوار"}</span></div>
         <div class="meta loc" style="margin:8px 0;"><i data-lucide="map-pin"></i> ${esc(locationLabel(item,false))}</div>
         ${item.address?`<div class="meta"><strong>العنوان:</strong> <span data-no-i18n>${esc(cleanAddress(item.address))}</span></div>`:""}
-        ${item.desc?`<p data-no-i18n style="white-space:pre-wrap;">${esc(item.desc)}</p>`:""}
         ${detailMapHtml(item, "restaurantPreviewMap")}
+        ${item.desc?`<p data-no-i18n style="white-space:pre-wrap;">${esc(item.desc)}</p>`:""}
         ${restaurantOffersHtml(item)}${deliveryHtml(item)}
         ${menuHtml(item)||`<section class="menu-brochure" aria-label="قائمة الطعام"><div class="brochure-cover"><small>MENU • قائمة الطعام</small><h3 data-no-i18n>${esc(item.title||"")}</h3><p>هنا بتظهر قائمة الطعام — أضف الأصناف تحت</p></div></section>`}
         <hr style="margin:16px 0;border:0;border-top:1px solid #e5e0d5">
@@ -12829,11 +12829,11 @@ function featuredUntilOf(item) {
         <div class="meta loc" style="margin:8px 0;"><i data-lucide="map-pin"></i> ${esc(locationLabel(bizItem, false))}</div>
         ${isExternalOnlyListing(bizItem) ? `<div style="margin:10px 0;"><span class="badge">التواصل خارجي فقط</span></div>` : ""}${contact ? `<div style="margin:10px 0;"><strong>للتواصل</strong><div class="detail-actions" style="margin-top:6px;">${contact}</div></div>` : ""}
         ${address ? `<div class="meta" style="margin:4px 0;"><strong>${esc(tPhrase("العنوان"))}:</strong> <span data-no-i18n>${esc(address)}</span></div>` : ""}
+        ${detailMapHtml(bizItem, "profileMap")}
         ${bizItem.desc ? `<p data-no-i18n style="white-space:pre-wrap;">${esc(bizItem.desc)}</p>` : ""}
         ${offered.length
           ? `<strong>الخدمات التي يقدمها</strong><ul data-no-i18n style="margin:6px 0 10px;padding-inline-start:20px;">${offered.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
           : ""}
-        ${detailMapHtml(bizItem, "profileMap")}
         ${restaurantOffersHtml(bizItem)}${deliveryHtml(bizItem)}${menuHtml(bizItem)}
         ${biz ? shareRowHtml(bizItem) : ""}${bizItem.section === "restaurants" ? "" : `<strong>${esc(tPhrase("كل إعلاناته"))} (${ownListings.length})</strong>`}
         ${ownListings.length
@@ -12989,6 +12989,7 @@ function featuredUntilOf(item) {
         <h3 id="detailUserTitle" data-no-i18n style="margin:14px 0 4px;">${esc(detailShownTitle())}</h3>
         <div class="price">${priceLabel(item)}</div>
         <div class="meta loc" style="margin:4px 0 8px;"><i data-lucide="map-pin"></i> ${esc(locationLabel(item))}</div>
+        ${detailMapHtml(item)}
         <div class="badges">${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${isFeaturedListing(item) ? `<span class="badge badge-featured">⭐ مميز</span>` : ""}${availBadge(item)}${isBusinessProfile(item) ? `<span class="badge badge-part">ملف تجاري</span>` : ""}${isPart(item) ? `<span class="badge badge-part">قطعة غيار</span>` : ""}${!isPart(item) && item.section === "cars" && item.vehicleType && item.vehicleType !== "سيارة" ? `<span class="badge badge-part">${esc(item.vehicleType)}</span>` : ""}${item.condition ? `<span class="badge badge-ok">${esc(item.condition)}</span>` : ""}${specs}</div>
         ${sellerLine}
         ${(callBtn||waBtn||emailBtn)?`<div style="margin-top:10px"><strong>للتواصل</strong><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${callBtn}${waBtn}${emailBtn}</div></div>`:""}
@@ -12998,7 +12999,6 @@ function featuredUntilOf(item) {
         <p id="detailUserDesc" data-no-i18n style="margin:10px 0 0;white-space:pre-wrap;">${esc(detailShownDesc())}</p>
         <div class="detail-translate-row"><button type="button" class="btn-secondary" id="detailTranslateBtn" onclick="translateDetail()"><i data-lucide="languages"></i> ${detailTranslated ? "عرض الأصل" : "ترجمة الإعلان"}</button></div>
         ${videoHtml(item)}
-        ${detailMapHtml(item)}
         <div class="detail-actions">
           ${sold ? `<span class="badge badge-sold">مباع</span>` : item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : isExternalOnlyListing(item) ? `<span class="badge">التواصل خارجي فقط</span>` : `<button class="btn-primary" onclick="closeModal('detailModal');openChat('${esc(item.id)}')"><i data-lucide="message-circle"></i> ${item.section === "jobs" ? "محادثة صاحب العمل" : "محادثة البائع"}</button>`}
           ${tgBtn}
