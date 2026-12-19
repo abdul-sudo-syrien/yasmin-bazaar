@@ -224,7 +224,25 @@
     .ticker-ad .ticker-type { color: #146c43; font-weight: 800; }
     .ticker-ad .ticker-name { font-weight: 700; }
     .ticker-ad .ticker-loc { color: #8a6d1f; }
+    /* Bottom moving-cards section (home + bottom of each section). */
+    .moving-ads { margin-top: 30px; }
+    .moving-ads-viewport { overflow:hidden; border-radius:12px; -webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent); }
+    .moving-ads-track { display:flex; width:max-content; animation:moving-ads-rtl 55s linear infinite; will-change:transform; }
+    html[dir="ltr"] .moving-ads-track { animation-name:moving-ads-ltr; }
+    @media (hover:hover) and (pointer:fine){ .moving-ads-viewport:hover .moving-ads-track{animation-play-state:paused;} }
+    @keyframes moving-ads-rtl { from{transform:translateX(0)} to{transform:translateX(50%)} }
+    @keyframes moving-ads-ltr { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+    .moving-ads-group { display:flex; gap:14px; padding-inline-end:14px; }
+    .moving-ad-card { width:210px; flex:0 0 210px; text-align:start; padding:0; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
+    .moving-ad-media { display:block; height:118px; background:var(--primary-soft); }
+    .moving-ad-media img { width:100%; height:100%; object-fit:cover; display:block; }
+    .moving-ad-media .no-img { display:flex; height:100%; align-items:center; justify-content:center; gap:6px; color:var(--muted); }
+    .moving-ad-body { display:flex; flex-direction:column; gap:4px; padding:10px; }
+    .moving-ad-title { font-weight:700; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .moving-ad-price { color:var(--primary); font-weight:800; }
+    .moving-ad-gov { color:var(--muted); font-size:.85rem; display:flex; gap:4px; align-items:center; }
     @media (prefers-reduced-motion: reduce) {
+      .moving-ads-track{animation:none} .moving-ads-viewport{overflow-x:auto;-webkit-mask-image:none;mask-image:none} .moving-ads-group[aria-hidden="true"]{display:none}
       .syria-flag, .syria-flag::after, .topbar, .featured-ticker-viewport { animation: none; }
       .featured-ticker-track { animation: none; }
       .featured-ticker-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
@@ -1139,8 +1157,20 @@
     .admin-featured-days { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
     .admin-featured-days input { width:72px; padding:7px 8px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font:inherit; }
     .admin-ticker-row { display:flex; flex-direction:column; gap:8px; padding:12px; margin:10px 0; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-    .admin-ticker-row input[type="text"] { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; }
+    .admin-ticker-row input[type="text"], .admin-ticker-row input[type="number"], .admin-bottom-controls input[type="number"] { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; }
+    .admin-bottom-controls { display:flex; gap:10px; flex-wrap:wrap; align-items:end; padding:12px; margin:10px 0; border:1px solid var(--line); border-radius:12px; background:var(--primary-soft); }
+    .admin-bottom-controls label { display:flex; flex-direction:column; gap:6px; font-weight:700; }
+    .admin-bottom-controls input[type="number"] { width:110px; }
+    .admin-bottom-order { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+    .admin-bottom-order label { display:flex; flex-direction:column; gap:6px; font-weight:700; }
+    .admin-bottom-order input[type="number"] { width:90px; }
     .admin-ticker-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .admin-ticker-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+    @media (max-width:560px){ .admin-ticker-options{grid-template-columns:1fr;} }
+    .admin-ticker-option { text-align:start; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
+    .admin-ticker-option strong{display:block;font-size:1rem;margin-bottom:4px}
+    .admin-ticker-option span{color:var(--muted);font-size:.85rem}
+    .admin-ticker-option.active{border-color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--primary)}
     .admin-reason { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); font: inherit; }
     .moderation-note { margin-top: 6px; line-height: 1.6; }
     .admin-row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
@@ -1446,6 +1476,10 @@
 
       <h2 class="section-title">الأقسام</h2>
       <div class="portals-grid" id="portalsGrid"></div>
+      <section class="moving-ads hidden" id="bottomMovingAds" aria-labelledby="bottomMovingAdsTitle">
+        <h2 class="section-title" id="bottomMovingAdsTitle">⭐ إعلانات مميزة</h2>
+        <div class="moving-ads-viewport"><div class="moving-ads-track" id="bottomMovingAdsTrack"></div></div>
+      </section>
     </section>
 
     <section id="sectionView" class="hidden">
@@ -1589,6 +1623,10 @@
 
           <div class="listings-grid display-cards" id="listingsGrid"></div>
           <nav class="pagination" id="listingsPagination" aria-label="صفحات الإعلانات"></nav>
+          <section class="moving-ads hidden" id="sectionMovingAds" aria-labelledby="sectionMovingAdsTitle">
+            <h2 class="section-title" id="sectionMovingAdsTitle">⭐ إعلانات مميزة</h2>
+            <div class="moving-ads-viewport"><div class="moving-ads-track" id="sectionMovingAdsTrack"></div></div>
+          </section>
       </div>
     </section>
   </main>
@@ -1895,7 +1933,7 @@
           </button>
           <button type="button" class="admin-nav-card" onclick="showAdminView('ticker')">
             <i data-lucide="megaphone"></i><strong>شريط الإعلانات</strong>
-            <span>الإعلانات المميزة فقط، كل إعلان في سطر، وعدّل نصه كما يظهر في الشريط المتحرك.</span>
+            <span>العلوي لتعديل نص الإعلانات المميزة، والسفلي لترتيبها وعدد الظهور في كل لفة.</span>
             <span class="admin-nav-count" id="adminNavTickerCount">جارٍ التحميل…</span>
           </button>
           <button type="button" class="admin-nav-card" onclick="showAdminView('members')">
@@ -1993,7 +2031,11 @@
         </section>
 
         <section class="admin-view" id="adminViewTicker" hidden>
-          <div class="admin-view-head"><h3>شريط الإعلانات</h3><p>الإعلانات والملفات المميزة فقط، كل واحد في سطر. عدّل النص كما سيظهر في الشريط المتحرك ثم احفظ، أو أعد النص التلقائي.</p></div>
+          <div class="admin-view-head"><h3>شريط الإعلانات</h3><p>اختر الشريط الذي تريد تعديله. الإعلانات والملفات المميزة فقط، كل واحد في سطر.</p></div>
+          <div class="admin-ticker-options" role="tablist" aria-label="خيارا شريط الإعلانات">
+            <button type="button" class="admin-ticker-option active" id="adminTickerTopOption" onclick="setAdminTickerMode('top')"><strong>شريط الإعلانات العلوي</strong><span>الشريط المتحرك أعلى الموقع، وعدّل نص كل إعلان مميز فيه.</span></button>
+            <button type="button" class="admin-ticker-option" id="adminTickerBottomOption" onclick="setAdminTickerMode('bottom')"><strong>قسم الإعلانات المتحرك السفلي</strong><span>بطاقات متحركة أسفل الرئيسية والأقسام، رتّب الإعلانات وحدّد عدد الظهور في كل لفة فقط.</span></button>
+          </div>
           <div id="adminTickerList"><div class="empty">جارٍ التحميل…</div></div>
         </section>
 
@@ -4257,8 +4299,84 @@ function featuredUntilOf(item) {
           else openDetail(btn.dataset.movingId);
         }));
     }
+    /* Bottom moving section: admin controls ONLY the order of the
+       featured ads and how many appear in each loop. No text editing:
+       cards always show the ad's own title. Order/count are stored in
+       details.bottomOrder / details.bottomLoopCount. */
+    function bottomOrderOf(item) {
+      const raw = item && item.details && item.details.bottomOrder != null
+        ? item.details.bottomOrder : (item && item.bottomOrder);
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+    function bottomLoopCountOf(item) {
+      const raw = item && item.details && item.details.bottomLoopCount != null
+        ? item.details.bottomLoopCount : (item && item.bottomLoopCount);
+      const n = Math.round(Number(raw));
+      return Number.isFinite(n) && n >= 1 ? Math.min(50, n) : null;
+    }
+    function bottomLoopCount(pool) {
+      for (const item of (pool || [])) {
+        const n = bottomLoopCountOf(item);
+        if (n) return n;
+      }
+      return 12;
+    }
+    function sortBottomItems(items) {
+      const govOrder = Object.keys(GOV_COORDS);
+      return items.slice().sort((a, b) => {
+        const oa = bottomOrderOf(a), ob = bottomOrderOf(b);
+        if (oa != null && ob != null && oa !== ob) return oa - ob;
+        if (oa != null && ob == null) return -1;
+        if (oa == null && ob != null) return 1;
+        const ga = govOrder.indexOf(a.gov || a.governorate), gb = govOrder.indexOf(b.gov || b.governorate);
+        const va = ga < 0 ? 999 : ga, vb = gb < 0 ? 999 : gb;
+        if (va !== vb) return va - vb;
+        return String(b.createdAt || b.created_at || "").localeCompare(String(a.createdAt || a.created_at || ""));
+      });
+    }
+    function bottomMovingAdsItems(secId) {
+      const featured = listings.filter(l => isFeaturedListing(l) && !listingExpired(l));
+      let pool = featured;
+      if (secId) pool = pool.filter(l => l.section === secId
+        && (secId !== "cars" || carKindOf(l) === state.carKind)
+        && (secId !== "real_estate" || propGroupOf(l) === state.reGroup));
+      return sortBottomItems(pool).slice(0, bottomLoopCount(featured));
+    }
+    function bottomAdCard(item, duplicate) {
+      const cover = coverImage(item);
+      const media = cover ? `<img src="${esc(cover)}" alt="" loading="lazy" decoding="async" />`
+        : `<span class="no-img"><i data-lucide="image"></i>لا توجد صورة</span>`;
+      const title = item.title || "";
+      return `<button type="button" class="moving-ad-card" data-bottom-moving-id="${esc(item.id)}"${duplicate ? ' tabindex="-1"' : ""}>
+        <span class="moving-ad-media">${media}</span>
+        <span class="moving-ad-body">
+          ${item.isDemo ? `<span class="badge" style="background:#fff3cd;color:#664d03">تجريبي</span>` : ""}${availBadge(item)}<span class="badge badge-featured">⭐ ${esc(tPhrase("مميز"))}</span>
+          <span class="moving-ad-title" data-no-i18n>${esc(title)}</span>
+          <span class="moving-ad-price">${priceLabel(item)}</span>
+          <span class="moving-ad-gov"><i data-lucide="map-pin"></i><span data-no-i18n>${esc(item.gov || "")}</span></span>
+        </span></button>`;
+    }
+    function renderBottomMovingStrip(track, wrap, items) {
+      if (!track || !wrap) return;
+      wrap.classList.toggle("hidden", !items.length);
+      if (!items.length) { track.innerHTML = ""; return; }
+      const group = dup => `<div class="moving-ads-group"${dup ? ' aria-hidden="true"' : ""}>${items.map(i => bottomAdCard(i, dup)).join("")}</div>`;
+      track.innerHTML = group(false) + group(true);
+      track.querySelectorAll("[data-bottom-moving-id]").forEach(btn =>
+        btn.addEventListener("click", () => {
+          btn.blur();
+          const item = listings.find(l => String(l.id) === String(btn.dataset.bottomMovingId));
+          if (item && (isBusinessProfile(item) || item.section === "restaurants")) openProfile(item.id);
+          else openDetail(btn.dataset.bottomMovingId);
+        }));
+      track.querySelectorAll(".moving-ad-media img").forEach(img =>
+        img.addEventListener("error", () => { img.outerHTML = `<span class="no-img"><i data-lucide="image-off"></i>لا توجد صورة</span>`; icons(); }, { once: true }));
+      icons();
+    }
     function renderMovingAds() {
       renderMovingStrip($("movingAdsTrack"), $("movingAds"), movingAdsItems());
+      renderBottomMovingStrip($("bottomMovingAdsTrack"), $("bottomMovingAds"), bottomMovingAdsItems());
     }
     /* Always resume the ticker when coming back (closing an ad, browser
        back, returning to the tab): clear any leftover focus inside it. */
@@ -4273,13 +4391,13 @@ function featuredUntilOf(item) {
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) resumeFeaturedTicker();
     });
-    /* The ticker lives in the header now (all sections); keep the old
-       section-strip entry point as a refresh of the same screen. */
-    function sectionMovingAdsItems(secId) {
-      return featuredTickerItems(listings.filter(l => l.section === secId));
-    }
+    function sectionMovingAdsItems(secId) { return bottomMovingAdsItems(secId); }
     function renderSectionMovingAds(secId) {
-      renderMovingAds();
+      renderMovingStrip($("movingAdsTrack"), $("movingAds"), movingAdsItems());
+      const sec = SECTIONS.find(s => s.id === secId);
+      const title = $("sectionMovingAdsTitle");
+      if (title && sec) title.textContent = "⭐ إعلانات مميزة من قسم " + sec.title;
+      renderBottomMovingStrip($("sectionMovingAdsTrack"), $("sectionMovingAds"), bottomMovingAdsItems(secId));
     }
 
     function heroQueryFocus(inp) {
@@ -9338,7 +9456,7 @@ function featuredUntilOf(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
        "servicesOffered", "serviceAreas", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
-       "moderation_flag", "moderation_reason","village","lat","lng","locExact","proxy","externalOnly","contactEmail","featuredUntil","featuredDays","tickerText"]
+       "moderation_flag", "moderation_reason","village","lat","lng","locExact","proxy","externalOnly","contactEmail","featuredUntil","featuredDays","tickerText","bottomOrder","bottomLoopCount"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
         id: item.id,
@@ -10945,6 +11063,8 @@ function featuredUntilOf(item) {
         featured: row.featured === true,
         featuredUntil: d.featuredUntil || null,
         tickerText: String(d.tickerText || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || undefined,
+        bottomOrder: Number(d.bottomOrder) > 0 ? Number(d.bottomOrder) : undefined,
+        bottomLoopCount: Number(d.bottomLoopCount) >= 1 ? Math.min(50, Math.round(Number(d.bottomLoopCount))) : undefined,
         owner_id: row.owner_id || null,
         emailVerified: d.emailVerified === true,
         section: row.section,
@@ -12141,6 +12261,14 @@ function featuredUntilOf(item) {
           return String(b.created_at || "").localeCompare(String(a.created_at || ""));
         });
     }
+    let adminTickerMode = "top";
+    function setAdminTickerMode(mode) {
+      adminTickerMode = mode === "bottom" ? "bottom" : "top";
+      const top = $("adminTickerTopOption"), bottom = $("adminTickerBottomOption");
+      if (top) top.classList.toggle("active", adminTickerMode === "top");
+      if (bottom) bottom.classList.toggle("active", adminTickerMode === "bottom");
+      renderAdminTicker();
+    }
     function renderAdminTicker() {
       const box = $("adminTickerList");
       if (!box) return;
@@ -12157,6 +12285,7 @@ function featuredUntilOf(item) {
         box.innerHTML = `<div class="empty">${esc(tPhrase("لا توجد إعلانات مميزة في الشريط حالياً."))}</div>`;
         return;
       }
+      if (adminTickerMode === "bottom") { renderAdminBottomTicker(box, rows); return; }
       let lastGov = null;
       box.innerHTML = rows.map(row => {
         const item = remoteToItem(row) || row;
@@ -12195,18 +12324,118 @@ function featuredUntilOf(item) {
       adminPanelMsg("");
       try {
         const details = Object.assign({}, row.details || {});
-        if (reset) delete details.tickerText; else details.tickerText = text;
+        const key = "tickerText";
+        if (reset) delete details[key]; else details[key] = text;
         await adminPatchListing(id, { details });
         row.details = details;
         const local = listings.find(l => String(l.id) === String(id));
         if (local) {
           local.details = Object.assign({}, local.details || {}, details);
-          if (reset) { delete local.details.tickerText; delete local.tickerText; }
-          else local.tickerText = text;
+          if (reset) { delete local.details[key]; delete local[key]; }
+          else local[key] = text;
         }
         renderMovingAds();
+        if (state.currentSection) renderSectionMovingAds(state.currentSection);
         renderAdminTicker();
         adminPanelMsg(tPhrase(reset ? "أُعيد النص التلقائي في الشريط." : "حُفظ نص الشريط."), true);
+      } catch (e) {
+        adminPanelMsg(adminErrorMessage(e));
+        if (btn) btn.disabled = false;
+      }
+    }
+    /* Bottom section admin: order + appearances per loop ONLY. */
+    function renderAdminBottomTicker(box, rows) {
+      const sorted = sortBottomItems(rows);
+      const count = bottomLoopCount(sorted);
+      box.innerHTML =
+        `<div class="admin-bottom-controls">
+          <label>${esc(tPhrase("عدد الظهور في كل لفة"))}
+            <input type="number" id="adminBottomLoopCount" min="1" max="50" step="1" value="${count}" />
+          </label>
+          <button type="button" class="admin-btn active" id="adminBottomCountSave">${esc(tPhrase("حفظ العدد"))}</button>
+          <span>${esc(tPhrase("يظهر هذا العدد من الإعلانات المميزة في كل لفة، بالترتيب التالي."))}</span>
+        </div>` +
+        sorted.map((row, i) => {
+          const gov = String(row.governorate || "").trim() || "سوريا";
+          return `<div class="admin-ticker-row">
+            <div class="admin-row-title" data-no-i18n><span class="admin-badge featured">${i + 1}</span> ${esc(row.title || "")}</div>
+            <div class="admin-row-meta"><span>${esc(tPhrase(adminSectionTitle(row.section)))}</span><span data-no-i18n>${esc(gov)}${row.city ? " — " + esc(row.city) : ""}</span><span>${esc(featuredExpiryLabel(row))}</span></div>
+            <div class="admin-bottom-order">
+              <label>${esc(tPhrase("الترتيب"))}
+                <input type="number" min="1" max="${sorted.length}" step="1" data-bottom-order="${esc(row.id)}" value="${i + 1}" />
+              </label>
+              <button type="button" class="admin-btn" data-bottom-move="${esc(row.id)}:-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(tPhrase("تقديم"))}">▲</button>
+              <button type="button" class="admin-btn" data-bottom-move="${esc(row.id)}:1" ${i === sorted.length - 1 ? "disabled" : ""} aria-label="${esc(tPhrase("تأخير"))}">▼</button>
+              <button type="button" class="admin-btn active" data-bottom-order-save="${esc(row.id)}">${esc(tPhrase("حفظ الترتيب"))}</button>
+            </div>
+          </div>`;
+        }).join("");
+      const countBtn = $("adminBottomCountSave");
+      if (countBtn) countBtn.addEventListener("click", () => adminBottomSaveCount(countBtn));
+      box.querySelectorAll("[data-bottom-move]").forEach(btn =>
+        btn.addEventListener("click", () => {
+          const [id, dir] = String(btn.dataset.bottomMove).split(":");
+          const ids = sortBottomItems(adminTickerRows()).map(r => String(r.id));
+          const at = ids.indexOf(id), to = at + Number(dir);
+          if (at < 0 || to < 0 || to >= ids.length) return;
+          [ids[at], ids[to]] = [ids[to], ids[at]];
+          adminBottomSaveOrder(ids, btn);
+        }));
+      box.querySelectorAll("[data-bottom-order-save]").forEach(btn =>
+        btn.addEventListener("click", () => {
+          const entered = sortBottomItems(adminTickerRows()).map((row, i) => {
+            const input = box.querySelector(`[data-bottom-order="${CSS.escape(String(row.id))}"]`);
+            const n = Math.round(Number(input ? input.value : i + 1));
+            return { id: String(row.id), at: i, order: Number.isFinite(n) && n > 0 ? n : i + 1 };
+          }).sort((a, b) => (a.order - b.order) || (a.at - b.at)).map(x => x.id);
+          adminBottomSaveOrder(entered, btn);
+        }));
+    }
+    async function adminBottomPatch(row, patch) {
+      const details = Object.assign({}, row.details || {}, patch);
+      await adminPatchListing(row.id, { details });
+      row.details = details;
+      const local = listings.find(l => String(l.id) === String(row.id));
+      if (local) {
+        local.details = Object.assign({}, local.details || {}, patch);
+        Object.assign(local, patch);
+      }
+    }
+    function adminBottomRefresh() {
+      renderMovingAds();
+      if (state.currentSection) renderSectionMovingAds(state.currentSection);
+      renderAdminTicker();
+    }
+    async function adminBottomSaveOrder(ids, btn) {
+      if (!await ensureAdminSession()) return;
+      if (btn) btn.disabled = true;
+      adminPanelMsg("");
+      try {
+        for (let i = 0; i < ids.length; i++) {
+          const row = adminListings.find(r => String(r.id) === ids[i]);
+          if (row && bottomOrderOf(row) !== i + 1)
+            await adminBottomPatch(row, { bottomOrder: i + 1 });
+        }
+        adminBottomRefresh();
+        adminPanelMsg(tPhrase("حُفظ ترتيب القسم السفلي."), true);
+      } catch (e) {
+        adminPanelMsg(adminErrorMessage(e));
+        if (btn) btn.disabled = false;
+      }
+    }
+    async function adminBottomSaveCount(btn) {
+      const input = $("adminBottomLoopCount");
+      const count = Math.min(50, Math.max(1, Math.round(Number(input ? input.value : 12)) || 12));
+      if (input) input.value = count;
+      if (!await ensureAdminSession()) return;
+      if (btn) btn.disabled = true;
+      adminPanelMsg("");
+      try {
+        for (const row of adminTickerRows())
+          if (bottomLoopCountOf(row) !== count)
+            await adminBottomPatch(row, { bottomLoopCount: count });
+        adminBottomRefresh();
+        adminPanelMsg(tPhrase("حُفظ عدد الظهور في كل لفة."), true);
       } catch (e) {
         adminPanelMsg(adminErrorMessage(e));
         if (btn) btn.disabled = false;
