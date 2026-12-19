@@ -187,9 +187,9 @@
     .featured-ticker { margin-top: 8px; }
     .featured-ticker-viewport {
       overflow: hidden; border-radius: 10px;
-      background: linear-gradient(90deg, #0b2e22, #0f3d2e 50%, #0b2e22);
-      border: 1px solid rgba(212,175,55,0.55);
-      box-shadow: inset 0 0 18px rgba(0,0,0,0.45);
+      background: linear-gradient(90deg, #f3e7cf, #faf2e7 50%, #f3e7cf);
+      border: 1px solid #c9a227;
+      box-shadow: 0 1px 4px rgba(90,70,20,0.18);
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
       mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
     }
@@ -206,18 +206,18 @@
     @keyframes featured-ticker-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     .featured-ticker-group { display: flex; align-items: center; white-space: nowrap; }
     .ticker-gov {
-      color: #f5c542; font-weight: 800; font-size: 1rem; white-space: nowrap;
+      color: #0f5132; font-weight: 800; font-size: 1rem; white-space: nowrap;
       padding: 0 14px;
     }
-    .ticker-sep { color: rgba(245,197,66,0.8); font-weight: 800; padding: 0 2px; }
+    .ticker-sep { color: #b8860b; font-weight: 800; padding: 0 2px; }
     .ticker-ad {
-      background: none; border: 0; color: #fff; font: inherit; font-size: 0.95rem;
+      background: none; border: 0; color: #2b2118; font: inherit; font-size: 0.95rem;
       white-space: nowrap; padding: 8px 10px; text-align: start;
     }
-    .ticker-ad:hover, .ticker-ad:focus-visible { color: #ffe9a8; text-decoration: underline; }
-    .ticker-ad .ticker-type { color: #9fe3c0; font-weight: 700; }
+    .ticker-ad:hover, .ticker-ad:focus-visible { color: #0f5132; text-decoration: underline; }
+    .ticker-ad .ticker-type { color: #146c43; font-weight: 800; }
     .ticker-ad .ticker-name { font-weight: 700; }
-    .ticker-ad .ticker-loc { color: #cfe8d8; }
+    .ticker-ad .ticker-loc { color: #8a6d1f; }
     @media (prefers-reduced-motion: reduce) {
       .syria-flag, .syria-flag::after, .topbar { animation: none; }
       .featured-ticker-track { animation: none; }
@@ -4140,20 +4140,39 @@ function featuredUntilOf(item) {
       const sec = SECTIONS.find(x => x.id === item.section);
       return sec ? sec.title : "";
     }
+    function tickerCleanTitle(item, name, type, loc) {
+      let t = String(item.title || "").replace(/\s+/g, " ").trim();
+      // Drop the seller/workshop name (and type/location) from the title so
+      // nothing repeats: e.g. "تركيب بلاط … – أبو محمد" + name "أبو محمد للبلاط".
+      const drop = [name, item.employerName, item.seller, type, loc, item.gov]
+        .map(x => String(x || "").trim()).filter(x => x.length > 2);
+      for (const phrase of drop) {
+        const words = phrase.split(/\s+/).filter(w => w.length > 2);
+        const variants = [phrase, words.slice(0, 2).join(" "), words[0]].filter(Boolean);
+        for (const v of variants) {
+          const escRe = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          t = t.replace(new RegExp("(^|[\\s\\-–—•|,،:])" + escRe + "(?=$|[\\s\\-–—•|,،:])", "g"), " ");
+        }
+      }
+      t = t.replace(/^[\s\-–—•|,،:]+|[\s\-–—•|,،:]+$/g, "").replace(/\s+/g, " ").trim();
+      // If cleaning emptied it or left only the type, show no title at all.
+      if (!t || normalizeAr(t) === normalizeAr(type)) return "";
+      return t;
+    }
     function tickerAdLine(item) {
       const sold = isSoldListing(item);
       const name = (sold || item.isDemo) ? "" :
-        tickerShorten(item.employerName || item.seller || "", 28);
+        tickerShorten(item.employerName || item.seller || "", 20);
       const locParts = [canonicalArea(item.gov, item.area), item.village, itemDistrict(item)]
         .map(x => String(x || "").trim()).filter(Boolean)
         .filter((x, i, a) => normalizeAr(x) !== normalizeAr(item.gov || "") &&
           a.findIndex(y => normalizeAr(y) === normalizeAr(x)) === i);
-      const loc = tickerShorten(locParts.slice(0, 2).join(" — "), 30);
-      const type = tickerShorten(tickerTypeLabel(item), 26);
-      const head = [type, name && normalizeAr(name) !== normalizeAr(item.title || "") ? name : "", loc]
-        .filter(Boolean).join(" • ");
-      const room = Math.max(18, 105 - head.length - 3);
-      const title = tickerShorten(item.title || "", Math.min(48, room));
+      const loc = tickerShorten(locParts[0] || "", 18);
+      const type = tickerShorten(tickerTypeLabel(item), 18);
+      const head = [type, name, loc].filter(Boolean).join(" • ");
+      const room = Math.max(0, 68 - head.length - 3);
+      const title = room >= 10
+        ? tickerShorten(tickerCleanTitle(item, name, type, loc), Math.min(30, room)) : "";
       const demo = item.isDemo ? "تجريبي • " : "";
       return { head, title, demo };
     }
