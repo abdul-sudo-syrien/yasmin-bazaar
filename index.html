@@ -187,7 +187,10 @@
     .featured-ticker { margin-top: 8px; }
     .featured-ticker-viewport {
       overflow: hidden; border-radius: 10px;
-      background: #faf2e7;
+      /* Animated cream/green/gold gradient, same as the top header. */
+      background: linear-gradient(100deg, #faf2e7, #e9f4ec 35%, #faf2e7 65%, #f3e5c8);
+      background-size: 280% 100%;
+      animation: header-gradient 14s ease-in-out infinite;
       border: 1px solid #c9a227;
       box-shadow: 0 1px 4px rgba(90,70,20,0.18);
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
@@ -222,7 +225,7 @@
     .ticker-ad .ticker-name { font-weight: 700; }
     .ticker-ad .ticker-loc { color: #8a6d1f; }
     @media (prefers-reduced-motion: reduce) {
-      .syria-flag, .syria-flag::after, .topbar { animation: none; }
+      .syria-flag, .syria-flag::after, .topbar, .featured-ticker-viewport { animation: none; }
       .featured-ticker-track { animation: none; }
       .featured-ticker-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
       .featured-ticker-group[aria-hidden="true"] { display: none; }
@@ -1135,6 +1138,9 @@
     .admin-gallery img { width: 92px; height: 72px; object-fit: cover; border-radius: 9px; border: 1px solid var(--line); }
     .admin-featured-days { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
     .admin-featured-days input { width:72px; padding:7px 8px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font:inherit; }
+    .admin-ticker-row { display:flex; flex-direction:column; gap:8px; padding:12px; margin:10px 0; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+    .admin-ticker-row input[type="text"] { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; }
+    .admin-ticker-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .admin-reason { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); font: inherit; }
     .moderation-note { margin-top: 6px; line-height: 1.6; }
     .admin-row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
@@ -1887,6 +1893,11 @@
             <span>اختر قسماً للتحكم بإعلاناته وملفاته المنشورة والمرفوضة، مرتّبة من الأحدث.</span>
             <span class="admin-nav-count" id="adminNavAdsCount">جارٍ التحميل…</span>
           </button>
+          <button type="button" class="admin-nav-card" onclick="showAdminView('ticker')">
+            <i data-lucide="megaphone"></i><strong>شريط الإعلانات</strong>
+            <span>الإعلانات المميزة فقط، كل إعلان في سطر، وعدّل نصه كما يظهر في الشريط المتحرك.</span>
+            <span class="admin-nav-count" id="adminNavTickerCount">جارٍ التحميل…</span>
+          </button>
           <button type="button" class="admin-nav-card" onclick="showAdminView('members')">
             <i data-lucide="users"></i><strong>الأعضاء والحظر</strong>
             <span>الأعضاء مقسّمين حسب نوع الملف، مع الحظر أو حذف العضو.</span>
@@ -1979,6 +1990,11 @@
             <button type="button" class="admin-btn admin-clear-btn" onclick="adminAdsClearFilters()">مسح الفلاتر</button>
           </div>
           <div class="admin-list" id="adminListingsList"></div>
+        </section>
+
+        <section class="admin-view" id="adminViewTicker" hidden>
+          <div class="admin-view-head"><h3>شريط الإعلانات</h3><p>الإعلانات والملفات المميزة فقط، كل واحد في سطر. عدّل النص كما سيظهر في الشريط المتحرك ثم احفظ، أو أعد النص التلقائي.</p></div>
+          <div id="adminTickerList"><div class="empty">جارٍ التحميل…</div></div>
         </section>
 
         <section class="admin-view" id="adminViewMembers" hidden>
@@ -4162,7 +4178,15 @@ function featuredUntilOf(item) {
       if (!t || normalizeAr(t) === normalizeAr(type)) return "";
       return t;
     }
-    function tickerAdLine(item) {
+    function tickerCustomText(item) {
+      const raw = (item && item.details && item.details.tickerText) || (item && item.tickerText) || "";
+      return String(raw).replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+    }
+    function tickerAdLine(item, ignoreCustom) {
+      if (!ignoreCustom) {
+        const custom = tickerCustomText(item);
+        if (custom) return { head: "", title: "", demo: item.isDemo ? "تجريبي • " : "", custom };
+      }
       const sold = isSoldListing(item);
       const name = (sold || item.isDemo) ? "" :
         tickerShorten(item.employerName || item.seller || "", 20);
@@ -4177,7 +4201,12 @@ function featuredUntilOf(item) {
       const title = room >= 10
         ? tickerShorten(tickerCleanTitle(item, name, type, loc), Math.min(30, room)) : "";
       const demo = item.isDemo ? "تجريبي • " : "";
-      return { head, title, demo };
+      return { head, title, demo, custom: "" };
+    }
+    function tickerLineText(item, ignoreCustom) {
+      const line = tickerAdLine(item, ignoreCustom);
+      return line.custom ? line.demo + line.custom
+        : line.demo + line.head + (line.title ? " • " + line.title : "");
     }
     function featuredTickerItems(pool) {
       const govOrder = Object.keys(GOV_COORDS);
@@ -4206,13 +4235,14 @@ function featuredUntilOf(item) {
           lastGov = gov;
         }
         const line = tickerAdLine(item);
-        const text = line.demo + line.head + (line.title ? " • " + line.title : "");
+        const text = tickerLineText(item);
         totalChars += text.length + 4;
         segments.push(`<span class="ticker-sep" aria-hidden="true">*</span>` +
           `<button type="button" class="ticker-ad" data-moving-id="${esc(item.id)}" data-no-i18n>` +
-          `${line.demo ? esc(line.demo) : ""}<span class="ticker-type">${esc(line.head.split(" • ")[0] || "")}</span>` +
-          `${line.head.includes(" • ") ? " • " + esc(line.head.split(" • ").slice(1).join(" • ")) : ""}` +
-          `${line.title ? " • " + esc(line.title) : ""}</button>`);
+          (line.custom ? esc(text)
+            : `${line.demo ? esc(line.demo) : ""}<span class="ticker-type">${esc(line.head.split(" • ")[0] || "")}</span>` +
+              `${line.head.includes(" • ") ? " • " + esc(line.head.split(" • ").slice(1).join(" • ")) : ""}` +
+              `${line.title ? " • " + esc(line.title) : ""}`) + `</button>`);
       }
       const group = dup =>
         `<div class="featured-ticker-group"${dup ? ' aria-hidden="true"' : ""}>${dup ? segments.join("").replace(/<button /g, '<button tabindex="-1" ') : segments.join("")}</div>`;
@@ -9308,7 +9338,7 @@ function featuredUntilOf(item) {
       const details = {};
       ["isBusinessProfile", "bizType", "professionGroup", "serviceCat", "professionType", "serviceMode",
        "servicesOffered", "serviceAreas", "shopCat", "delivery", "cuisine","deliveryMode","priceLevel","seating","shopHours","deliveryFee","minOrder","deliveryTime","deliveryPlatform","deliveryPlatformUrl","menuItems","restaurantOffers", "contact_methods", "whatsappPhone", "district", "tg", "emailVerified", "address",
-       "moderation_flag", "moderation_reason","village","lat","lng","locExact","proxy","externalOnly","contactEmail","featuredUntil","featuredDays"]
+       "moderation_flag", "moderation_reason","village","lat","lng","locExact","proxy","externalOnly","contactEmail","featuredUntil","featuredDays","tickerText"]
         .forEach(k => { if (item[k] !== undefined) details[k] = item[k]; });
       return {
         id: item.id,
@@ -10914,6 +10944,7 @@ function featuredUntilOf(item) {
         moderation_flag: cleanModerationText(d.moderation_flag),
         featured: row.featured === true,
         featuredUntil: d.featuredUntil || null,
+        tickerText: String(d.tickerText || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || undefined,
         owner_id: row.owner_id || null,
         emailVerified: d.emailVerified === true,
         section: row.section,
@@ -11304,6 +11335,7 @@ function featuredUntilOf(item) {
       approvals: ["adminViewApprovals", "الموافقة على الإعلانات"],
       stats: ["adminViewStats", "الإحصائيات"],
       ads: ["adminViewAds", "الإعلانات والملفات"],
+      ticker: ["adminViewTicker", "شريط الإعلانات"],
       members: ["adminViewMembers", "الأعضاء والحظر"],
       reports: ["adminViewReports", "البلاغات"],
       proxy: ["adminViewProxy", "نشر بالوكالة"],
@@ -11335,6 +11367,7 @@ function featuredUntilOf(item) {
       const page = $("adminPage");
       if (page) page.scrollTop = 0;
       if (adminView === "approvals") renderAdminApprovals();
+      if (adminView === "ticker") renderAdminTicker();
       if (adminView === "proxy") renderAdminProxy();
       icons();
     }
@@ -11435,6 +11468,9 @@ function featuredUntilOf(item) {
           (adminDataTruncated.listings ? "+" : "") + " " + tPhrase("إعلان وملف"));
       }
       if (adminView === "approvals") renderAdminApprovals();
+      if (!adminListingsLoaded) set("adminNavTickerCount", tPhrase("جارٍ التحميل…"));
+      else set("adminNavTickerCount", fmt(adminTickerRows().length) + " " + tPhrase("إعلان مميز في الشريط"));
+      if (adminView === "ticker") renderAdminTicker();
       const profiles = (typeof completeState !== "undefined" && completeState.adminProfiles) || [];
       const banned = profiles.filter(x => x.banned).length;
       set("adminNavMembersCount",
@@ -12089,6 +12125,88 @@ function featuredUntilOf(item) {
         }
         renderAdminListings();
         await loadRemoteListings();
+      } catch (e) {
+        adminPanelMsg(adminErrorMessage(e));
+        if (btn) btn.disabled = false;
+      }
+    }
+    function adminTickerRows() {
+      const govOrder = Object.keys(GOV_COORDS);
+      return adminListings
+        .filter(r => r.status === "approved" && isFeaturedListing(r))
+        .sort((a, b) => {
+          const ga = govOrder.indexOf(a.governorate), gb = govOrder.indexOf(b.governorate);
+          const oa = ga < 0 ? 999 : ga, ob = gb < 0 ? 999 : gb;
+          if (oa !== ob) return oa - ob;
+          return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        });
+    }
+    function renderAdminTicker() {
+      const box = $("adminTickerList");
+      if (!box) return;
+      if (adminListingsLoadFailed) {
+        box.innerHTML = `<div class="empty">${esc(tPhrase("تعذّر التحميل. اضغط تحديث وحاول مرة أخرى."))}</div>`;
+        return;
+      }
+      if (!adminListingsLoaded) {
+        box.innerHTML = `<div class="empty">${esc(tPhrase("جارٍ التحميل…"))}</div>`;
+        return;
+      }
+      const rows = adminTickerRows();
+      if (!rows.length) {
+        box.innerHTML = `<div class="empty">${esc(tPhrase("لا توجد إعلانات مميزة في الشريط حالياً."))}</div>`;
+        return;
+      }
+      let lastGov = null;
+      box.innerHTML = rows.map(row => {
+        const item = remoteToItem(row) || row;
+        const custom = tickerCustomText(item);
+        const auto = tickerLineText(item, true);
+        const gov = String(row.governorate || "").trim() || "سوريا";
+        const govHead = gov !== lastGov
+          ? `<div class="admin-row-meta" style="margin:14px 0 2px"><span class="admin-badge featured">⭐ ${esc(gov)}</span></div>` : "";
+        lastGov = gov;
+        return govHead + `<div class="admin-ticker-row">
+          <div class="admin-row-title" data-no-i18n>${esc(row.title || "")}</div>
+          <div class="admin-row-meta"><span>${esc(tPhrase(adminSectionTitle(row.section)))}</span><span data-no-i18n>${esc(gov)}${row.city ? " — " + esc(row.city) : ""}</span><span>${esc(featuredExpiryLabel(row))}</span><span class="admin-badge${custom ? " featured" : ""}">${esc(tPhrase(custom ? "نص معدّل" : "نص تلقائي"))}</span></div>
+          <input type="text" maxlength="120" data-ticker-text="${esc(row.id)}" value="${esc(custom || auto)}" aria-label="${esc(tPhrase("نص الإعلان في الشريط"))}" />
+          <div class="admin-ticker-actions">
+            <button type="button" class="admin-btn active" data-ticker-save="${esc(row.id)}">${esc(tPhrase("حفظ نص الشريط"))}</button>
+            ${custom ? `<button type="button" class="admin-btn" data-ticker-reset="${esc(row.id)}">${esc(tPhrase("إعادة النص التلقائي"))}</button>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      box.querySelectorAll("[data-ticker-save]").forEach(btn =>
+        btn.addEventListener("click", () => adminTickerSave(btn.dataset.tickerSave, btn, false)));
+      box.querySelectorAll("[data-ticker-reset]").forEach(btn =>
+        btn.addEventListener("click", () => adminTickerSave(btn.dataset.tickerReset, btn, true)));
+    }
+    async function adminTickerSave(id, btn, reset) {
+      const row = adminListings.find(r => String(r.id) === String(id));
+      if (!row || !await ensureAdminSession()) return;
+      const input = document.querySelector(`[data-ticker-text="${CSS.escape(String(id))}"]`);
+      const text = reset ? "" : String(input ? input.value : "")
+        .replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+      if (!reset && !text) {
+        adminPanelMsg(tPhrase("اكتب نص الشريط أو أعد النص التلقائي."), false);
+        return;
+      }
+      if (btn) btn.disabled = true;
+      adminPanelMsg("");
+      try {
+        const details = Object.assign({}, row.details || {});
+        if (reset) delete details.tickerText; else details.tickerText = text;
+        await adminPatchListing(id, { details });
+        row.details = details;
+        const local = listings.find(l => String(l.id) === String(id));
+        if (local) {
+          local.details = Object.assign({}, local.details || {}, details);
+          if (reset) { delete local.details.tickerText; delete local.tickerText; }
+          else local.tickerText = text;
+        }
+        renderMovingAds();
+        renderAdminTicker();
+        adminPanelMsg(tPhrase(reset ? "أُعيد النص التلقائي في الشريط." : "حُفظ نص الشريط."), true);
       } catch (e) {
         adminPanelMsg(adminErrorMessage(e));
         if (btn) btn.disabled = false;
