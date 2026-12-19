@@ -187,7 +187,7 @@
     .featured-ticker { margin-top: 8px; }
     .featured-ticker-viewport {
       overflow: hidden; border-radius: 10px;
-      background: linear-gradient(90deg, #f3e7cf, #faf2e7 50%, #f3e7cf);
+      background: #faf2e7;
       border: 1px solid #c9a227;
       box-shadow: 0 1px 4px rgba(90,70,20,0.18);
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
@@ -199,9 +199,12 @@
       will-change: transform;
     }
     html[dir="ltr"] .featured-ticker-track { animation-name: featured-ticker-ltr; }
-    .featured-ticker-viewport:hover .featured-ticker-track,
-    .featured-ticker-viewport:focus-within .featured-ticker-track,
-    .featured-ticker-viewport:active .featured-ticker-track { animation-play-state: paused; }
+    /* Pause only for a real mouse hover. Never pause on :focus-within or
+       :active: on touch phones the tapped ad keeps focus / sticky hover
+       after returning from the ad, which froze the ticker for good. */
+    @media (hover: hover) and (pointer: fine) {
+      .featured-ticker-viewport:hover .featured-ticker-track { animation-play-state: paused; }
+    }
     @keyframes featured-ticker-rtl { from { transform: translateX(0); } to { transform: translateX(50%); } }
     @keyframes featured-ticker-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     .featured-ticker-group { display: flex; align-items: center; white-space: nowrap; }
@@ -4218,6 +4221,7 @@ function featuredUntilOf(item) {
       track.style.setProperty("--ticker-duration", seconds + "s");
       track.querySelectorAll("[data-moving-id]").forEach(btn =>
         btn.addEventListener("click", () => {
+          btn.blur(); /* drop focus so the ticker resumes on return */
           const item = listings.find(l => String(l.id) === String(btn.dataset.movingId));
           if (item && (isBusinessProfile(item) || item.section === "restaurants")) openProfile(item.id);
           else openDetail(btn.dataset.movingId);
@@ -4226,6 +4230,19 @@ function featuredUntilOf(item) {
     function renderMovingAds() {
       renderMovingStrip($("movingAdsTrack"), $("movingAds"), movingAdsItems());
     }
+    /* Always resume the ticker when coming back (closing an ad, browser
+       back, returning to the tab): clear any leftover focus inside it. */
+    function resumeFeaturedTicker() {
+      const wrap = $("movingAds");
+      if (wrap && wrap.contains(document.activeElement)) document.activeElement.blur();
+      const track = $("movingAdsTrack");
+      if (track) { track.style.animationPlayState = "running"; requestAnimationFrame(() => { track.style.animationPlayState = ""; }); }
+    }
+    window.addEventListener("pageshow", resumeFeaturedTicker);
+    window.addEventListener("popstate", () => setTimeout(resumeFeaturedTicker, 50));
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) resumeFeaturedTicker();
+    });
     /* The ticker lives in the header now (all sections); keep the old
        section-strip entry point as a refresh of the same screen. */
     function sectionMovingAdsItems(secId) {
